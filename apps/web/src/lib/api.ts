@@ -64,7 +64,12 @@ export async function api<T>(path: string, { method = "GET", body, headers }: Re
   return data as T;
 }
 
-export type User = { id: string; name: string; email: string; role: "owner" | "member" };
+export type User = {
+  id: string;
+  name: string;
+  email: string;
+  role: "superadmin" | "owner" | "member";
+};
 
 /** How the signed-in user works in a business. */
 export type BusinessAccess = {

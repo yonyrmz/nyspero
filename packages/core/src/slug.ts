@@ -21,11 +21,13 @@ export const RESERVED_SLUGS: ReadonlySet<string> = new Set([
   "logout",
   "manage",
   "public",
+  "registro",
   "robots.txt",
   "settings",
   "setup",
   "signup",
   "static",
+  "superadmin",
   "support",
   "www",
 ]);

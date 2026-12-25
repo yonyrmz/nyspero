@@ -26,6 +26,7 @@ export { InventoryPage } from "./inventory.tsx";
 export { AdminLayout } from "./layout.tsx";
 export { LocationsPage } from "./locations.tsx";
 export { NewBusinessPage } from "./new-business.tsx";
+export { OnboardingPage } from "./onboarding.tsx";
 export { ProfessionalsPage } from "./professionals.tsx";
 export { ReportsPage } from "./reports.tsx";
 export { SalesPage } from "./sales.tsx";

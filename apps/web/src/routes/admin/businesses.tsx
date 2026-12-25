@@ -1,6 +1,6 @@
 import { ArrowUpRight, ChevronRight, FlaskConical, Plus, Store } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { Link, Navigate, useNavigate } from "react-router";
+import { Link, Navigate, useNavigate, useSearchParams } from "react-router";
 import { EmptyState, PageHeader } from "../../components/controls.tsx";
 import { type Column, DataTable, IdentityCell } from "../../components/data-table.tsx";
 import { Alert, Button, buttonClass, Spinner } from "../../components/ui.tsx";
@@ -15,6 +15,7 @@ export function BusinessesPage() {
   const { t } = useTranslation();
   const user = useAdminUser();
   const navigate = useNavigate();
+  const [params] = useSearchParams();
   const businesses = useBusinesses();
   const sample = useStartSample();
   const isOwner = user.role === "owner";
@@ -22,10 +23,11 @@ export function BusinessesPage() {
   if (businesses.isPending) return <Spinner />;
   if (businesses.isError) return <Alert>{errorMessage(t, businesses.error)}</Alert>;
 
-  // A client with a single business goes straight to it.
+  // A client with a single business goes straight to it; ?onboarding=1 starts the 3-step setup.
   const [only] = businesses.data;
-  if (!isOwner && only && businesses.data.length === 1) {
-    return <Navigate to={businessPath(only)} replace />;
+  const onboarding = params.get("onboarding") === "1";
+  if (only && businesses.data.length === 1 && (!isOwner || onboarding)) {
+    return <Navigate to={`${businessPath(only)}${onboarding ? "/onboarding" : ""}`} replace />;
   }
 
   const newButton = isOwner && (

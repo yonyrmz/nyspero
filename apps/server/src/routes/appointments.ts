@@ -50,7 +50,13 @@ const rescheduleSchema = z.object({
 });
 
 /** The business calendar: appointments between two instants, with who booked them. */
-export function appointmentRoutes({ db, automations, notifications, calendar }: Deps) {
+export function appointmentRoutes({
+  db,
+  automations,
+  notifications,
+  calendar,
+  subscriptions,
+}: Deps) {
   /** An appointment of the business, whatever its status; professionals only reach their own. */
   const findAny = async (businessId: string, appointmentId: string, access: BusinessAccess) => {
     const [appointment] = await db
@@ -270,6 +276,7 @@ export function appointmentRoutes({ db, automations, notifications, calendar }: 
 
         const appointment = await db.transaction(async (tx) => {
           await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${business.id}, 0))`);
+          await subscriptions.checkLimit(business.id, "turnos", tx);
 
           let customerId: string;
           if (input.customerId) {
@@ -353,6 +360,7 @@ export function appointmentRoutes({ db, automations, notifications, calendar }: 
               sourceLabel: access.apiKey?.name ?? null,
             })
             .returning();
+          await subscriptions.incrementTurnos(tx, business.id);
           return created;
         });
         if (appointment) {

@@ -58,6 +58,7 @@ import {
 } from "../../lib/locale.ts";
 import { useTab } from "../../lib/tabs.ts";
 import { AutomationsTab } from "./automations.tsx";
+import { BillingTab } from "./billing.tsx";
 import { BookingFormCard, FormPreview } from "./booking-form.tsx";
 import { publicUrl, useBusinessContext } from "./business.tsx";
 import { UsersSection } from "./business-access.tsx";
@@ -65,7 +66,15 @@ import { DomainsTab } from "./domains.tsx";
 import { IntegrationsTab } from "./integrations.tsx";
 import { PaymentsTab } from "./payments.tsx";
 
-const TABS = ["general", "page", "domains", "payments", "integrations", "automations"] as const;
+const TABS = [
+  "general",
+  "page",
+  "billing",
+  "domains",
+  "payments",
+  "integrations",
+  "automations",
+] as const;
 
 export function SettingsPage() {
   const { t } = useTranslation();
@@ -85,6 +94,7 @@ export function SettingsPage() {
           { value: "page", label: t("settings.tabs.page") },
           ...(admin
             ? [
+                { value: "billing" as const, label: t("settings.tabs.billing") },
                 { value: "domains" as const, label: t("settings.tabs.domains") },
                 { value: "payments" as const, label: t("settings.tabs.payments") },
                 { value: "integrations" as const, label: t("settings.tabs.integrations") },
@@ -99,6 +109,7 @@ export function SettingsPage() {
           <GeneralTab business={business} admin={admin} owner={user.role === "owner"} />
         )}
         {tab === "page" && <PageTab business={business} />}
+        {tab === "billing" && admin && <BillingTab business={business} />}
         {tab === "domains" && admin && <DomainsTab />}
         {tab === "payments" && admin && <PaymentsTab />}
         {tab === "integrations" && admin && <IntegrationsTab />}

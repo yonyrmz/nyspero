@@ -14,6 +14,7 @@ import type { Email } from "./email.ts";
 import type { Notifications } from "./notifications.ts";
 import type { Payments } from "./payments.ts";
 import type { Sms } from "./sms.ts";
+import type { Subscriptions } from "./subscriptions.ts";
 import type { Whatsapp } from "./whatsapp.ts";
 
 export type Deps = {
@@ -28,6 +29,7 @@ export type Deps = {
   payments: Payments;
   notifications: Notifications;
   calendar: CalendarSync;
+  subscriptions: Subscriptions;
 };
 export type AppEnv = {
   Variables: {
@@ -93,4 +95,20 @@ export function requireOwner<E extends AppEnv>(c: Context<E>): SessionUser {
   const user = requireUser(c);
   if (user.role !== "owner") throw apiError(403, "forbidden");
   return user;
+}
+
+export function requireSuperadmin<E extends AppEnv>(c: Context<E>): SessionUser {
+  const user = requireUser(c);
+  if (user.role !== "superadmin") throw apiError(403, "forbidden");
+  return user;
+}
+
+/** Las rutas del apex (registro, planes, superadmin) dan 404 en un host de tenant. */
+export function assertApex<E extends AppEnv>(c: Context<E>): void {
+  if (c.get("hostBusiness")) throw apiError(404, "not_found");
+}
+
+export async function requireApex<E extends AppEnv>(c: Context<E>, next: () => Promise<void>) {
+  assertApex(c);
+  await next();
 }

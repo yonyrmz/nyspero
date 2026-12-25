@@ -67,9 +67,36 @@ export function businessScopedRoutes(deps: Deps) {
         );
         if (!allowed) throw apiError(403, "forbidden");
       }
+      if (c.req.method === "POST") {
+        const path = c.req.path.replace(/^\/api\/businesses\/[^/]+/, "");
+        if (path === "/services" || path === "/professionals" || path === "/appointments") {
+          await deps.subscriptions.requireActiveSubscription(business.id);
+          if (path === "/professionals") {
+            await deps.subscriptions.checkLimit(business.id, "profesionales");
+          }
+          if (path === "/appointments") await deps.subscriptions.checkLimit(business.id, "turnos");
+        }
+      }
       c.set("business", business);
       c.set("access", access);
       await next();
+    })
+    .get("/subscription", async (c) => {
+      const state = await deps.subscriptions.subscriptionState(c.get("business"));
+      return c.json({
+        plan: state.plan,
+        subscription: state.subscription,
+        trialDaysLeft: state.trialDaysLeft,
+        activa: state.activa,
+        usage: {
+          periodo: state.periodo,
+          turnosCreados: state.uso.turnosCreados,
+          avisosEnviados: state.uso.avisosEnviados,
+          maxTurnosMes: state.plan.maxTurnosMes,
+          maxProfesionales: state.plan.maxProfesionales,
+        },
+        planes: await deps.subscriptions.activePlans(),
+      });
     })
     .route("/domains", domainRoutes(deps))
     .route("/locations", locationRoutes(deps))

@@ -60,7 +60,7 @@ const updatedAt = () =>
 // Authentication. Column keys must match the field names Better Auth expects.
 // ---------------------------------------------------------------------------
 
-export const USER_ROLES = ["owner", "member"] as const;
+export const USER_ROLES = ["superadmin", "owner", "member"] as const;
 export type UserRole = (typeof USER_ROLES)[number];
 
 export const users = pgTable("users", {
@@ -69,7 +69,7 @@ export const users = pgTable("users", {
   email: text("email").notNull().unique(),
   emailVerified: boolean("email_verified").notNull().default(false),
   image: text("image"),
-  /** "owner" installed this Nyspero instance and sees every business. */
+  /** "owner" installed this Nyspero instance; "superadmin" runs the SaaS console. */
   role: text("role", { enum: USER_ROLES }).notNull().default("member"),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
@@ -152,6 +152,8 @@ export const businesses = pgTable("businesses", {
   /** Public booking page lives at /<slug>. */
   slug: text("slug").notNull().unique(),
   name: text("name").notNull(),
+  /** Optional CUIT of a self-registered commerce (11 digits). */
+  cuit: text("cuit"),
   description: text("description"),
   /** IANA time zone. Opening hours are wall-clock times in this zone. */
   timezone: text("timezone").notNull(),
@@ -1454,6 +1456,95 @@ export const calendarEvents = pgTable(
     index("calendar_events_due_idx").on(table.dueAt),
   ],
 );
+
+// ---------------------------------------------------------------------------
+// SaaS comercial (F2): planes, suscripciones, uso y auditoría superadmin
+// ---------------------------------------------------------------------------
+
+export const PLAN_CODES = ["trial", "basico", "pro", "enterprise"] as const;
+export type PlanCode = (typeof PLAN_CODES)[number];
+
+/** Catálogo de planes, con precios en centavos de ARS (minor units). */
+export const plans = pgTable("plans", {
+  id: id(),
+  codigo: text("codigo", { enum: PLAN_CODES }).notNull().unique(),
+  nombre: text("nombre").notNull(),
+  /** Minor units (centavos ARS); 0 en trial y en la prueba interna. */
+  precioMensualARS: bigint("precio_mensual_ars", { mode: "number" }).notNull().default(0),
+  /** Null: sin límite. */
+  maxProfesionales: integer("max_profesionales"),
+  /** Null: sin límite. */
+  maxTurnosMes: integer("max_turnos_mes"),
+  dominioPropio: boolean("dominio_propio").notNull().default(false),
+  whatsappCloud: boolean("whatsapp_cloud").notNull().default(false),
+  googleCalendar: boolean("google_calendar").notNull().default(false),
+  activo: boolean("activo").notNull().default(true),
+});
+
+export const SUBSCRIPTION_STATES = ["trial", "activa", "morosa", "cancelada"] as const;
+export type SubscriptionState = (typeof SUBSCRIPTION_STATES)[number];
+
+/** Suscripción de cada comercio; los comercios previos reciben trial al primer acceso. */
+export const subscriptions = pgTable(
+  "subscriptions",
+  {
+    id: id(),
+    businessId: text("business_id")
+      .notNull()
+      .unique()
+      .references(() => businesses.id, { onDelete: "cascade" }),
+    planId: text("plan_id")
+      .notNull()
+      .references(() => plans.id),
+    estado: text("estado", { enum: SUBSCRIPTION_STATES }).notNull().default("trial"),
+    trialHasta: instant("trial_hasta"),
+    proximoCobro: instant("proximo_cobro"),
+    /** Referencia del cobro; F3 la llena Mercado Pago. */
+    paymentReference: text("payment_reference"),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (table) => [index("subscriptions_plan_id_idx").on(table.planId)],
+);
+
+/** Contadores mensuales de uso por comercio (período "YYYY-MM"). */
+export const usageCounters = pgTable(
+  "usage_counters",
+  {
+    businessId: text("business_id")
+      .notNull()
+      .references(() => businesses.id, { onDelete: "cascade" }),
+    periodo: text("periodo").notNull(),
+    turnosCreados: integer("turnos_creados").notNull().default(0),
+    avisosEnviados: integer("avisos_enviados").notNull().default(0),
+  },
+  (table) => [
+    uniqueIndex("usage_counters_business_periodo_idx").on(table.businessId, table.periodo),
+  ],
+);
+
+/** Registro de las acciones de la consola superadmin. */
+export const superadminAudit = pgTable(
+  "superadmin_audit",
+  {
+    id: id(),
+    actorId: text("actor_id").references(() => users.id, { onDelete: "set null" }),
+    accion: text("accion").notNull(),
+    /** Se guarda aunque el comercio se dé de baja. */
+    targetBusinessId: text("target_business_id"),
+    metadata: jsonb("metadata").$type<Record<string, unknown>>().notNull().default({}),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    index("superadmin_audit_created_at_idx").on(table.createdAt),
+    index("superadmin_audit_target_business_idx").on(table.targetBusinessId),
+  ],
+);
+
+export type Plan = typeof plans.$inferSelect;
+export type Subscription = typeof subscriptions.$inferSelect;
+export type UsageCounter = typeof usageCounters.$inferSelect;
+export type SuperadminAudit = typeof superadminAudit.$inferSelect;
 
 export type User = typeof users.$inferSelect;
 export type Business = typeof businesses.$inferSelect;

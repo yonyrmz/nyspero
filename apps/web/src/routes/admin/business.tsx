@@ -19,7 +19,8 @@ export function BusinessLayout() {
   // Found in the user's list, then loaded by id so saving settings updates it everywhere.
   const listed = businesses.data?.find((candidate) => candidate.shortId === businessCode);
   const business = useBusiness(listed?.id ?? "");
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
+  const onboarding = new URLSearchParams(search).get("onboarding") === "1";
 
   if (businesses.isError) return <Alert>{errorMessage(t, businesses.error)}</Alert>;
   // A business created a moment ago may still be on its way into the list.
@@ -34,6 +35,10 @@ export function BusinessLayout() {
   if (business.isError) return <Alert>{errorMessage(t, business.error)}</Alert>;
   // Professionals only have the agenda; any other page sends them back to it.
   const agenda = businessPath(listed);
+  // The signup redirect lands on /admin?onboarding=1: open the 3-step setup for this business.
+  if (onboarding && !pathname.endsWith("/onboarding")) {
+    return <Navigate to={`${agenda}/onboarding`} replace />;
+  }
   if (business.data.access.role === "professional" && pathname.replace(/\/$/, "") !== agenda) {
     return <Navigate to={agenda} replace />;
   }

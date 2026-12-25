@@ -63,6 +63,7 @@ export function publicRoutes({
   payments,
   notifications,
   calendar,
+  subscriptions,
 }: Deps) {
   const network = (c: Context) => networkKey(clientIp(c, config.trustProxy));
 
@@ -460,6 +461,8 @@ export function publicRoutes({
 
       .post("/businesses/:slug/bookings", async (c) => {
         const business = await findBusiness(c, c.req.param("slug"));
+        await subscriptions.requireActiveSubscription(business.id);
+        await subscriptions.checkLimit(business.id, "turnos");
         const input = await parseBody(c, bookingSchema);
         const { customer: details, answers } = validateWith(
           bookingDetailsSchema(business.bookingForm, businessCountry(business)),
@@ -502,6 +505,7 @@ export function publicRoutes({
           !key && service.paymentMode !== "none" && (await payments.accepting(business.id));
 
         const dropped: OnlinePayment[] = [];
+        let resumedBooking = false;
         const { appointment, held, resumed } = await db.transaction(async (tx) => {
           // One booking at a time per business: the next one waits here and then sees
           // this appointment when it re-checks the slot, so a time can't be taken twice.
@@ -526,6 +530,7 @@ export function publicRoutes({
                 open.payment.amount === owes &&
                 open.payment.expiresAt.getTime() > now
               ) {
+                resumedBooking = true;
                 return { appointment: open.appointment, held: open.payment, resumed: true };
               }
               const closed = await payments.replace(tx, open.payment);
@@ -605,6 +610,8 @@ export function publicRoutes({
             ? paymentDueNow(service, price - discountAmount, input.payNow)
             : 0;
 
+          // Dentro de la transacción de reserva: ni un turno de más ni un contador desparejo.
+          if (!resumedBooking) await subscriptions.checkLimit(business.id, "turnos", tx);
           const [created] = await tx
             .insert(appointments)
             .values({
@@ -633,6 +640,7 @@ export function publicRoutes({
             })
             .returning();
           if (!created) throw apiError(500, "internal_error");
+          if (!resumedBooking) await subscriptions.incrementTurnos(tx, business.id);
           const payment =
             due > 0
               ? await payments.hold(tx, {

@@ -20,6 +20,7 @@ import { type PushProvider, pushProviderFromConfig } from "./lib/push.ts";
 import { createRateLimiter } from "./lib/rate-limit.ts";
 import { reconcileDomains } from "./lib/reconcile-domains.ts";
 import { createSms } from "./lib/sms.ts";
+import { createSubscriptions } from "./lib/subscriptions.ts";
 import { resolveTenantByHost } from "./lib/tenant.ts";
 import { createWhatsapp } from "./lib/whatsapp.ts";
 import { businessRoutes } from "./routes/businesses.ts";
@@ -33,9 +34,11 @@ import { metaRoutes } from "./routes/meta.ts";
 import { mobileRoutes } from "./routes/mobile.ts";
 import { paymentWebhookRoutes } from "./routes/payments.ts";
 import { publicRoutes } from "./routes/public.ts";
+import { registroRoutes, saasPublicRoutes } from "./routes/registro.ts";
 import { businessScopedRoutes } from "./routes/scoped.ts";
 import { setupRoutes } from "./routes/setup.ts";
 import { smsWebhookRoutes } from "./routes/sms.ts";
+import { superadminRoutes } from "./routes/superadmin.ts";
 import { surveyPublicRoutes } from "./routes/surveys.ts";
 import { whatsappWebhookRoutes } from "./routes/whatsapp.ts";
 
@@ -78,10 +81,12 @@ export function createApp({
     calendar,
     meter,
   });
+  const subscriptions = createSubscriptions({ db });
   const deps: Deps = {
     db,
     auth,
     config,
+    subscriptions,
     guard,
     automations,
     whatsapp,
@@ -210,6 +215,9 @@ export function createApp({
   });
 
   app.route("/api/setup", setupRoutes(deps));
+  app.route("/api/registro", registroRoutes(deps));
+  app.route("/api", saasPublicRoutes(deps));
+  app.route("/api/superadmin", superadminRoutes(deps));
   app.route("/api/me/calendar", calendarAccountRoutes(deps));
   app.route("/api/me", meRoutes(deps));
   app.route("/api/integrations/google", googleConsentRoutes(deps));

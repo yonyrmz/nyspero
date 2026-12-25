@@ -44,6 +44,14 @@ const page = (name: keyof Awaited<ReturnType<typeof admin>>) => async () => ({
 export const router = createBrowserRouter([
   { path: "/", element: <HostHome /> },
   { path: "/setup", lazy: page("SetupPage") },
+  {
+    path: "/registro",
+    lazy: async () => ({ Component: (await import("./routes/registro.tsx")).RegistroPage }),
+  },
+  {
+    path: "/superadmin",
+    lazy: async () => ({ Component: (await import("./routes/superadmin.tsx")).SuperadminPage }),
+  },
   { path: "/login", lazy: page("LoginPage") },
   { path: "/forgot-password", lazy: page("ForgotPasswordPage") },
   { path: "/reset-password", lazy: page("ResetPasswordPage") },
@@ -65,6 +73,7 @@ export const router = createBrowserRouter([
         lazy: page("BusinessLayout"),
         children: [
           { index: true, lazy: page("AgendaPage") },
+          { path: "onboarding", lazy: page("OnboardingPage") },
           { path: "sales", lazy: page("SalesPage") },
           { path: "cash", lazy: page("CashPage") },
           { path: "gift-cards", lazy: page("GiftCardsPage") },
