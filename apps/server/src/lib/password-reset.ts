@@ -17,6 +17,7 @@ import type { Db } from "../db/client.ts";
 import { users } from "../db/schema.ts";
 import { resetPassword } from "./accounts.ts";
 import { createEmail } from "./email.ts";
+import { originFromRequest } from "./origin.ts";
 
 /** How long a link to set a new password works. */
 export const RESET_LINK_MINUTES = 60;
@@ -74,13 +75,14 @@ export function passwordResetSender({ db, config }: { db: Db; config: Config }) 
     user: { name: string; email: string },
     token: string,
     language: Language,
+    origin: string,
   ) => {
     const sender = await email.sender();
     if (!sender) {
       console.warn("password reset: this install has no email account to send the link");
       return;
     }
-    const link = `${config.appUrl}/reset-password?token=${encodeURIComponent(token)}`;
+    const link = `${origin}/reset-password?token=${encodeURIComponent(token)}`;
     const message = resetEmail(language, user.name, user.email, link);
     const sent = await email.send(sender, { to: user.email, fromName: "Nyspero", ...message });
     if (!sent.ok) console.warn("password reset: the email was not sent:", sent.error);
@@ -91,7 +93,8 @@ export function passwordResetSender({ db, config }: { db: Db; config: Config }) 
     request?: Request,
   ) => {
     const language = resetLanguage(request);
-    void deliver(user, token, language).catch((error) =>
+    const origin = originFromRequest(request, config);
+    void deliver(user, token, language, origin).catch((error) =>
       console.error("password reset: could not send the link", error),
     );
   };

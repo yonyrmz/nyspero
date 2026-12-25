@@ -2,6 +2,7 @@
 
 **Objetivo:** ejecutar `PLAN-NYSPERO.md` (F0 → F5) con agentes especializados, sin colisiones de archivos y con una puerta de verificación obligatoria por fase.
 **Base:** `sarrazola/openturnly` v1.5.1 clonado en `C:\Users\Yony\Documents\Proyecto predeterminado\nyspero`.
+**Deploy destino:** Dokploy en Ubuntu Server (Compose + Traefik + Cloudflare Tunnel); guía `docs/deploy-dokploy.md`.
 **Modelo ejecutor de subagentes:** `opencode-go/hy4-flash` (Hy4.1 flash). El usuario eligió `hy4 flash free`, pero el proveedor activo es OpenCode Go y rechaza modelos de OpenCode API (`opencode/hy4-flash-free`); el equivalente verificado del mismo proveedor es `opencode-go/hy4-flash`. Aplica a agentes desde F1 en adelante y al reintento de F0-server-brand.
 **Orquestador:** sesión principal (yo), sin cambio de modelo. Los agentes no fusionan entre sí ni deciden cambios de arquitectura: proponen, implementan dentro de su perímetro y entregan evidencia.
 

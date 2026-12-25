@@ -78,7 +78,16 @@ export function publicRoutes({
     return key;
   };
 
-  const findBusiness = async (slug: string): Promise<Business> => {
+  /**
+   * On a tenant host the business is already fixed by Host; a different :slug is a 404.
+   * On the apex the /{slug} routes keep working as before.
+   */
+  const findBusiness = async (c: Context<AppEnv>, slug: string): Promise<Business> => {
+    const hostBusiness = c.get("hostBusiness");
+    if (hostBusiness) {
+      if (hostBusiness.slug !== slug.toLowerCase()) throw apiError(404, "business_not_found");
+      return hostBusiness;
+    }
     const [business] = await db
       .select()
       .from(businesses)
@@ -301,7 +310,7 @@ export function publicRoutes({
   return (
     new Hono<AppEnv>()
       .get("/businesses/:slug", async (c) => {
-        const business = await findBusiness(c.req.param("slug"));
+        const business = await findBusiness(c, c.req.param("slug"));
         const link = await findLink(business, c.req.query("link"));
         return c.json({
           link: link ? { slug: link.slug, name: link.name, description: link.description } : null,
@@ -327,7 +336,7 @@ export function publicRoutes({
       })
 
       .get("/businesses/:slug/images/:kind", async (c) => {
-        const business = await findBusiness(c.req.param("slug"));
+        const business = await findBusiness(c, c.req.param("slug"));
         const kind = c.req.param("kind");
         if (kind !== "logo" && kind !== "cover") throw apiError(404, "not_found");
         const image = await findImage(db, business.id, kind);
@@ -340,7 +349,7 @@ export function publicRoutes({
       })
 
       .get("/businesses/:slug/professionals/:resourceId/photo", async (c) => {
-        const business = await findBusiness(c.req.param("slug"));
+        const business = await findBusiness(c, c.req.param("slug"));
         const [photo] = await db
           .select({ contentType: resourcePhotos.contentType, data: resourcePhotos.data })
           .from(resourcePhotos)
@@ -373,7 +382,7 @@ export function publicRoutes({
        * the availability lookups, so codes can't be guessed by trying many.
        */
       .post("/businesses/:slug/gift-code", async (c) => {
-        const business = await findBusiness(c.req.param("slug"));
+        const business = await findBusiness(c, c.req.param("slug"));
         if (!(await agentKey(c, business)) && !guard.allow.availability(network(c))) {
           throw apiError(429, "too_many_requests");
         }
@@ -392,14 +401,14 @@ export function publicRoutes({
 
       .get("/businesses/:slug/challenge", async (c) => {
         if (!guard.allow.challenge(network(c))) throw apiError(429, "too_many_requests");
-        const business = await findBusiness(c.req.param("slug"));
+        const business = await findBusiness(c, c.req.param("slug"));
         const surge = await guard.surge(business.id);
         const level = surge.active ? "protected" : "normal";
         return c.json({ challenge: await guard.challenge(business.id, level), level });
       })
 
       .get("/businesses/:slug/availability", async (c) => {
-        const business = await findBusiness(c.req.param("slug"));
+        const business = await findBusiness(c, c.req.param("slug"));
         const agent = Boolean(await agentKey(c, business));
         if (!agent && !guard.allow.availability(network(c))) {
           throw apiError(429, "too_many_requests");
@@ -450,7 +459,7 @@ export function publicRoutes({
       })
 
       .post("/businesses/:slug/bookings", async (c) => {
-        const business = await findBusiness(c.req.param("slug"));
+        const business = await findBusiness(c, c.req.param("slug"));
         const input = await parseBody(c, bookingSchema);
         const { customer: details, answers } = validateWith(
           bookingDetailsSchema(business.bookingForm, businessCountry(business)),
@@ -645,7 +654,12 @@ export function publicRoutes({
           // Confirmed, and announced, only once it's paid.
           const payment = resumed
             ? held
-            : await payments.checkout(held, business, appointment.serviceName);
+            : await payments.checkout(
+                held,
+                business,
+                appointment.serviceName,
+                c.get("requestOrigin"),
+              );
           return c.json(
             {
               appointment: view,
@@ -670,7 +684,7 @@ export function publicRoutes({
       // others open ready to save. The booking code is what the customer holds; the event
       // carries the service, the time and the place, never who booked it.
       .get("/businesses/:slug/appointments/:code/calendar.ics", async (c) => {
-        const business = await findBusiness(c.req.param("slug"));
+        const business = await findBusiness(c, c.req.param("slug"));
         const code = c.req.param("code").trim().toUpperCase();
         const [found] = await db
           .select({
@@ -710,7 +724,7 @@ export function publicRoutes({
       })
 
       .get("/businesses/:slug/payments/:paymentId", async (c) => {
-        const business = await findBusiness(c.req.param("slug"));
+        const business = await findBusiness(c, c.req.param("slug"));
         if (!guard.allow.availability(network(c))) throw apiError(429, "too_many_requests");
         const [found] = await db
           .select()
@@ -727,7 +741,7 @@ export function publicRoutes({
 
       /** The customer doesn't want to pay after all: the time goes back straight away. */
       .post("/businesses/:slug/payments/:paymentId/cancel", async (c) => {
-        const business = await findBusiness(c.req.param("slug"));
+        const business = await findBusiness(c, c.req.param("slug"));
         if (!guard.allow.availability(network(c))) throw apiError(429, "too_many_requests");
         const [found] = await db
           .select()

@@ -18,6 +18,7 @@ import { createPayments } from "./lib/payments.ts";
 import { type PushProvider, pushProviderFromConfig } from "./lib/push.ts";
 import { createRateLimiter } from "./lib/rate-limit.ts";
 import { createSms } from "./lib/sms.ts";
+import { resolveTenantByHost } from "./lib/tenant.ts";
 import { createWhatsapp } from "./lib/whatsapp.ts";
 import { businessRoutes } from "./routes/businesses.ts";
 import { calendarAccountRoutes, googleConsentRoutes } from "./routes/calendar.ts";
@@ -112,6 +113,37 @@ export function createApp({
     return c.json({ error: { code: "internal_error" } }, 500);
   });
 
+  // Resolves the tenant from Host before any route: unknown or suspended hosts get 404.
+  app.use(async (c, next) => {
+    let host = c.req.header("host");
+    if (!host) {
+      try {
+        host = new URL(c.req.url).host;
+      } catch {
+        host = "";
+      }
+    }
+    const ctx = await resolveTenantByHost(db, host ?? "", config.appDomain, {
+      appUrl: config.appUrl,
+      isProduction: config.isProduction,
+    });
+    c.set("hostBusiness", ctx.hostBusiness);
+    c.set("requestOrigin", ctx.requestOrigin);
+    c.set("host", ctx.host);
+    await next();
+  });
+
+  /** Public tenant info for the web app to pick apex vs tenant branding and routes. */
+  app.get("/api/host", (c) => {
+    const business = c.get("hostBusiness");
+    return c.json({
+      slug: business?.slug ?? null,
+      name: business?.name ?? null,
+      origin: c.get("requestOrigin"),
+      isApex: business === null,
+    });
+  });
+
   app.get("/api/health", (c) => c.json({ ok: true }));
 
   // Forgotten-password emails: a few per address and per network an hour, so the form can't
@@ -148,7 +180,7 @@ export function createApp({
       origin &&
       c.req.header("cookie") &&
       !c.req.path.startsWith("/api/public/") &&
-      !config.trustedOrigins.includes(origin)
+      !(await auth.isTrustedOrigin(origin))
     ) {
       return c.json({ error: { code: "forbidden_origin" } }, 403);
     }

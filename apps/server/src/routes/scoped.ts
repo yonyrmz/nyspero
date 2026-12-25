@@ -52,9 +52,10 @@ export function businessScopedRoutes(deps: Deps) {
       const businessId = c.req.param("businessId") ?? "";
       // An AI agent's admin key works like an admin, except for managing keys themselves.
       const token = bearerToken(c);
+      const hostBusiness = c.get("hostBusiness");
       const { business, access } = token
-        ? await findBusinessForKey(deps.db, token, businessId)
-        : await findBusinessWithAccess(deps.db, requireUser(c), businessId);
+        ? await findBusinessForKey(deps.db, token, businessId, hostBusiness)
+        : await findBusinessWithAccess(deps.db, requireUser(c), businessId, hostBusiness);
       if (access.apiKey && /^\/api\/businesses\/[^/]+\/api-keys/.test(c.req.path)) {
         throw apiError(403, "forbidden");
       }

@@ -102,9 +102,10 @@ function useEmbedded(embedded: boolean) {
   return frame;
 }
 
-/** The page a business shares with its customers: /<slug>. */
-export function PublicBookingPage() {
-  const { slug = "", link } = useParams();
+/** The page a business shares with its customers: /<slug>, or "/" on its own host. */
+export function PublicBookingPage({ slugFromHost }: { slugFromHost?: string }) {
+  const { slug: paramSlug = "", link } = useParams();
+  const slug = slugFromHost ?? paramSlug;
   const [searchParams] = useSearchParams();
   const embedded = searchParams.has("embed");
   const catalog = usePublicCatalog(slug, link);

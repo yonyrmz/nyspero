@@ -1,8 +1,27 @@
+import { lazy, Suspense } from "react";
 import { useTranslation } from "react-i18next";
 import { createBrowserRouter, Link, Navigate } from "react-router";
-import { buttonClass } from "./components/ui.tsx";
+import { buttonClass, Spinner } from "./components/ui.tsx";
+import { useHost } from "./lib/host.ts";
 import { PublicBookingPage } from "./routes/public-page.tsx";
 import { SurveyPage } from "./routes/survey-page.tsx";
+
+// The apex redirect stays in the admin chunk so the public booking page stays light.
+const HomeRedirect = lazy(() =>
+  import("./routes/auth.tsx").then((module) => ({ default: module.HomeRedirect })),
+);
+
+/** On a business host "/" is the booking page; on the apex it's the usual redirect. */
+function HostHome() {
+  const host = useHost();
+  if (host.isPending) return <Spinner className="min-h-screen" />;
+  if (host.data?.slug) return <PublicBookingPage slugFromHost={host.data.slug} />;
+  return (
+    <Suspense fallback={<Spinner className="min-h-screen" />}>
+      <HomeRedirect />
+    </Suspense>
+  );
+}
 
 function NotFoundPage() {
   const { t } = useTranslation();
@@ -23,7 +42,7 @@ const page = (name: keyof Awaited<ReturnType<typeof admin>>) => async () => ({
 });
 
 export const router = createBrowserRouter([
-  { path: "/", lazy: page("HomeRedirect") },
+  { path: "/", element: <HostHome /> },
   { path: "/setup", lazy: page("SetupPage") },
   { path: "/login", lazy: page("LoginPage") },
   { path: "/forgot-password", lazy: page("ForgotPasswordPage") },

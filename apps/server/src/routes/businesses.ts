@@ -79,12 +79,16 @@ export function businessRoutes({ db, config, auth, guard, calendar }: Deps) {
                 business: row.business,
                 access: { role: row.role, resourceId: row.resourceId },
               }));
+        const hostBusiness = c.get("hostBusiness");
+        const visible = hostBusiness
+          ? rows.filter(({ business }) => business.id === hostBusiness.id)
+          : rows;
         const logos = await logoUrls(
           db,
-          rows.map((row) => row.business),
+          visible.map((row) => row.business),
         );
         return c.json({
-          businesses: rows.map(({ business, access }) =>
+          businesses: visible.map(({ business, access }) =>
             adminView(business, logos.get(business.id) ?? null, access),
           ),
         });
@@ -92,9 +96,11 @@ export function businessRoutes({ db, config, auth, guard, calendar }: Deps) {
 
       .post("/", async (c) => {
         requireOwner(c);
+        if (c.get("hostBusiness")) throw apiError(404, "not_found");
         const input: BusinessCreateInput = await parseBody(c, businessCreateSchema);
         await assertSlugAvailable(db, input.slug);
         const { business } = await db.transaction((tx) => insertBusiness(tx, input));
+        auth.invalidateTrustedOrigins();
         return c.json(
           { business: adminView(business, null, { role: "owner", resourceId: null }) },
           201,
@@ -104,8 +110,10 @@ export function businessRoutes({ db, config, auth, guard, calendar }: Deps) {
       /** A business full of made-up data to try Nyspero with, deleted like any other. */
       .post("/sample", async (c) => {
         requireOwner(c);
+        if (c.get("hostBusiness")) throw apiError(404, "not_found");
         const input = await parseBody(c, sampleBusinessSchema);
         const business = await db.transaction((tx) => createSampleBusiness(tx, input));
+        auth.invalidateTrustedOrigins();
         return c.json(
           { business: adminView(business, null, { role: "owner", resourceId: null }) },
           201,
@@ -117,6 +125,7 @@ export function businessRoutes({ db, config, auth, guard, calendar }: Deps) {
           db,
           requireUser(c),
           c.req.param("id"),
+          c.get("hostBusiness"),
         );
         return c.json({ business: await adminViewOf(db, business, access) });
       })
@@ -127,6 +136,7 @@ export function businessRoutes({ db, config, auth, guard, calendar }: Deps) {
           db,
           user,
           c.req.param("id"),
+          c.get("hostBusiness"),
         );
         if (access.role === "professional") throw apiError(403, "forbidden");
         const input = await parseBody(c, businessUpdateSchema);
@@ -157,6 +167,7 @@ export function businessRoutes({ db, config, auth, guard, calendar }: Deps) {
           return updated;
         });
         if (business.name !== current.name) await calendar.businessRenamed(business.id);
+        auth.invalidateTrustedOrigins();
         return c.json({ business: await adminViewOf(db, business, access) });
       })
 
@@ -167,6 +178,7 @@ export function businessRoutes({ db, config, auth, guard, calendar }: Deps) {
           .where(eq(businesses.id, c.req.param("id")))
           .returning({ id: businesses.id });
         if (deleted.length === 0) throw apiError(404, "business_not_found");
+        auth.invalidateTrustedOrigins();
         return c.body(null, 204);
       })
 
@@ -174,12 +186,22 @@ export function businessRoutes({ db, config, auth, guard, calendar }: Deps) {
 
       /** Whether the booking page is under an unusual wave of bookings (possible bots). */
       .get("/:id/protection", async (c) => {
-        const business = await findManagedBusiness(db, requireUser(c), c.req.param("id"));
+        const business = await findManagedBusiness(
+          db,
+          requireUser(c),
+          c.req.param("id"),
+          c.get("hostBusiness"),
+        );
         return c.json({ protection: await guard.surge(business.id) });
       })
 
       .get("/:id/access", async (c) => {
-        const business = await findManagedBusiness(db, requireUser(c), c.req.param("id"));
+        const business = await findManagedBusiness(
+          db,
+          requireUser(c),
+          c.req.param("id"),
+          c.get("hostBusiness"),
+        );
         const members = await db
           .select({
             userId: users.id,
@@ -219,7 +241,12 @@ export function businessRoutes({ db, config, auth, guard, calendar }: Deps) {
        */
       .post("/:id/access", async (c) => {
         const owner = requireUser(c);
-        const business = await findManagedBusiness(db, owner, c.req.param("id"));
+        const business = await findManagedBusiness(
+          db,
+          owner,
+          c.req.param("id"),
+          c.get("hostBusiness"),
+        );
         const { email } = await parseBody(c, grantAccessSchema);
 
         const [existing] = await db.select().from(users).where(eq(users.email, email));
@@ -268,7 +295,7 @@ export function businessRoutes({ db, config, auth, guard, calendar }: Deps) {
             status: "invited" as const,
             invitation,
             // Shown once: only the hash is stored. Emailed too once SMTP is supported.
-            inviteUrl: `${businessOrigin(config, business)}/invite/${token}`,
+            inviteUrl: `${businessOrigin(config, business, c.get("requestOrigin"))}/invite/${token}`,
           },
           201,
         );
@@ -279,7 +306,12 @@ export function businessRoutes({ db, config, auth, guard, calendar }: Deps) {
        * who already have an account keep their password and just get this business too.
        */
       .post("/:id/members", async (c) => {
-        const business = await findManagedBusiness(db, requireUser(c), c.req.param("id"));
+        const business = await findManagedBusiness(
+          db,
+          requireUser(c),
+          c.req.param("id"),
+          c.get("hostBusiness"),
+        );
         const input = await parseBody(c, memberCreateSchema);
         await assertProfileFree(db, business.id, input.resourceId);
 
@@ -318,7 +350,12 @@ export function businessRoutes({ db, config, auth, guard, calendar }: Deps) {
 
       .patch("/:id/members/:userId", async (c) => {
         const user = requireUser(c);
-        const business = await findManagedBusiness(db, user, c.req.param("id"));
+        const business = await findManagedBusiness(
+          db,
+          user,
+          c.req.param("id"),
+          c.get("hostBusiness"),
+        );
         const userId = c.req.param("userId");
         const input = await parseBody(c, memberUpdateSchema);
         // An admin demoting themselves would lock themselves out of this screen.
@@ -347,7 +384,12 @@ export function businessRoutes({ db, config, auth, guard, calendar }: Deps) {
        */
       .put("/:id/members/:userId/password", async (c) => {
         const user = requireUser(c);
-        const business = await findManagedBusiness(db, user, c.req.param("id"));
+        const business = await findManagedBusiness(
+          db,
+          user,
+          c.req.param("id"),
+          c.get("hostBusiness"),
+        );
         const userId = c.req.param("userId");
         const { password } = await parseBody(c, passwordResetSchema);
         const memberships = await db
@@ -376,7 +418,12 @@ export function businessRoutes({ db, config, auth, guard, calendar }: Deps) {
 
       .delete("/:id/members/:userId", async (c) => {
         const user = requireUser(c);
-        const business = await findManagedBusiness(db, user, c.req.param("id"));
+        const business = await findManagedBusiness(
+          db,
+          user,
+          c.req.param("id"),
+          c.get("hostBusiness"),
+        );
         if (c.req.param("userId") === user.id) throw apiError(400, "cannot_remove_self");
         await db
           .delete(businessMembers)
@@ -391,7 +438,12 @@ export function businessRoutes({ db, config, auth, guard, calendar }: Deps) {
       })
 
       .delete("/:id/invitations/:invitationId", async (c) => {
-        const business = await findManagedBusiness(db, requireUser(c), c.req.param("id"));
+        const business = await findManagedBusiness(
+          db,
+          requireUser(c),
+          c.req.param("id"),
+          c.get("hostBusiness"),
+        );
         await db
           .delete(invitations)
           .where(

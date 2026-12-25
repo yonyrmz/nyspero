@@ -7,17 +7,24 @@ import type { Db } from "./db/client.ts";
 import { accounts, sessions, users, verifications } from "./db/schema.ts";
 import { CLIENT_IP_HEADER } from "./lib/client-ip.ts";
 import { passwordResetSender, RESET_LINK_MINUTES } from "./lib/password-reset.ts";
+import { createTrustedOrigins } from "./lib/trusted-origins.ts";
 
 /**
  * Accounts are created only by Nyspero itself (first-run setup and invitations),
  * so the public sign-up endpoint is blocked in app.ts.
  */
 export function createAuth({ db, config }: { db: Db; config: Config }) {
-  return betterAuth({
+  const trusted = createTrustedOrigins({ db, config });
+  const auth = betterAuth({
     appName: "Nyspero",
-    baseURL: config.appUrl,
+    // Each tenant resolves its own baseURL from the incoming Host; static APP_URL is the fallback.
+    baseURL: {
+      allowedHosts: trusted.allowedHosts(),
+      fallback: config.appUrl,
+      protocol: "auto",
+    },
     secret: config.secret,
-    trustedOrigins: config.trustedOrigins,
+    trustedOrigins: trusted.trustedOrigins,
     database: drizzleAdapter(db, {
       provider: "pg",
       usePlural: true,
@@ -40,11 +47,16 @@ export function createAuth({ db, config }: { db: Db; config: Config }) {
     advanced: {
       // Set by app.ts from the socket (or the trusted proxy), never by the client.
       ipAddress: { ipAddressHeaders: [CLIENT_IP_HEADER] },
+      trustedProxyHeaders: config.trustProxy,
     },
     telemetry: { enabled: false },
     // The phone apps keep the session's token and send it as "Authorization: Bearer"; it's
     // the same session a browser keeps in a cookie, and signing out ends it the same way.
     plugins: [bearer()],
+  });
+  return Object.assign(auth, {
+    isTrustedOrigin: trusted.isTrustedOrigin,
+    invalidateTrustedOrigins: trusted.invalidate,
   });
 }
 

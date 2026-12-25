@@ -52,7 +52,7 @@ export function channelRoutes({ db, config, whatsapp, email, sms }: Deps) {
   };
 
   /** The saved connection as the owner sees it: never the token or the app secret. */
-  const presentWhatsapp = (connection: WhatsappConnection | null) =>
+  const presentWhatsapp = (connection: WhatsappConnection | null, requestOrigin: string) =>
     connection && {
       id: connection.id,
       phoneNumberId: connection.phoneNumberId,
@@ -64,16 +64,16 @@ export function channelRoutes({ db, config, whatsapp, email, sms }: Deps) {
       lastConnectedAt: connection.lastConnectedAt,
       hasAccessToken: Boolean(connection.encryptedAccessToken),
       hasAppSecret: Boolean(connection.encryptedAppSecret),
-      webhookUrl: `${config.appUrl}/api/public/whatsapp/${connection.id}/webhook`,
+      webhookUrl: `${requestOrigin}/api/public/whatsapp/${connection.id}/webhook`,
       webhookVerifyToken: connection.webhookVerifyToken,
     };
 
-  const whatsappOverview = async () => {
+  const whatsappOverview = async (requestOrigin: string) => {
     const sender = await whatsapp.sender();
     return {
       active: sender?.source ?? null,
       default: await whatsapp.defaultProfile(),
-      connection: presentWhatsapp(await whatsapp.findConnection()),
+      connection: presentWhatsapp(await whatsapp.findConnection(), requestOrigin),
     };
   };
 
@@ -130,7 +130,7 @@ export function channelRoutes({ db, config, whatsapp, email, sms }: Deps) {
         await next();
       })
 
-      .get("/whatsapp", async (c) => c.json(await whatsappOverview()))
+      .get("/whatsapp", async (c) => c.json(await whatsappOverview(c.get("requestOrigin"))))
 
       /** Saves the install's number; it's used once `connect` verifies it. */
       .put("/whatsapp", async (c) => {
@@ -167,7 +167,7 @@ export function channelRoutes({ db, config, whatsapp, email, sms }: Deps) {
             .insert(whatsappConnections)
             .values({ ...values, webhookVerifyToken: createToken() });
         }
-        return c.json(await whatsappOverview());
+        return c.json(await whatsappOverview(c.get("requestOrigin")));
       })
 
       /** Checks the saved credentials with WhatsApp; from then on messages use this number. */
@@ -194,13 +194,13 @@ export function channelRoutes({ db, config, whatsapp, email, sms }: Deps) {
               : { status: "error", lastError: answer.error, updatedAt: new Date() },
           )
           .where(eq(whatsappConnections.id, connection.id));
-        return c.json(await whatsappOverview());
+        return c.json(await whatsappOverview(c.get("requestOrigin")));
       })
 
       /** Forgets the install's number: back to the environment's, if there is one. */
       .delete("/whatsapp", async (c) => {
         await db.delete(whatsappConnections);
-        return c.json(await whatsappOverview());
+        return c.json(await whatsappOverview(c.get("requestOrigin")));
       })
 
       .get("/whatsapp/templates", async (c) => {
@@ -231,7 +231,7 @@ export function channelRoutes({ db, config, whatsapp, email, sms }: Deps) {
         const values = sampleValues(
           business,
           AUTOMATION_EVENTS.before,
-          businessOrigin(config, business),
+          businessOrigin(config, business, c.get("requestOrigin")),
         );
         const result = await whatsapp.send(sender, {
           to: phone,
@@ -325,7 +325,7 @@ export function channelRoutes({ db, config, whatsapp, email, sms }: Deps) {
         const values = sampleValues(
           business,
           AUTOMATION_EVENTS.before,
-          businessOrigin(config, business),
+          businessOrigin(config, business, c.get("requestOrigin")),
         );
         const result = await email.send(sender, {
           to: input.to,
@@ -415,7 +415,7 @@ export function channelRoutes({ db, config, whatsapp, email, sms }: Deps) {
         const values = sampleValues(
           business,
           AUTOMATION_EVENTS.before,
-          businessOrigin(config, business),
+          businessOrigin(config, business, c.get("requestOrigin")),
         );
         const result = await sms.send(sender, {
           to: phone,

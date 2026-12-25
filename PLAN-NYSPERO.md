@@ -202,7 +202,7 @@ GOOGLE_CLIENT_SECRET=...
 ```
 
 - **Cloudflare Tunnel:** ingress `hostname = "*"` → `http://nyspero:3000`; fallback `fallback.nyspero.com.ar` CNAME al túnel; Custom Hostnames activo.
-- **Dokploy:** servicio `nyspero` separado con PostgreSQL 18; **no tocar** Yateré.
+- **Dokploy (Ubuntu Server):** servicio `nyspero` separado con PostgreSQL 18, vía proyecto Docker Compose; guía en `docs/deploy-dokploy.md`; **no tocar** Yateré.
 - **Hoy:** `nyspero.com.ar` devuelve 530 (origen del túnel apagado); se resuelve en F5 con runbook de reconexión.
 
 ---

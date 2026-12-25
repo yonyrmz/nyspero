@@ -281,6 +281,13 @@
       "when": 1795663413311,
       "tag": "0039_booking_links_and_limits",
       "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1798208625606,
+      "tag": "0040_domains_and_business_active",
+      "breakpoints": true
     }
   ]
 }

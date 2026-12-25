@@ -448,8 +448,13 @@ export function createPayments({
     },
 
     /** Creates the order and returns where to send the customer. */
-    async checkout(payment: OnlinePayment, business: Business, title: string) {
-      const back = `${config.appUrl}/${business.slug}?payment=${payment.id}`;
+    async checkout(
+      payment: OnlinePayment,
+      business: Business,
+      title: string,
+      requestOrigin?: string,
+    ) {
+      const back = `${requestOrigin ?? config.appUrl}/${business.slug}?payment=${payment.id}`;
       const price = fromMinorUnits(payment.amount, payment.currency).toFixed(
         currencyDigits(payment.currency),
       );

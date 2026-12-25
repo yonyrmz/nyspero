@@ -29,7 +29,17 @@ export type Deps = {
   notifications: Notifications;
   calendar: CalendarSync;
 };
-export type AppEnv = { Variables: { user: SessionUser | null } };
+export type AppEnv = {
+  Variables: {
+    user: SessionUser | null;
+    /** Tenant resolved from the request's Host, null on the apex. */
+    hostBusiness: Business | null;
+    /** Canonical public origin of this request (https://{host}, or APP_URL in development). */
+    requestOrigin: string;
+    /** Normalized Host header. */
+    host: string;
+  };
+};
 /** Routes under /api/businesses/:businessId, after access was checked. */
 export type BusinessEnv = {
   Variables: AppEnv["Variables"] & { business: Business; access: BusinessAccess };

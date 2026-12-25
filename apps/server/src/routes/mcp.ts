@@ -34,7 +34,7 @@ function instructions({ business, key }: ToolContext): string {
  * booking page and the admin panel.
  */
 export function mcpRoutes(deps: Deps, fetchApp: (request: Request) => Promise<Response>) {
-  const { db, config } = deps;
+  const { db } = deps;
   const allow = createRateLimiter({ max: REQUESTS_PER_MINUTE, windowMs: 60_000 });
 
   const handler = createMcpHandler(
@@ -70,7 +70,8 @@ export function mcpRoutes(deps: Deps, fetchApp: (request: Request) => Promise<Re
       ...deps,
       business,
       key,
-      call: internalCaller(fetchApp, config.appUrl, token),
+      requestOrigin: c.get("requestOrigin"),
+      call: internalCaller(fetchApp, c.get("requestOrigin"), token),
     };
     return handler.fetch(c.req.raw, {
       authInfo: { token, clientId: key.id, scopes: [key.kind], extra: { tools } },

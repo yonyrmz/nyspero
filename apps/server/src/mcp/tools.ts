@@ -265,7 +265,7 @@ export function registerTools(server: McpServer, ctx: ToolContext) {
         address: business.address,
         phone: business.phone,
         email: business.email,
-        booking_page: `${ctx.config.appUrl}/${business.slug}`,
+        booking_page: `${ctx.requestOrigin}/${business.slug}`,
         time_zone: tz,
         today: day,
         today_weekday: weekdayName(day, business.locale),

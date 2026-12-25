@@ -977,7 +977,15 @@ export function createAutomations({
     async test(
       business: Business,
       flow: Pick<Automation, "trigger" | "actions"> & { id?: string; secret?: string },
-      { appointmentId, actionId }: { appointmentId?: string | null; actionId?: string } = {},
+      {
+        appointmentId,
+        actionId,
+        requestOrigin,
+      }: {
+        appointmentId?: string | null;
+        actionId?: string;
+        requestOrigin?: string;
+      } = {},
     ) {
       const row = appointmentId ? await loadAppointment(appointmentId) : null;
       if (appointmentId && row?.business.id !== business.id) {
@@ -990,7 +998,7 @@ export function createAutomations({
         .filter((action) => !actionId || action.id === actionId);
       // Tested with one of the business's appointments, a survey step sends that
       // appointment's own link, open from now: what the customer would get, ready to answer.
-      const origin = businessOrigin(config, business);
+      const origin = businessOrigin(config, business, requestOrigin);
       const surveyLink =
         row && flow.trigger === "after" && steps.some((action) => usesSurveyLink(action))
           ? surveyUrl(origin, await surveyCodeFor(db, row.business.id, row.appointment.id))

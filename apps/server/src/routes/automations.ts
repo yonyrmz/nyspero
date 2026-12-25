@@ -95,7 +95,11 @@ export function automationRoutes({ db, automations: engine }: Deps) {
           const results = await engine.test(
             business,
             { ...input.automation, id: saved?.id, secret: saved?.secret },
-            { appointmentId: input.appointmentId, actionId: input.actionId },
+            {
+              appointmentId: input.appointmentId,
+              actionId: input.actionId,
+              requestOrigin: c.get("requestOrigin"),
+            },
           );
           return c.json({ results });
         } catch (error) {

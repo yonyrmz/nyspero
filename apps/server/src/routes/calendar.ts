@@ -98,7 +98,7 @@ export function calendarAccountRoutes({ db, calendar }: Deps) {
  * them back to `/callback` (the OAuth client's redirect address), which stores the grant and
  * returns them to the page they came from with `?calendar=<outcome>`.
  */
-export function googleConsentRoutes({ config, calendar }: Deps) {
+export function googleConsentRoutes({ config, calendar, auth }: Deps) {
   return new Hono<AppEnv>()
     .get("/start", (c) => {
       const user = requireUser(c);
@@ -106,7 +106,7 @@ export function googleConsentRoutes({ config, calendar }: Deps) {
       if (!google) throw apiError(404, "calendar_not_available");
       const state = signState(config.secret, {
         userId: user.id,
-        origin: config.appUrl,
+        origin: c.get("requestOrigin"),
         returnTo: safeReturn(c.req.query("returnTo")),
       });
       // No login hint: the Google account is often not the address used here.
@@ -121,7 +121,9 @@ export function googleConsentRoutes({ config, calendar }: Deps) {
         const path = state?.returnTo ?? DEFAULT_RETURN;
         return c.redirect(`${path}${path.includes("?") ? "&" : "?"}calendar=${outcome}`);
       };
-      if (!state || state.origin !== config.appUrl) return back("expired");
+      // Google calls back on the registered redirect (apex), so verify the origin we signed
+      // against this install's active origins instead of requiring an exact host match.
+      if (!state || !(await auth.isTrustedOrigin(state.origin))) return back("expired");
       // Only the person who started it, signed in here, can finish it.
       const user = c.get("user");
       if (!user || user.id !== state.userId) return back("signed_out");

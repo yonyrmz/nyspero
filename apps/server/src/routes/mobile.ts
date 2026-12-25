@@ -1,5 +1,5 @@
 import { and, eq } from "drizzle-orm";
-import { Hono } from "hono";
+import { type Context, Hono } from "hono";
 import { z } from "zod";
 import { devices } from "../db/schema.ts";
 import { CLIENT_IP_HEADER, clientIp } from "../lib/client-ip.ts";
@@ -22,7 +22,8 @@ const forgetDeviceSchema = z.object({ token: z.string().trim().min(1).max(4096) 
  */
 export function mobileRoutes({ db, auth, config, notifications }: Deps) {
   /** Hands a request to the sign-in pages as the browser would call them, limits included. */
-  const forward = (c: Parameters<typeof clientIp>[0], path: string, body?: string) => {
+  const forward = (c: Context<AppEnv>, path: string, body?: string) => {
+    const origin = c.get("requestOrigin");
     const headers = new Headers(c.req.raw.headers);
     // The address comes from the socket (or the trusted proxy), never from the client.
     headers.delete(CLIENT_IP_HEADER);
@@ -33,9 +34,9 @@ export function mobileRoutes({ db, auth, config, notifications }: Deps) {
     headers.delete("content-length");
     headers.set("content-type", "application/json");
     // The sign-in pages check where a request comes from; the app is this install's own.
-    headers.set("origin", config.appUrl);
+    headers.set("origin", origin);
     return auth.handler(
-      new Request(new URL(path, config.appUrl), {
+      new Request(new URL(path, origin), {
         method: "POST",
         headers,
         body: body ?? "{}",

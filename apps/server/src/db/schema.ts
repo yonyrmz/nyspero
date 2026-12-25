@@ -185,6 +185,8 @@ export const businesses = pgTable("businesses", {
   pageTheme: text("page_theme", { enum: PAGE_THEMES }).notNull().default("soft"),
   /** Which customer details the booking page asks for, plus the business's own questions. */
   bookingForm: jsonb("booking_form").$type<BookingForm>().notNull().default(DEFAULT_BOOKING_FORM),
+  /** Whether this business is active; suspended businesses answer 404 on their host. */
+  activa: boolean("activa").notNull().default(true),
   /** Filled with made-up services, team, customers and appointments to try Nyspero. */
   sample: boolean("sample").notNull().default(false),
   /** A flow's survey link asks customers to rate their appointment (see lib/surveys.ts). */
@@ -194,6 +196,38 @@ export const businesses = pgTable("businesses", {
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 });
+
+export const DOMAIN_STATES = [
+  "pendiente_dns",
+  "verificando",
+  "activo",
+  "error",
+  "revocado",
+] as const;
+export type DomainState = (typeof DOMAIN_STATES)[number];
+
+/** Custom hostnames attached to a business (Cloudflare for SaaS, wired in F1b). */
+export const domains = pgTable(
+  "domains",
+  {
+    id: id(),
+    businessId: text("business_id")
+      .notNull()
+      .references(() => businesses.id, { onDelete: "cascade" }),
+    /** Public hostname in lowercase, without scheme or port. */
+    hostname: text("hostname").notNull().unique(),
+    esPrincipal: boolean("es_principal").notNull().default(false),
+    estado: text("estado", { enum: DOMAIN_STATES }).notNull().default("pendiente_dns"),
+    /** State reported by Cloudflare's Custom Hostnames SSL service. */
+    sslStatus: text("ssl_status"),
+    cfHostnameId: text("cf_hostname_id"),
+    verificationRecord: text("verification_record"),
+    verifiedAt: instant("verified_at"),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (table) => [index("domains_business_id_idx").on(table.businessId)],
+);
 
 /** Users other than the instance owner who can work in a business, and how. */
 export const businessMembers = pgTable(
