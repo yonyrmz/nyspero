@@ -20,7 +20,7 @@
     "date-holidays": "^3.38.0",
     "drizzle-orm": "^0.45.4",
     "hono": "^4.13.16",
-    "nodemailer": "^10.3.1",
+    "nodemailer": "^11.1.0",
     "pg": "^8.23.1",
     "zod": "^4.6.7"
   },
