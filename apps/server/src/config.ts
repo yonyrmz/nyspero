@@ -99,6 +99,8 @@ export type Config = {
    */
   whatsappCallbackTag: string | null;
   /** Integraciones opcionales (infra las configura; el server solo las lee si existen). */
+  /** Where Cloudflare's API lives; overridable for tests. */
+  cloudflareApiUrl?: string;
   cloudflareApiToken: string | null;
   cloudflareZoneId: string | null;
   cfFallbackHostname: string | null;
@@ -113,6 +115,7 @@ const MERCADOPAGO_API_URL = "https://api.mercadopago.com";
 const TWILIO_API_URL = "https://api.twilio.com";
 const GOOGLE_OAUTH_URL = "https://oauth2.googleapis.com";
 const GOOGLE_API_URL = "https://www.googleapis.com";
+const CLOUDFLARE_API_URL = "https://api.cloudflare.com/client/v4";
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   const isProduction = env.NODE_ENV === "production";
@@ -152,6 +155,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     googleOauthUrl: (env.GOOGLE_OAUTH_URL || GOOGLE_OAUTH_URL).replace(/\/+$/, ""),
     googleApiUrl: (env.GOOGLE_API_URL || GOOGLE_API_URL).replace(/\/+$/, ""),
     push: loadPushSettings(env),
+    cloudflareApiUrl: (env.CLOUDFLARE_API_URL || CLOUDFLARE_API_URL).replace(/\/+$/, ""),
     cloudflareApiToken: env.CLOUDFLARE_API_TOKEN || null,
     cloudflareZoneId: env.CLOUDFLARE_ZONE_ID || null,
     cfFallbackHostname: env.CF_FALLBACK_HOSTNAME || null,

@@ -10,6 +10,7 @@ import { cashRoutes } from "./cash.ts";
 import { businessChannelRoutes } from "./channels.ts";
 import { customerRoutes } from "./customers.ts";
 import { depositRoutes } from "./deposits.ts";
+import { domainRoutes } from "./domains.ts";
 import { giftCardRoutes } from "./gift-cards.ts";
 import { hoursRoutes } from "./hours.ts";
 import { imageRoutes } from "./images.ts";
@@ -70,6 +71,7 @@ export function businessScopedRoutes(deps: Deps) {
       c.set("access", access);
       await next();
     })
+    .route("/domains", domainRoutes(deps))
     .route("/locations", locationRoutes(deps))
     .route("/services", serviceRoutes(deps))
     .route("/booking-links", bookingLinkRoutes(deps))

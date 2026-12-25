@@ -982,6 +982,7 @@ export const es = {
     tabs: {
       automations: "Flujos",
       integrations: "Integraciones (MCP)",
+      domains: "Dominio propio",
       general: "General",
       page: "Página de reservas",
       payments: "Pagos",
@@ -2403,6 +2404,56 @@ export const es = {
     title: "Página no encontrada",
     home: "Ir al inicio",
   },
+
+  domainSettings: {
+    title: "Dominio propio",
+    description:
+      "Usá tu propio dominio (por ejemplo reservas.tunegocio.com.ar) para tu página de reservas, con certificado SSL incluido.",
+    hostnameLabel: "Dominio",
+    hostnamePlaceholder: "reservas.tunegocio.com.ar",
+    formHint:
+      "Sin https:// ni barra al final. Después publicá las dos entradas DNS que te mostramos.",
+    add: "Agregar dominio",
+    added: "Dominio agregado. Publicá las entradas DNS y verificá el estado.",
+    listTitle: "Tus dominios",
+    empty: "Todavía no agregaste ningún dominio propio.",
+    principal: "Principal",
+    principalHint: "El dominio principal se usa en los enlaces y accesos del negocio.",
+    principalSet: "Dominio principal actualizado",
+    makePrincipal: "Marcar principal",
+    principalActiveHint: "Solo los dominios activos pueden ser principal.",
+    verify: "Verificar DNS",
+    verified: "Se revisó el estado del dominio y de su SSL",
+    verifyHint:
+      "Verificá después de publicar los registros DNS; el certificado puede tardar unos minutos.",
+    revoke: "Revocar",
+    revokeTitle: "¿Revocar {{hostname}}?",
+    revokeBody:
+      "Se elimina el dominio de Cloudflare y deja de abrir tu página de reservas. Esta acción no se puede deshacer.",
+    revoked: "Dominio revocado",
+    dnsTitle: "Entradas DNS",
+    cnameTitle: "CNAME",
+    cnameHint: "Apuntá tu dominio al servidor de Nyspero.",
+    txtTitle: "TXT de verificación",
+    txtHint: "Confirma que el dominio es tuyo para que Cloudflare emita el certificado SSL.",
+    noCname: "Todavía no hay un destino CNAME configurado en esta instalación.",
+    noTxt: "Todavía no hay un registro TXT de verificación para este dominio.",
+    verifiedAt: "Verificado el {{date}}",
+    refresh: "Actualizar",
+    states: {
+      pendiente_dns: "Pendiente de DNS",
+      verificando: "Verificando",
+      activo: "Activo",
+      error: "Con error",
+      revocado: "Revocado",
+    },
+    ssl: {
+      none: "SSL: sin datos",
+      active: "SSL: emitido",
+      pending: "SSL: en curso",
+      failed: "SSL: con error",
+    },
+  },
   errors: {
     default_account_held: "No salió: los envíos por la cuenta de la instalación están en pausa.",
     default_account_unavailable: "No se pudo confirmar si podía salir; se intentará de nuevo.",
@@ -2554,5 +2605,23 @@ export const es = {
     options_required: "Agregá al menos dos opciones.",
     image_invalid: "El archivo no es una imagen válida. Usá JPG, PNG o WebP.",
     image_too_large: "La imagen es demasiado grande.",
+    cloudflare_not_configured:
+      "Esta instalación todavía no tiene configurado Cloudflare. Pedile al administrador que cargue el token y la zona de Cloudflare antes de agregar dominios propios.",
+    cloudflare_unreachable: "No pudimos contactar a Cloudflare. Intentá de nuevo en unos minutos.",
+    cloudflare_invalid_response:
+      "Cloudflare devolvió una respuesta que no pudimos leer. Intentá de nuevo.",
+    cloudflare_api_error:
+      "Cloudflare rechazó la operación. Revisá las entradas DNS y volvé a intentar.",
+    invalid_hostname:
+      "Escribí un dominio válido, sin https:// ni puerto (por ejemplo reservas.tunegocio.com.ar).",
+    hostname_invalid: "Ese dominio no es válido.",
+    hostname_reserved: "Ese dominio pertenece a Nyspero o está reservado. Elegí otro.",
+    hostname_taken: "Ese dominio ya está en uso. Elegí otro.",
+    reserved_hostname: "Ese dominio pertenece a Nyspero o está reservado. Elegí otro.",
+    domain_taken: "Ese dominio ya está registrado en otra cuenta.",
+    domain_revoked: "Este dominio fue revocado. Agregalo de nuevo si querés usarlo.",
+    domain_not_created: "No encontramos este dominio en Cloudflare. Volvé a agregarlo.",
+    domain_not_active:
+      "El dominio todavía no está activo: publicá las entradas DNS y verificá antes de marcarlo principal.",
   },
 };

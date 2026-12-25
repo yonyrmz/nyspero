@@ -1,3 +1,4 @@
+import { timingSafeEqual } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { serveStatic } from "@hono/node-server/serve-static";
@@ -17,6 +18,7 @@ import { RESET_REQUESTED } from "./lib/password-reset.ts";
 import { createPayments } from "./lib/payments.ts";
 import { type PushProvider, pushProviderFromConfig } from "./lib/push.ts";
 import { createRateLimiter } from "./lib/rate-limit.ts";
+import { reconcileDomains } from "./lib/reconcile-domains.ts";
 import { createSms } from "./lib/sms.ts";
 import { resolveTenantByHost } from "./lib/tenant.ts";
 import { createWhatsapp } from "./lib/whatsapp.ts";
@@ -145,6 +147,19 @@ export function createApp({
   });
 
   app.get("/api/health", (c) => c.json({ ok: true }));
+
+  // Dokploy invokes this every 15 min; the internal key is JOB_SECRET or the install's secret.
+  app.post("/api/jobs/reconcile", async (c) => {
+    const expected = process.env.JOB_SECRET || config.secret;
+    const given = c.req.header("x-nyspero-job-key") ?? "";
+    const a = Buffer.from(given);
+    const b = Buffer.from(expected);
+    if (a.length !== b.length || !timingSafeEqual(a, b)) {
+      return c.json({ error: { code: "unauthorized" } }, 401);
+    }
+    const summary = await reconcileDomains(db, config, auth.invalidateTrustedOrigins);
+    return c.json({ ok: true, ...summary });
+  });
 
   // Forgotten-password emails: a few per address and per network an hour, so the form can't
   // flood someone's inbox. Past the address's limit the answer stays the same, so it says
