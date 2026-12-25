@@ -460,9 +460,9 @@ dialog[open]::backdrop {
   animation: panel-drift 22s ease-in-out -6s infinite alternate-reverse;
 }
 
-/* The mascot on the sign-in panel breathes slowly, in front of the product preview. */
+/* The mascot is a quiet watermark behind the sign-in panel's content. */
 .nyspero-personaje {
-  animation: nyspero-breathe 7s ease-in-out infinite;
+  animation: nyspero-breathe 12s ease-in-out infinite;
 }
 
 @keyframes agenda-rise {
@@ -499,7 +499,7 @@ dialog[open]::backdrop {
 
 @keyframes nyspero-breathe {
   50% {
-    transform: translateY(-10px);
+    transform: translateY(-6px);
   }
 }
 

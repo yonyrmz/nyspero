@@ -108,9 +108,9 @@ export function AuthLayout({
             <img
               src="/nyspero-personaje.png"
               alt=""
-              className="nyspero-personaje pointer-events-none absolute right-2 bottom-0 z-20 h-[64vh] min-h-[340px] max-h-[660px] w-auto max-w-[72%] object-contain object-bottom drop-shadow-2xl"
+              className="nyspero-personaje pointer-events-none absolute -right-8 bottom-0 h-[74vh] min-h-[380px] max-h-[760px] w-auto max-w-[80%] object-contain object-bottom opacity-20"
             />
-            <div className="relative z-10 mt-auto w-full max-w-[54%] pt-12">
+            <div className="relative mt-auto w-full max-w-lg self-center pt-12">
               <AgendaPreview />
             </div>
           </>
