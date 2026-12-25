@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { formatPhone, formatPrice } from "@nyspero/core";
 import { and, asc, eq, gt, inArray, isNotNull, isNull, lte, ne } from "drizzle-orm";
-import type { Config } from "../config.ts";
+import { type Config, googleCalendarFeatureEnabled } from "../config.ts";
 import type { Db } from "../db/client.ts";
 import {
   type Appointment,
@@ -658,7 +658,7 @@ export function createCalendarSync({ db, config }: { db: Db; config: Config }) {
   return {
     /** Whether this install has a Google client set up. */
     get available() {
-      return google !== null;
+      return google !== null && googleCalendarFeatureEnabled(config);
     },
 
     /**
@@ -667,7 +667,7 @@ export function createCalendarSync({ db, config }: { db: Db; config: Config }) {
      * Never fails the change: what Google doesn't take now is tried again later.
      */
     async appointmentChanged(appointmentId: string): Promise<{ meetingUrl: string | null }> {
-      if (google) {
+      if (google && googleCalendarFeatureEnabled(config)) {
         try {
           if (await plan(appointmentId)) await syncAppointment(appointmentId, true);
         } catch (error) {
@@ -688,7 +688,7 @@ export function createCalendarSync({ db, config }: { db: Db; config: Config }) {
      */
     async meetingHosts(businessId: string): Promise<Set<string | null>> {
       const hosts = new Set<string | null>();
-      if (!google) return hosts;
+      if (!google || !googleCalendarFeatureEnabled(config)) return hosts;
       for (const watcher of await watchersOf(businessId)) {
         if (watcher.connection.status !== "connected") continue;
         if (watcher.role === "professional" && watcher.resourceId) hosts.add(watcher.resourceId);

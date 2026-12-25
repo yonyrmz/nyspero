@@ -139,7 +139,11 @@ export function AgendaPage() {
           ? "#a1a1aa"
           : appointment.status === "pending_payment"
             ? "#d97706"
-            : colorOf(appointment.resourceId);
+            : appointment.status === "en_espera"
+              ? "#d97706"
+              : appointment.status === "completado"
+                ? "#16a34a"
+                : colorOf(appointment.resourceId);
       return {
         id: appointment.id,
         title: `${appointment.customer.firstName} ${appointment.customer.lastName}`,
@@ -552,6 +556,12 @@ function AppointmentDetails({
   const noShow = appointment.status === "no_show";
   // Held while the customer pays online: it confirms or frees itself within minutes.
   const unpaid = appointment.status === "pending_payment";
+  const waitingStatus =
+    appointment.status === "en_espera" ||
+    appointment.status === "en_atencion" ||
+    appointment.status === "completado"
+      ? (`waitingRoom.statuses.${appointment.status}` as const)
+      : null;
   const owed = Math.max(
     0,
     (appointment.priceAmount ?? 0) - appointment.discountAmount - appointment.depositAmount,
@@ -563,17 +573,19 @@ function AppointmentDetails({
   const started = Date.parse(appointment.startsAt) <= Date.now();
   const rows = [
     { label: t("booking.code"), value: appointment.code },
-    ...(cancelled || noShow || unpaid
+    ...(cancelled || noShow || unpaid || waitingStatus
       ? [
           {
             label: t("agenda.colStatus"),
-            value: t(
-              unpaid
-                ? "agenda.statusPendingPayment"
-                : noShow
-                  ? "agenda.statusNoShow"
-                  : "agenda.statusCancelled",
-            ),
+            value: waitingStatus
+              ? t(waitingStatus)
+              : t(
+                  unpaid
+                    ? "agenda.statusPendingPayment"
+                    : noShow
+                      ? "agenda.statusNoShow"
+                      : "agenda.statusCancelled",
+                ),
           },
         ]
       : []),

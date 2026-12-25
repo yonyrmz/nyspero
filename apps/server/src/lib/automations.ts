@@ -25,7 +25,7 @@ import {
   zonedTimeToInstant,
 } from "@nyspero/core";
 import { and, asc, eq, gt, inArray, isNull, like, lt, lte, or, sql } from "drizzle-orm";
-import type { Config } from "../config.ts";
+import { type Config, waMeLinksEnabled } from "../config.ts";
 import type { Db } from "../db/client.ts";
 import {
   type Appointment,
@@ -48,6 +48,7 @@ import { businessOrigin } from "./origin.ts";
 import type { Payments } from "./payments.ts";
 import type { Sms, SmsMessageState } from "./sms.ts";
 import { markSurveySent, surveyCodeFor, surveyHold, surveyUrl, usesSurveyLink } from "./surveys.ts";
+import { activeBusinessOrigin, isWaMeMode, waMeDedupeKey, waMeUrl } from "./wa-me.ts";
 import type { Whatsapp, WhatsappStatusUpdate, WhatsappVariable } from "./whatsapp.ts";
 
 /** Reminders and follow-ups that came due while the server was down still go out, up to this late. */
@@ -420,6 +421,36 @@ export function createAutomations({
     return row ?? null;
   };
 
+  /** Los links wa.me son el modo por defecto: sin Cloud API, con dedupe real por entrega. */
+  const usesWaMe = (business: Business) => isWaMeMode(business) && waMeLinksEnabled(config);
+
+  /** Arma el link prellenado con el host activo del tenant para un paso de WhatsApp. */
+  const waMePayload = async (
+    business: Business,
+    values: Record<string, unknown>,
+    requestOrigin?: string,
+  ) => {
+    const origin = await activeBusinessOrigin(db, config, business, requestOrigin);
+    const customer = (values.customer ?? {}) as { first_name?: string; phone?: string | null };
+    const appointment = (values.appointment ?? {}) as {
+      code?: string;
+      service?: string;
+      starts_at?: string;
+    };
+    return {
+      origin,
+      waMeUrl: waMeUrl({
+        business,
+        origin,
+        phone: customer.phone,
+        customerName: customer.first_name,
+        serviceName: appointment.service,
+        startsAt: appointment.starts_at,
+        code: appointment.code,
+      }),
+    };
+  };
+
   /**
    * Refuses addresses inside the server's network unless the install allows them, and plain
    * http anywhere else: appointment data only crosses the internet encrypted.
@@ -504,6 +535,7 @@ export function createAutomations({
     payload: Record<string, unknown>,
     callback: string,
     context: SendContext,
+    channel: string | null = "whatsapp",
   ): Promise<SendResult> => {
     const refuse = (error: string): SendResult => ({
       ok: false,
@@ -513,6 +545,19 @@ export function createAutomations({
       response: null,
       retry: false,
     });
+    if (channel === "wa_me") {
+      const link = payload.waMeUrl;
+      return typeof link === "string" && link.startsWith("https://wa.me/")
+        ? {
+            ok: true,
+            status: 200,
+            error: null,
+            durationMs: 0,
+            response: link,
+            retry: false,
+          }
+        : refuse("wa_me_link_missing");
+    }
     const { to, template, language, variables } = payload;
     if (typeof to !== "string" || !to) return refuse("whatsapp_no_phone");
     const sender = await whatsapp.sender();
@@ -729,7 +774,7 @@ export function createAutomations({
     const context = { businessId: business.id, deliveryId: delivery.id };
     const result =
       action.type === "whatsapp"
-        ? await sendWhatsapp(delivery.payload, delivery.id, context)
+        ? await sendWhatsapp(delivery.payload, delivery.id, context, delivery.channel)
         : action.type === "email"
           ? await sendEmail(business, delivery.payload, context)
           : action.type === "sms"
@@ -789,6 +834,7 @@ export function createAutomations({
       appointmentId: string,
       trigger: "created" | "rescheduled" | "cancelled" | "no_show",
       previousStartsAt?: Date,
+      requestOrigin?: string,
     ) {
       try {
         const row = await loadAppointment(appointmentId);
@@ -812,19 +858,41 @@ export function createAutomations({
           businessOrigin(config, row.business),
           previousStartsAt,
         );
-        const rows = list.flatMap((automation) =>
-          sendingSteps(automation).map(({ action, delayMs }) => ({
-            automationId: automation.id,
-            actionId: action.id,
-            appointmentId,
-            event,
-            payload: buildPayload(action, values),
-            // Steps after a wait: queued now, sent when the wait is over.
-            nextAttemptAt: new Date(Date.now() + delayMs),
-            channel: action.type,
-          })),
+        const waMe = usesWaMe(row.business);
+        const waMeExtra = waMe ? await waMePayload(row.business, values, requestOrigin) : null;
+        const rows = await Promise.all(
+          list.flatMap((automation) =>
+            sendingSteps(automation).map(async ({ action, delayMs }) => {
+              const channel = waMe && action.type === "whatsapp" ? "wa_me" : action.type;
+              return {
+                automationId: automation.id,
+                actionId: action.id,
+                appointmentId,
+                event,
+                payload: {
+                  ...buildPayload(action, values),
+                  ...(channel === "wa_me" ? (waMeExtra ?? {}) : {}),
+                },
+                dedupeKey:
+                  channel === "wa_me"
+                    ? waMeDedupeKey({
+                        businessId: row.business.id,
+                        appointmentId,
+                        event,
+                        actionId: action.id,
+                        at: row.appointment.startsAt.toISOString(),
+                      })
+                    : undefined,
+                // Steps after a wait: queued now, sent when the wait is over.
+                nextAttemptAt: new Date(Date.now() + delayMs),
+                channel,
+              };
+            }),
+          ),
         );
-        if (rows.length > 0) await db.insert(automationDeliveries).values(rows);
+        if (rows.length > 0) {
+          await db.insert(automationDeliveries).values(rows).onConflictDoNothing();
+        }
       } catch (error) {
         console.error("automations: could not queue", trigger, error);
       }
@@ -887,7 +955,10 @@ export function createAutomations({
               ? surveyUrl(origin, await surveyCodeFor(db, row.business.id, row.appointment.id))
               : null;
           const values = automationValues(row.business, row, event, origin, undefined, surveyLink);
+          const waMe = usesWaMe(row.business);
+          const waMeExtra = waMe ? await waMePayload(row.business, values) : null;
           for (const { action, delayMs } of steps) {
+            const channel = waMe && action.type === "whatsapp" ? "wa_me" : action.type;
             await db
               .insert(automationDeliveries)
               .values({
@@ -895,11 +966,23 @@ export function createAutomations({
                 actionId: action.id,
                 appointmentId: row.appointment.id,
                 // A moved appointment gets a new reminder for its new time.
-                dedupeKey: `${automation.id}:${action.id}:${row.appointment.id}:${at.toISOString()}`,
+                dedupeKey:
+                  channel === "wa_me"
+                    ? waMeDedupeKey({
+                        businessId: row.business.id,
+                        appointmentId: row.appointment.id,
+                        event,
+                        actionId: action.id,
+                        at: at.toISOString(),
+                      })
+                    : `${automation.id}:${action.id}:${row.appointment.id}:${at.toISOString()}`,
                 event,
-                payload: buildPayload(action, values),
+                payload: {
+                  ...buildPayload(action, values),
+                  ...(channel === "wa_me" ? (waMeExtra ?? {}) : {}),
+                },
                 nextAttemptAt: new Date(now + delayMs),
-                channel: action.type,
+                channel,
               })
               .onConflictDoNothing();
           }
@@ -1007,14 +1090,19 @@ export function createAutomations({
       const values = row
         ? automationValues(row.business, row, event, origin, undefined, surveyLink)
         : sampleValues(business, event, origin);
+      const waMe = usesWaMe(business);
+      const waMeExtra = waMe && row ? await waMePayload(business, values, requestOrigin) : null;
       const secret = flow.secret ?? `whsec_test_${randomBytes(12).toString("base64url")}`;
       return Promise.all(
         steps.map(async (action) => {
           // A hand-written body goes exactly as written; a test says so in a header instead.
-          const payload =
-            action.type === "webhook" && action.body !== "json"
+          const channel = waMe && action.type === "whatsapp" ? "wa_me" : action.type;
+          const payload: Record<string, unknown> = {
+            ...(action.type === "webhook" && action.body !== "json"
               ? { ...buildPayload(action, values), test: true }
-              : buildPayload(action, values);
+              : buildPayload(action, values)),
+            ...(channel === "wa_me" ? (waMeExtra ?? {}) : {}),
+          };
           const deliveryId = randomUUID();
           const testContext = { businessId: business.id, deliveryId: flow.id ? deliveryId : null };
           // A message is real even in a test, so it only goes to a real appointment's customer:
@@ -1037,7 +1125,7 @@ export function createAutomations({
                   ? await sendEmail(business, payload, testContext)
                   : action.type === "sms"
                     ? await sendSms(payload, flow.id ? deliveryId : null, testContext)
-                    : await sendWhatsapp(payload, deliveryId, testContext);
+                    : await sendWhatsapp(payload, deliveryId, testContext, channel);
           if (flow.id) {
             await db.insert(automationDeliveries).values({
               id: deliveryId,
@@ -1054,7 +1142,7 @@ export function createAutomations({
               sentAt: result.ok ? new Date() : null,
               messageId: "messageId" in result ? (result.messageId ?? null) : null,
               messageStatus: "messageId" in result && result.messageId && result.ok ? "sent" : null,
-              channel: action.type,
+              channel,
               account: "account" in result ? (result.account ?? null) : null,
             });
           }

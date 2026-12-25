@@ -19,6 +19,7 @@ import {
 } from "../../lib/forms.ts";
 import { formatDate } from "../../lib/locale.ts";
 import { useBusinessContext } from "./business.tsx";
+import { NotificationsSection } from "./notifications-section.tsx";
 
 /** The business's MCP server: AI agents connect here with one of its keys. */
 function mcpUrl(slug: string) {
@@ -112,43 +113,47 @@ export function IntegrationsTab() {
   ];
 
   return (
-    <section className="space-y-4">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h2 className="text-[15px] font-semibold text-zinc-900">{t("integrations.title")}</h2>
-          <p className="mt-1 max-w-2xl text-sm text-zinc-500">{t("integrations.subtitle")}</p>
-        </div>
-        <Button onClick={() => setCreating(true)}>
-          <Plus className="size-4" aria-hidden />
-          {t("integrations.newKey")}
-        </Button>
-      </div>
+    <div className="space-y-8">
+      <NotificationsSection />
 
-      <div className="flex flex-col gap-3 rounded-xl border border-zinc-200 bg-white p-4 md:flex-row md:items-center md:justify-between md:gap-8">
-        <div className="min-w-0">
-          <p className="text-sm font-medium text-zinc-800">{t("integrations.urlTitle")}</p>
-          <p className="mt-0.5 text-[13px] text-zinc-500">{t("integrations.urlHint")}</p>
+      <section className="space-y-4">
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <h2 className="text-[15px] font-semibold text-zinc-900">{t("integrations.title")}</h2>
+            <p className="mt-1 max-w-2xl text-sm text-zinc-500">{t("integrations.subtitle")}</p>
+          </div>
+          <Button onClick={() => setCreating(true)}>
+            <Plus className="size-4" aria-hidden />
+            {t("integrations.newKey")}
+          </Button>
         </div>
-        <div className="w-full md:max-w-xl">
-          <CopyField value={mcpUrl(business.slug)} label={t("integrations.urlTitle")} />
+
+        <div className="flex flex-col gap-3 rounded-xl border border-zinc-200 bg-white p-4 md:flex-row md:items-center md:justify-between md:gap-8">
+          <div className="min-w-0">
+            <p className="text-sm font-medium text-zinc-800">{t("integrations.urlTitle")}</p>
+            <p className="mt-0.5 text-[13px] text-zinc-500">{t("integrations.urlHint")}</p>
+          </div>
+          <div className="w-full md:max-w-xl">
+            <CopyField value={mcpUrl(business.slug)} label={t("integrations.urlTitle")} />
+          </div>
         </div>
-      </div>
 
-      {keys.isPending ? (
-        <Spinner />
-      ) : keys.isError ? (
-        <Alert>{errorMessage(t, keys.error)}</Alert>
-      ) : (
-        <DataTable
-          columns={columns}
-          rows={keys.data}
-          rowKey={(key) => key.id}
-          empty={t("integrations.none")}
-        />
-      )}
+        {keys.isPending ? (
+          <Spinner />
+        ) : keys.isError ? (
+          <Alert>{errorMessage(t, keys.error)}</Alert>
+        ) : (
+          <DataTable
+            columns={columns}
+            rows={keys.data}
+            rowKey={(key) => key.id}
+            empty={t("integrations.none")}
+          />
+        )}
 
-      {creating && <CreateKeyModal onClose={() => setCreating(false)} />}
-    </section>
+        {creating && <CreateKeyModal onClose={() => setCreating(false)} />}
+      </section>
+    </div>
   );
 }
 

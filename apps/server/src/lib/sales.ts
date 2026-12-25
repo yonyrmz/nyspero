@@ -73,7 +73,10 @@ export async function createSale(
             )
         : [];
     if (charged.length !== appointmentIds.length) throw apiError(404, "appointment_not_found");
-    const closed = charged.find((appointment) => appointment.status !== "confirmed");
+    const closed = charged.find(
+      (appointment) =>
+        !["confirmed", "en_espera", "en_atencion", "completado"].includes(appointment.status),
+    );
     if (closed) throw closedError(closed);
     if ((await chargedAppointments(tx, appointmentIds)).size > 0) {
       throw apiError(409, "appointment_paid");

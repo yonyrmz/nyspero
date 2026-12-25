@@ -20,6 +20,7 @@ import {
   SERVICE_MODES,
   SERVICE_PAYMENT_MODES,
   STOCK_MOVEMENT_KINDS,
+  WHATSAPP_MODES,
 } from "@nyspero/core";
 import {
   type AnyPgColumn,
@@ -195,6 +196,8 @@ export const businesses = pgTable("businesses", {
   surveyEnabled: boolean("survey_enabled").notNull().default(false),
   /** How long a survey link stays open, counted from when it goes out. */
   surveyValidHours: integer("survey_valid_hours").notNull().default(48),
+  /** Link `wa.me` por defecto, o mensajes por Cloud API (plan con WhatsApp Cloud). */
+  whatsappMode: text("whatsapp_mode", { enum: WHATSAPP_MODES }).notNull().default("wa_me"),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 });
@@ -583,15 +586,20 @@ export const customers = pgTable(
 /**
  * "no_show": it was confirmed and the customer didn't come; it frees the time it had.
  * "pending_payment": booked online and held while the customer pays (see lib/payments.ts).
+ * "en_espera" y "en_atencion": el turno está en la sala de espera / siendo atendido.
+ * "completado": atención terminada, ya no ocupa el horario.
  */
 export const APPOINTMENT_STATUSES = [
   "confirmed",
   "cancelled",
   "no_show",
   "pending_payment",
+  "en_espera",
+  "en_atencion",
+  "completado",
 ] as const;
 /** The ones that take up the time they're booked for. */
-export const BUSY_STATUSES = ["confirmed", "pending_payment"] as const;
+export const BUSY_STATUSES = ["confirmed", "pending_payment", "en_espera", "en_atencion"] as const;
 export const APPOINTMENT_SOURCES = ["online", "admin", "agent"] as const;
 export type AppointmentStatus = (typeof APPOINTMENT_STATUSES)[number];
 
@@ -645,6 +653,10 @@ export const appointments = pgTable(
     }),
     bookingLinkName: text("booking_link_name"),
     cancelledAt: instant("cancelled_at"),
+    /** Cuándo el cliente se presentó (check-in en sala de espera). */
+    checkedInAt: instant("checked_in_at"),
+    /** Cuándo empezó la atención. */
+    attendedAt: instant("attended_at"),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },

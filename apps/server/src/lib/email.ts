@@ -8,10 +8,14 @@ import { isInternalAddress } from "./client-ip.ts";
 import { decryptSecret } from "./secrets.ts";
 
 const TIMEOUT_MS = 10_000;
+const DEFAULT_RESEND_URL = "https://api.resend.com";
+const DEFAULT_FROM = "nyspero@send.nyspero.com.ar";
 
 /** The account an email goes out on, and where it was set. */
 export type EmailSender = {
   source: "own" | "default";
+  /** SMTP por defecto, o la API de Resend cuando RESEND_API_KEY está configurada. */
+  provider?: "smtp" | "resend";
   host: string;
   port: number;
   username: string;
@@ -70,6 +74,83 @@ function describe(error: unknown) {
   };
 }
 
+function quotedName(name: string): string {
+  return /[",;<>\\]/.test(name) ? JSON.stringify(name) : name;
+}
+
+/** Resend acepta el texto y el HTML; igual que SMTP, sin fingir envíos sin credenciales. */
+async function sendViaResend(
+  config: Config,
+  sender: EmailSender,
+  message: EmailMessage,
+  startedAt: number,
+): Promise<EmailSend> {
+  const elapsed = () => Math.round(performance.now() - startedAt);
+  const body = {
+    from: message.fromName
+      ? `${quotedName(message.fromName)} <${sender.fromEmail}>`
+      : sender.fromEmail,
+    to: [message.to],
+    ...(message.replyTo ? { reply_to: message.replyTo } : {}),
+    subject: message.subject,
+    text: sender.footer ? `${message.body}\n\n${sender.footer}` : message.body,
+    html: htmlOf(message.body, sender.footer),
+  };
+  try {
+    const res = await fetch(`${config.resendApiUrl ?? DEFAULT_RESEND_URL}/emails`, {
+      method: "POST",
+      redirect: "manual",
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+      headers: {
+        authorization: `Bearer ${sender.password}`,
+        "content-type": "application/json",
+      },
+      body: JSON.stringify(body),
+    });
+    const text = (await res.text()).slice(0, 300);
+    if (res.ok) {
+      return {
+        ok: true,
+        status: res.status,
+        error: null,
+        durationMs: elapsed(),
+        response: text,
+        retry: false,
+      };
+    }
+    let error = `HTTP ${res.status}`;
+    try {
+      const parsed = JSON.parse(text) as { message?: unknown };
+      if (typeof parsed.message === "string") error = parsed.message.slice(0, 300);
+    } catch {
+      // El estado basta cuando Resend no responde JSON.
+    }
+    return {
+      ok: false,
+      status: res.status,
+      error,
+      durationMs: elapsed(),
+      response: text,
+      retry: res.status >= 500 || res.status === 429,
+    };
+  } catch (error) {
+    const message =
+      error instanceof Error
+        ? error.name === "TimeoutError"
+          ? "timeout"
+          : error.message
+        : String(error);
+    return {
+      ok: false,
+      status: null,
+      error: message.slice(0, 300),
+      durationMs: elapsed(),
+      response: null,
+      retry: true,
+    };
+  }
+}
+
 export type Email = ReturnType<typeof createEmail>;
 
 /** Sends the install's emails: which account to use, and sending on it. */
@@ -120,10 +201,27 @@ export function createEmail({ db, config }: { db: Db; config: Config }) {
     findConnection,
     readSecret,
 
-    defaultSender: (): EmailSender | null => config.email && { source: "default", ...config.email },
+    defaultSender: (): EmailSender | null => {
+      if (config.resendApiKey) {
+        return {
+          source: "default",
+          provider: "resend",
+          host: "api.resend.com",
+          port: 443,
+          username: "resend",
+          password: config.resendApiKey,
+          fromEmail: config.emailFrom ?? config.email?.fromEmail ?? DEFAULT_FROM,
+          footer: config.email?.footer ?? null,
+        };
+      }
+      return config.email && { source: "default", provider: "smtp", ...config.email };
+    },
 
     /** The address the environment's account sends from, to tell the owner what's in use. */
-    defaultAddress: () => config.email?.fromEmail ?? null,
+    defaultAddress: () =>
+      config.resendApiKey
+        ? (config.emailFrom ?? config.email?.fromEmail ?? DEFAULT_FROM)
+        : (config.email?.fromEmail ?? null),
 
     /** The account connected in the install, or the one from the environment, or null. */
     async sender(): Promise<EmailSender | null> {
@@ -145,6 +243,9 @@ export function createEmail({ db, config }: { db: Db; config: Config }) {
 
     /** Logs in to the account without sending anything. */
     async verify(sender: EmailSender): Promise<{ ok: true } | { ok: false; error: string }> {
+      if (sender.provider === "resend") {
+        return sender.password ? { ok: true } : { ok: false, error: "email_not_connected" };
+      }
       try {
         const client = await transport(sender);
         await client.verify();
@@ -159,6 +260,9 @@ export function createEmail({ db, config }: { db: Db; config: Config }) {
     async send(sender: EmailSender, message: EmailMessage): Promise<EmailSend> {
       const startedAt = performance.now();
       const elapsed = () => Math.round(performance.now() - startedAt);
+      if (sender.provider === "resend") {
+        return sendViaResend(config, sender, message, startedAt);
+      }
       try {
         const client = await transport(sender);
         const info = await client.sendMail({

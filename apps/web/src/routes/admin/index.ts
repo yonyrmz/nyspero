@@ -32,3 +32,4 @@ export { ReportsPage } from "./reports.tsx";
 export { SalesPage } from "./sales.tsx";
 export { ServicesPage } from "./services.tsx";
 export { SurveysPage } from "./surveys.tsx";
+export { WaitingRoomPage } from "./waiting-room.tsx";

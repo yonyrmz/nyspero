@@ -687,6 +687,7 @@ export const es = {
     lowStock_one: "{{count}} producto con stock bajo",
     lowStock_other: "{{count}} productos con stock bajo",
     agenda: "Agenda",
+    waitingRoom: "Sala de espera",
     reports: "Reportes",
     surveys: "Encuestas",
     salesList: "Ventas y señas",
@@ -981,7 +982,7 @@ export const es = {
     title: "Configuración",
     tabs: {
       automations: "Flujos",
-      integrations: "Integraciones (MCP)",
+      integrations: "Integraciones",
       domains: "Dominio propio",
       billing: "Plan y facturación",
       general: "General",
@@ -2465,6 +2466,8 @@ export const es = {
     email_not_saved: "Primero guarda los datos del correo.",
     email_credentials_missing: "Falta la contraseña o API key.",
     email_not_connected: "No hay un correo conectado.",
+    email_not_configured:
+      "No hay un proveedor de email configurado en esta instalación (Resend o SMTP). No se envió ningún correo.",
     no_business: "Primero crea un negocio.",
     whatsapp_not_connected: "No hay un número de WhatsApp conectado.",
     whatsapp_not_saved: "Primero guarda los datos del número.",
@@ -2765,6 +2768,196 @@ export const es = {
       defaultPlan: "Plan por defecto (trial)",
       trialHasta: "Trial hasta",
       subscriptionState: "Estado de la suscripción",
+    },
+  },
+  landing: {
+    badge: "Hecho en Argentina · precios en ARS",
+    headline: "Nyspero toma los turnos por vos",
+    subtitle:
+      "Tu negocio tiene una página para reservar online, avisos por WhatsApp y una agenda que se ordena sola. Sin planillas ni mensajes repetidos.",
+    cta: "Crear mi negocio",
+    login: "Ingresar",
+    trial: "14 días de prueba gratis · sin tarjeta de crédito",
+    stepsTitle: "Tres pasos y arrancás",
+    stepsSubtitle: "Del primer enlace a la agenda llena, sin complicaciones.",
+    steps: {
+      oneTitle: "Armá tu página de turnos",
+      oneBody:
+        "Cargá servicios, profesionales y horarios. Compartí tu enlace o conectá tu dominio propio.",
+      twoTitle: "Tus clientes reservan solos",
+      twoBody:
+        "Eligen día y hora desde el celular, a cualquier hora, y reciben su código de turno.",
+      threeTitle: "Confirmás, atendés y cobrás",
+      threeBody:
+        "Avisos por WhatsApp, sala de espera en vivo y cobros en pesos argentinos con Mercado Pago.",
+    },
+    pricingTitle: "Planes claros, en pesos argentinos",
+    pricingSubtitle: "Todo en ARS, sin costos ocultos ni facturas en dólares.",
+    month: "/ mes",
+    pricingFallback: "Consultá los planes disponibles al registrarte.",
+    madeIn: "Hecho en Argentina, pensado para negocios de servicios.",
+    legalLink: "Legales",
+  },
+  legal: {
+    backHome: "Volver al inicio",
+    scope:
+      "Documentos legales de Nyspero · información en español (es-AR), precios en pesos argentinos (ARS).",
+    nav: {
+      privacy: "Privacidad",
+      terms: "Términos y condiciones",
+      dataDeletion: "Baja y exportación de datos",
+    },
+    privacy: {
+      title: "Política de privacidad",
+      intro:
+        "Nyspero respeta la Ley 25.326 de Protección de los Datos Personales y su normativa complementaria. Esta política explica qué datos se tratan, con qué finalidad y cómo ejercer tus derechos.",
+      controller: {
+        title: "Quién es el responsable de los datos",
+        body: "Nyspero funciona como plataforma multi-tenant. Cada comercio es responsable de los datos personales de sus clientes y de las personas de su equipo. El operador de esta instalación administra la plataforma y es responsable de los datos de cuentas y facturación del servicio.",
+      },
+      collected: {
+        title: "Qué datos se recogen",
+        body: "Datos del comercio y de quien lo administra (nombre, email, teléfono y CUIT cuando se informa); datos de los clientes al reservar (nombre, teléfono, email, respuestas al formulario y notas del comercio); turnos, ventas, cobros, entregas de avisos y datos técnicos de seguridad.",
+      },
+      purposes: {
+        title: "Para qué se usan",
+        body: "Para gestionar turnos, clientes y facturación; enviar confirmaciones y recordatorios por WhatsApp o correo; sincronizar calendarios cuando el comercio lo habilita; cumplir obligaciones legales y fiscales en Argentina y prevenir abusos del servicio.",
+      },
+      retention: {
+        title: "Cuánto tiempo se guardan",
+        body: "Durante la vida de la cuenta del comercio y el plazo que exijan las obligaciones legales y fiscales. Al dar de baja un comercio, los datos se eliminan conforme a lo descrito en Baja y exportación de datos, respetando la retención de backups del operador.",
+      },
+      recipients: {
+        title: "Con quién se comparten",
+        body: "Únicamente con los proveedores habilitados por el comercio o la instalación: Mercado Pago para cobros, Resend o el servidor de correo configurado, WhatsApp (enlaces wa.me o Cloud API) y Google Calendar si se conectó. No se venden ni se ceden datos personales con fines publicitarios.",
+      },
+      rights: {
+        title: "Tus derechos (ARCO)",
+        body: "Podés solicitar acceso, rectificación, actualización, cancelación y oposición al tratamiento de tus datos personales conforme a la Ley 25.326. Las solicitudes se tramitan sin costo dentro de los plazos legales.",
+      },
+      security: {
+        title: "Seguridad",
+        body: "Sesiones autenticadas, permisos por rol y aislamiento de datos entre comercios mediante Row Level Security, cifrado en tránsito y credenciales de proveedores guardadas sin exponerlas al navegador.",
+      },
+      contact: {
+        title: "Cómo ejercer tus derechos",
+        body: "Hacé la solicitud desde el panel de tu comercio o contactá al operador de la instalación donde contrataste Nyspero. También podés dirigirte a la Autoridad de Control de Protección de Datos Personales (AAIP) si lo considerás necesario.",
+      },
+    },
+    terms: {
+      title: "Términos y condiciones",
+      intro:
+        "Estos términos regulan el uso del servicio Nyspero, un sistema SaaS argentino de gestión de turnos contratado por comercios.",
+      service: {
+        title: "El servicio",
+        body: "Nyspero ofrece página de reservas online, agenda, gestión de clientes, avisos, sala de espera, integraciones opcionales y cobros a través de Mercado Pago. Las funcionalidades disponibles dependen del plan contratado y de la configuración de la instalación.",
+      },
+      account: {
+        title: "Cuenta y acceso",
+        body: "Quien registra un comercio es responsable de la veracidad de sus datos y de mantener segura su contraseña. Los permisos de acceso del equipo se administran desde el panel del comercio.",
+      },
+      trialAndPlans: {
+        title: "Trial, planes y precios",
+        body: "El registro incluye un período de prueba de 14 días sin tarjeta de crédito. Los planes se abonan en pesos argentinos (ARS) mediante Mercado Pago; el plan se activa cuando se confirma el pago. Los importes vigentes se muestran antes de pagar y no se inventan cargos adicionales.",
+      },
+      responsibilities: {
+        title: "Responsabilidades del comercio",
+        body: "El comercio es responsable de la exactitud de sus servicios, horarios y precios, del trato con sus clientes y del cumplimiento de las normas que rigen su actividad, incluida la normativa de protección de datos personales y defensa del consumidor.",
+      },
+      availability: {
+        title: "Disponibilidad e integraciones",
+        body: "El servicio se presta con la disponibilidad que corresponda a la instalación contratada. Las integraciones externas (WhatsApp, Resend, Google Calendar, Mercado Pago) dependen de esos proveedores; un fallo de una integración opcional nunca impide registrar un turno.",
+      },
+      termination: {
+        title: "Baja del servicio",
+        body: "El propietario puede dar de baja el comercio desde Configuración → General. La baja elimina los datos del comercio según lo indicado en la política de baja y exportación, sin perjuicio de las obligaciones legales y fiscales que deban conservarse.",
+      },
+      law: {
+        title: "Ley aplicable",
+        body: "Estos términos se rigen por la legislación de la República Argentina, incluidos el Código Civil y Comercial de la Nación y la Ley 25.326 de Protección de los Datos Personales.",
+      },
+    },
+    dataDeletion: {
+      title: "Baja y exportación de datos",
+      intro:
+        "En línea con la Ley 25.326 y los derechos ARCO, Nyspero ofrece herramientas reales para exportar y eliminar datos desde el panel, sin trámites ficticios ni formularios que no hacen nada.",
+      export: {
+        title: "Exportar tus datos",
+        body: "Desde el panel podés descargar turnos, ventas, clientes y reportes en CSV o Excel (.xlsx), con los filtros de fecha y local que elijas. La exportación incluye los datos que el comercio tiene cargados y que podés conservar antes de una baja.",
+      },
+      deletion: {
+        title: "Dar de baja datos y comercios",
+        body: "Un administrador puede eliminar fichas de clientes desde Clientes. El propietario puede dar de baja un comercio completo desde Configuración → General: esa acción elimina el comercio y sus datos asociados de la base activa, de acuerdo con la configuración de la instalación.",
+      },
+      requests: {
+        title: "Solicitudes de acceso, rectificación o cancelación",
+        body: "Si sos titular de datos personales y querés ejercer tus derechos ARCO, hacé la solicitud ante el comercio que reservó tu turno o ante el operador de esta instalación. La solicitud se responde dentro de los plazos establecidos por la Ley 25.326, acreditando tu identidad cuando corresponda.",
+      },
+      backups: {
+        title: "Backups y retención",
+        body: "Los respaldos que el operador mantenga para recuperación de desastres pueden conservar copias por el período de retención definido en la política de la instalación. Cumplido ese plazo, se eliminan siguiendo la misma política; los datos personales de backups no se usan con otros fines.",
+      },
+    },
+  },
+  notifications: {
+    title: "Canales y avisos",
+    subtitle: "Cómo salen las confirmaciones y los recordatorios de este comercio.",
+    whatsappTitle: "WhatsApp",
+    whatsappHint:
+      "Por defecto los avisos se preparan como enlace wa.me, sin costo por mensaje ni plantillas que aprobar. El cliente abre WhatsApp y envía el mensaje.",
+    modeLabel: "Modo de WhatsApp",
+    modes: { wa_me: "wa.me (por defecto)", cloud_api: "WhatsApp Cloud API" },
+    phoneLabel: "Teléfono para wa.me",
+    phoneHint: "Número del comercio con código de país, por ejemplo +54 11 2345-6789.",
+    previewTitle: "Vista previa del enlace",
+    previewHint: "Generado con el host activo del comercio (subdominio o dominio propio).",
+    noWaMeUrl: "Cargá un teléfono para generar el enlace wa.me.",
+    openWaMe: "Abrir WhatsApp",
+    enabled: "Habilitado",
+    disabled: "Desactivado",
+    configured: "Configurado",
+    notConfigured: "Sin configurar",
+    emailTitle: "Correo (Resend)",
+    emailConfigured: "Proveedor de email configurado: se pueden enviar avisos y pruebas.",
+    emailNotConfigured:
+      "Sin proveedor de email configurado: no se envían correos hasta configurar Resend o SMTP en la instalación.",
+    sendTestEmail: "Enviar email de prueba",
+    testEmailSent: "Email de prueba enviado",
+    googleTitle: "Google Calendar",
+    googleEnabled:
+      "Habilitado en la instalación y en el plan: los turnos se sincronizan si cada persona conecta su cuenta.",
+    googleDisabled:
+      "Desactivado (feature flag global o plan): los turnos se reservan igual, un fallo de Google nunca bloquea una reserva.",
+    save: "Guardar preferencias",
+    saved: "Preferencias guardadas",
+  },
+  waitingRoom: {
+    title: "Sala de espera",
+    subtitle: "Turnos de hoy en vivo: registrá la llegada, iniciá la atención y cerrá cada turno.",
+    refresh: "Actualizar",
+    updating: "Actualizando…",
+    empty: "Todavía no hay turnos para hoy.",
+    colCustomer: "Cliente",
+    colService: "Servicio",
+    colTime: "Horario",
+    colStatus: "Estado",
+    colActions: "Acciones",
+    checkIn: "Check-in",
+    start: "Iniciar atención",
+    finish: "Finalizar",
+    checkedInAt: "Llegó a las {{time}}",
+    attendedAt: "Atención iniciada a las {{time}}",
+    live: "En vivo",
+    summary: "{{waiting}} en espera · {{attended}} en atención · {{done}} finalizados",
+    statuses: {
+      confirmed: "Confirmada",
+      confirmado: "Confirmado",
+      en_espera: "En espera",
+      en_atencion: "En atención",
+      completado: "Completado",
+      cancelled: "Cancelado",
+      no_show: "No asistió",
+      pending_payment: "Pago pendiente",
     },
   },
 };

@@ -689,6 +689,7 @@ export const en: Messages<typeof es> = {
     lowStock_one: "{{count}} product low on stock",
     lowStock_other: "{{count}} products low on stock",
     agenda: "Calendar",
+    waitingRoom: "Waiting room",
     reports: "Reports",
     surveys: "Surveys",
     salesList: "Sales and deposits",
@@ -984,7 +985,7 @@ export const en: Messages<typeof es> = {
       general: "General",
       page: "Booking page",
       payments: "Payments",
-      integrations: "Integrations (MCP)",
+      integrations: "Integrations",
     },
     imagesTitle: "Images",
     searchTimezone: "Search a city, a country or GMT-5…",
@@ -2444,6 +2445,8 @@ export const en: Messages<typeof es> = {
     email_not_saved: "Save the email's details first.",
     email_credentials_missing: "The password or API key is missing.",
     email_not_connected: "No email is connected.",
+    email_not_configured:
+      "No email provider is configured on this install (Resend or SMTP). No email was sent.",
     no_business: "Create a business first.",
     whatsapp_not_connected: "No WhatsApp number is connected.",
     whatsapp_not_saved: "Save the number's details first.",
@@ -2742,6 +2745,194 @@ export const en: Messages<typeof es> = {
       defaultPlan: "Default plan (trial)",
       trialHasta: "Trial until",
       subscriptionState: "Subscription status",
+    },
+  },
+  landing: {
+    badge: "Made in Argentina · prices in ARS",
+    headline: "Nyspero handles the bookings for you",
+    subtitle:
+      "Your business gets a page to book online, WhatsApp notices and a calendar that sorts itself out. No spreadsheets, no repeated messages.",
+    cta: "Create my business",
+    login: "Sign in",
+    trial: "14 days free trial · no credit card",
+    stepsTitle: "Three steps and you are live",
+    stepsSubtitle: "From your first link to a full calendar, without the hassle.",
+    steps: {
+      oneTitle: "Set up your booking page",
+      oneBody: "Add services, staff and opening hours. Share your link or connect your own domain.",
+      twoTitle: "Customers book on their own",
+      twoBody: "They pick a day and time from their phone, any hour, and get their booking code.",
+      threeTitle: "Confirm, welcome and get paid",
+      threeBody:
+        "WhatsApp notices, a live waiting room and payments in Argentine pesos through Mercado Pago.",
+    },
+    pricingTitle: "Clear plans, in Argentine pesos",
+    pricingSubtitle: "Everything in ARS, no hidden fees and no dollar invoices.",
+    month: "/ month",
+    pricingFallback: "See the available plans when you sign up.",
+    madeIn: "Made in Argentina, built for service businesses.",
+    legalLink: "Legal",
+  },
+  legal: {
+    backHome: "Back to home",
+    scope:
+      "Nyspero legal documents · information in Spanish (es-AR), prices in Argentine pesos (ARS).",
+    nav: {
+      privacy: "Privacy",
+      terms: "Terms and conditions",
+      dataDeletion: "Data deletion and export",
+    },
+    privacy: {
+      title: "Privacy policy",
+      intro:
+        "Nyspero complies with Argentine Personal Data Protection Law 25.326 and its complementary regulations. This policy explains what data is processed, for what purpose and how to exercise your rights.",
+      controller: {
+        title: "Who is responsible for the data",
+        body: "Nyspero runs as a multi-tenant platform. Each business is responsible for the personal data of its customers and its own staff. The operator of this install administers the platform and is responsible for account and platform billing data.",
+      },
+      collected: {
+        title: "What data is collected",
+        body: "Business and administrator details (name, email, phone and tax ID when provided); customer details when booking (name, phone, email, form answers and business notes); appointments, sales, payments, notice deliveries and technical security data.",
+      },
+      purposes: {
+        title: "How it is used",
+        body: "To manage appointments, customers and billing; to send confirmations and reminders over WhatsApp or email; to sync calendars when enabled by the business; to meet legal and tax obligations in Argentina and to prevent abuse of the service.",
+      },
+      retention: {
+        title: "How long it is kept",
+        body: "For the life of the business account and any period required by applicable legal and tax obligations. When a business is deleted, its data is removed as described in Data deletion and export, respecting the operator's backup retention policy.",
+      },
+      recipients: {
+        title: "Who it is shared with",
+        body: "Only with providers enabled by the business or the install: Mercado Pago for payments, Resend or the configured email server, WhatsApp (wa.me links or Cloud API) and Google Calendar if connected. Personal data is never sold or shared for advertising.",
+      },
+      rights: {
+        title: "Your rights (ARCO)",
+        body: "You may request access, rectification, updating, cancellation and objection to the processing of your personal data under Law 25.326. Requests are handled free of charge within the statutory deadlines.",
+      },
+      security: {
+        title: "Security",
+        body: "Authenticated sessions, role-based permissions and tenant isolation through Row Level Security, encryption in transit and provider credentials stored without exposing them to the browser.",
+      },
+      contact: {
+        title: "How to exercise your rights",
+        body: "Send your request from your business panel or contact the operator of the install where you contracted Nyspero. You may also contact Argentina's data protection authority (AAIP) if you consider it necessary.",
+      },
+    },
+    terms: {
+      title: "Terms and conditions",
+      intro:
+        "These terms govern the use of Nyspero, an Argentine SaaS service for appointment management contracted by businesses.",
+      service: {
+        title: "The service",
+        body: "Nyspero provides an online booking page, calendar, customer management, notices, waiting room, optional integrations and payments through Mercado Pago. Available features depend on the subscribed plan and the install configuration.",
+      },
+      account: {
+        title: "Account and access",
+        body: "Whoever registers a business is responsible for the accuracy of their details and for keeping their password safe. Team access permissions are managed from the business panel.",
+      },
+      trialAndPlans: {
+        title: "Trial, plans and prices",
+        body: "Registration includes a 14-day trial with no credit card. Plans are paid in Argentine pesos (ARS) through Mercado Pago; the plan activates once payment is confirmed. Current prices are shown before payment and no extra charges are invented.",
+      },
+      responsibilities: {
+        title: "Business responsibilities",
+        body: "The business is responsible for the accuracy of its services, hours and prices, for how it treats its customers and for complying with regulations that apply to its activity, including personal data protection and consumer law.",
+      },
+      availability: {
+        title: "Availability and integrations",
+        body: "The service is provided with the availability of the contracted install. External integrations (WhatsApp, Resend, Google Calendar, Mercado Pago) depend on those providers; a failure of an optional integration never prevents booking an appointment.",
+      },
+      termination: {
+        title: "Cancellation of service",
+        body: "The owner can delete the business from Settings → General. Deletion removes the business's data as described in the data deletion and export policy, without prejudice to legal and tax retention obligations.",
+      },
+      law: {
+        title: "Governing law",
+        body: "These terms are governed by the laws of the Argentine Republic, including the Civil and Commercial Code and Personal Data Protection Law 25.326.",
+      },
+    },
+    dataDeletion: {
+      title: "Data deletion and export",
+      intro:
+        "In line with Law 25.326 and ARCO rights, Nyspero provides real tools to export and delete data from the panel, with no fake procedures or dead forms.",
+      export: {
+        title: "Export your data",
+        body: "From the panel you can download appointments, sales, customers and reports as CSV or Excel (.xlsx), using the date and location filters you choose. The export includes the data held by the business so you can keep a copy before deletion.",
+      },
+      deletion: {
+        title: "Delete data and businesses",
+        body: "An administrator can delete individual customer records from Customers. The owner can delete an entire business from Settings → General: that action removes the business and its associated data from the active database, according to the install configuration.",
+      },
+      requests: {
+        title: "Access, rectification or cancellation requests",
+        body: "If you are the holder of personal data and want to exercise your ARCO rights, send your request to the business that booked your appointment or to the operator of this install. Requests are answered within the deadlines set by Law 25.326, with identity verification when required.",
+      },
+      backups: {
+        title: "Backups and retention",
+        body: "Disaster-recovery backups kept by the operator may hold copies for the retention period defined in the install policy. Once that period ends, they are deleted under the same policy; backup personal data is not used for any other purpose.",
+      },
+    },
+  },
+  notifications: {
+    title: "Channels and notices",
+    subtitle: "How confirmations and reminders leave this business.",
+    whatsappTitle: "WhatsApp",
+    whatsappHint:
+      "By default notices are prepared as wa.me links, with no per-message cost and no templates to approve. The customer opens WhatsApp and sends the message.",
+    modeLabel: "WhatsApp mode",
+    modes: { wa_me: "wa.me (default)", cloud_api: "WhatsApp Cloud API" },
+    phoneLabel: "Phone for wa.me",
+    phoneHint: "Business phone number with country code, for example +54 11 2345-6789.",
+    previewTitle: "Link preview",
+    previewHint: "Generated with the business's active host (subdomain or custom domain).",
+    noWaMeUrl: "Add a phone number to generate the wa.me link.",
+    openWaMe: "Open WhatsApp",
+    enabled: "Enabled",
+    disabled: "Disabled",
+    configured: "Configured",
+    notConfigured: "Not configured",
+    emailTitle: "Email (Resend)",
+    emailConfigured: "Email provider configured: notices and test emails can be sent.",
+    emailNotConfigured:
+      "No email provider configured: no emails are sent until Resend or SMTP is configured on the install.",
+    sendTestEmail: "Send test email",
+    testEmailSent: "Test email sent",
+    googleTitle: "Google Calendar",
+    googleEnabled:
+      "Enabled on the install and in the plan: appointments sync when each person connects their account.",
+    googleDisabled:
+      "Disabled (global feature flag or plan): bookings still work, a Google failure never blocks a booking.",
+    save: "Save preferences",
+    saved: "Preferences saved",
+  },
+  waitingRoom: {
+    title: "Waiting room",
+    subtitle: "Today's appointments live: check customers in, start care and finish each visit.",
+    refresh: "Refresh",
+    updating: "Updating…",
+    empty: "There are no appointments for today yet.",
+    colCustomer: "Customer",
+    colService: "Service",
+    colTime: "Time",
+    colStatus: "Status",
+    colActions: "Actions",
+    checkIn: "Check-in",
+    start: "Start care",
+    finish: "Finish",
+    checkedInAt: "Arrived at {{time}}",
+    attendedAt: "Care started at {{time}}",
+    live: "Live",
+    summary: "{{waiting}} waiting · {{attended}} in care · {{done}} finished",
+    statuses: {
+      confirmed: "Confirmed",
+      confirmado: "Confirmed",
+      en_espera: "Waiting",
+      en_atencion: "In care",
+      completado: "Completed",
+      cancelled: "Cancelled",
+      no_show: "No-show",
+      pending_payment: "Payment pending",
     },
   },
 };

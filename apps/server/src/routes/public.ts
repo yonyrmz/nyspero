@@ -691,7 +691,7 @@ export function publicRoutes({
         }
         // First, so the call's link is in the confirmation and on the page.
         view.meetingUrl = (await calendar.appointmentChanged(appointment.id)).meetingUrl;
-        await automations.emit(appointment.id, "created");
+        await automations.emit(appointment.id, "created", undefined, c.get("requestOrigin"));
         await notifications.appointmentBooked(appointment.id, null);
         return c.json({ appointment: view, payment: null }, 201);
       })

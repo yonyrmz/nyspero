@@ -70,6 +70,16 @@ export function appointmentRoutes({
     return appointment;
   };
 
+  /** Sala de espera: admin/recepción y profesionales operan turnos del comercio. */
+  const findWaitingRoomAppointment = async (businessId: string, appointmentId: string) => {
+    const [appointment] = await db
+      .select()
+      .from(appointments)
+      .where(and(eq(appointments.businessId, businessId), eq(appointments.id, appointmentId)));
+    if (!appointment) throw apiError(404, "appointment_not_found");
+    return appointment;
+  };
+
   /** A confirmed appointment of the business; professionals only reach their own. */
   const findAppointment = async (
     businessId: string,
@@ -366,7 +376,7 @@ export function appointmentRoutes({
         if (appointment) {
           // First, so an online appointment's call link is in what goes out next.
           appointment.meetingUrl = (await calendar.appointmentChanged(appointment.id)).meetingUrl;
-          await automations.emit(appointment.id, "created");
+          await automations.emit(appointment.id, "created", undefined, c.get("requestOrigin"));
           await notifications.appointmentBooked(appointment.id, c.get("user")?.id ?? null);
         }
         return c.json({ appointment }, 201);
@@ -400,7 +410,12 @@ export function appointmentRoutes({
           staffRules(business),
         );
         appointment.meetingUrl = (await calendar.appointmentChanged(appointment.id)).meetingUrl;
-        await automations.emit(appointment.id, "rescheduled", current.startsAt);
+        await automations.emit(
+          appointment.id,
+          "rescheduled",
+          current.startsAt,
+          c.get("requestOrigin"),
+        );
         await notifications.appointmentRescheduled(
           appointment.id,
           current,
@@ -431,7 +446,7 @@ export function appointmentRoutes({
           .set({ status: "no_show" })
           .where(and(eq(appointments.id, appointment.id), eq(appointments.status, "confirmed")))
           .returning({ id: appointments.id, status: appointments.status });
-        if (marked) await automations.emit(marked.id, "no_show");
+        if (marked) await automations.emit(marked.id, "no_show", undefined, c.get("requestOrigin"));
         return c.json({ appointment: marked ?? { id: appointment.id, status: "no_show" } });
       })
 
@@ -480,6 +495,63 @@ export function appointmentRoutes({
         return c.json({ appointment: restored ?? { id: appointment.id, status: "confirmed" } });
       })
 
+      /** Recepción registra la llegada del cliente: confirmed -> en_espera. */
+      .post("/:appointmentId/check-in", async (c) => {
+        const access = c.get("access");
+        if (access.role === "professional") throw apiError(403, "forbidden");
+        const appointment = await findAny(
+          c.get("business").id,
+          c.req.param("appointmentId"),
+          access,
+        );
+        if (appointment.status === "en_espera") return c.json({ appointment });
+        if (appointment.status !== "confirmed") {
+          throw apiError(409, "invalid_waiting_room_transition");
+        }
+        const [updated] = await db
+          .update(appointments)
+          .set({ status: "en_espera", checkedInAt: new Date() })
+          .where(and(eq(appointments.id, appointment.id), eq(appointments.status, "confirmed")))
+          .returning();
+        return c.json({ appointment: updated ?? appointment });
+      })
+
+      /** Empieza la atención: en_espera -> en_atencion. */
+      .post("/:appointmentId/start", async (c) => {
+        const appointment = await findWaitingRoomAppointment(
+          c.get("business").id,
+          c.req.param("appointmentId"),
+        );
+        if (appointment.status === "en_atencion") return c.json({ appointment });
+        if (appointment.status !== "en_espera") {
+          throw apiError(409, "invalid_waiting_room_transition");
+        }
+        const [updated] = await db
+          .update(appointments)
+          .set({ status: "en_atencion", attendedAt: new Date() })
+          .where(and(eq(appointments.id, appointment.id), eq(appointments.status, "en_espera")))
+          .returning();
+        return c.json({ appointment: updated ?? appointment });
+      })
+
+      /** Termina la atención: en_atencion -> completado (libera el horario). */
+      .post("/:appointmentId/finish", async (c) => {
+        const appointment = await findWaitingRoomAppointment(
+          c.get("business").id,
+          c.req.param("appointmentId"),
+        );
+        if (appointment.status === "completado") return c.json({ appointment });
+        if (appointment.status !== "en_atencion") {
+          throw apiError(409, "invalid_waiting_room_transition");
+        }
+        const [updated] = await db
+          .update(appointments)
+          .set({ status: "completado" })
+          .where(and(eq(appointments.id, appointment.id), eq(appointments.status, "en_atencion")))
+          .returning();
+        return c.json({ appointment: updated ?? appointment });
+      })
+
       .post("/:appointmentId/cancel", async (c) => {
         const [cancelled] = await db
           .update(appointments)
@@ -494,7 +566,7 @@ export function appointmentRoutes({
           .returning({ id: appointments.id, status: appointments.status });
         if (cancelled) {
           await calendar.appointmentChanged(cancelled.id);
-          await automations.emit(cancelled.id, "cancelled");
+          await automations.emit(cancelled.id, "cancelled", undefined, c.get("requestOrigin"));
           await notifications.appointmentCancelled(cancelled.id, c.get("user")?.id ?? null);
           return c.json({ appointment: cancelled });
         }

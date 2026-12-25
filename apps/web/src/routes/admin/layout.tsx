@@ -23,6 +23,7 @@ import {
   Store,
   TriangleAlert,
   Users,
+  UsersRound,
   Wallet,
   X,
 } from "lucide-react";
@@ -185,6 +186,7 @@ function SidebarContent({ user, collapsed }: { user: User; collapsed: boolean })
         { to: base, label: t("nav.agenda"), icon: CalendarDays, end: true, tour: "agenda" },
         ...(manages
           ? [
+              leaf("/sala-espera", t("nav.waitingRoom"), UsersRound, "waiting-room"),
               leaf("/customers", t("nav.customers"), Contact, "customers"),
               {
                 ...leaf("/inventory", t("nav.inventory"), Package, "inventory"),

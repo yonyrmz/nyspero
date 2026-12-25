@@ -108,6 +108,8 @@ export type Business = {
   /** Booking page colours, "#rrggbb"; null is the default look. */
   brandColor: string | null;
   pageTheme: PageTheme;
+  /** Cómo llegan los avisos de WhatsApp: wa.me por defecto o Cloud API. */
+  whatsappMode: "wa_me" | "cloud_api";
   bookingForm: BookingForm;
   /** Made-up data to try Nyspero with (see "Try a sample"). */
   sample: boolean;
@@ -123,7 +125,14 @@ export type HolidaySettings = {
 };
 
 /** "no_show": the customer didn't come; it frees the time it had. */
-export type AppointmentStatus = "confirmed" | "cancelled" | "no_show" | "pending_payment";
+export type AppointmentStatus =
+  | "confirmed"
+  | "cancelled"
+  | "no_show"
+  | "pending_payment"
+  | "en_espera"
+  | "en_atencion"
+  | "completado";
 
 export type Service = {
   id: string;

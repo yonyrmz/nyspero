@@ -1,6 +1,7 @@
 import { calendarTargetSchema } from "@nyspero/core";
 import { and, asc, eq, inArray } from "drizzle-orm";
 import { Hono } from "hono";
+import { googleCalendarFeatureEnabled } from "../config.ts";
 import { businesses, resources } from "../db/schema.ts";
 import {
   consentUrl,
@@ -103,7 +104,9 @@ export function googleConsentRoutes({ config, calendar, auth }: Deps) {
     .get("/start", (c) => {
       const user = requireUser(c);
       const google = config.google;
-      if (!google) throw apiError(404, "calendar_not_available");
+      if (!google || !googleCalendarFeatureEnabled(config)) {
+        throw apiError(404, "calendar_not_available");
+      }
       const state = signState(config.secret, {
         userId: user.id,
         origin: c.get("requestOrigin"),
@@ -115,7 +118,9 @@ export function googleConsentRoutes({ config, calendar, auth }: Deps) {
 
     .get("/callback", async (c) => {
       const google = config.google;
-      if (!google) throw apiError(404, "calendar_not_available");
+      if (!google || !googleCalendarFeatureEnabled(config)) {
+        throw apiError(404, "calendar_not_available");
+      }
       const state = readState(config.secret, c.req.query("state") ?? "");
       const back = (outcome: string) => {
         const path = state?.returnTo ?? DEFAULT_RETURN;

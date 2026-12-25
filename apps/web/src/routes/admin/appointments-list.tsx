@@ -85,7 +85,9 @@ export function AppointmentsList({
     });
   }, [appointments.data, resourceFilter, locationFilter, status, query]);
 
-  const confirmed = rows.filter((appointment) => appointment.status === "confirmed");
+  const confirmed = rows.filter((appointment) =>
+    ["confirmed", "en_espera", "en_atencion", "completado"].includes(appointment.status),
+  );
   const total = confirmed.reduce((sum, appointment) => sum + (appointment.priceAmount ?? 0), 0);
   const now = Date.now();
 
@@ -169,6 +171,12 @@ export function AppointmentsList({
           <Badge tone="warning">{t("agenda.statusNoShow")}</Badge>
         ) : appointment.status === "pending_payment" ? (
           <Badge tone="warning">{t("agenda.statusPendingPayment")}</Badge>
+        ) : appointment.status === "en_espera" ? (
+          <Badge tone="warning">{t("waitingRoom.statuses.en_espera")}</Badge>
+        ) : appointment.status === "en_atencion" ? (
+          <Badge tone="brand">{t("waitingRoom.statuses.en_atencion")}</Badge>
+        ) : appointment.status === "completado" ? (
+          <Badge tone="success">{t("waitingRoom.statuses.completado")}</Badge>
         ) : Date.parse(appointment.startsAt) > now ? (
           <Badge tone="brand">{t("agenda.statusUpcoming")}</Badge>
         ) : (

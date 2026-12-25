@@ -14,7 +14,7 @@ import { type AppEnv, apiError, type Deps, requireOwner } from "../lib/http.ts";
 
 /** Sends per page. */
 const PAGE = 25;
-const CHANNELS = ["webhook", "whatsapp", "email", "sms"] as const;
+const CHANNELS = ["webhook", "whatsapp", "wa_me", "email", "sms"] as const;
 
 const query = z.object({
   from: z.string().refine(isDateString),

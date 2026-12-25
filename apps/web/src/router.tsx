@@ -1,26 +1,20 @@
-import { lazy, Suspense } from "react";
 import { useTranslation } from "react-i18next";
 import { createBrowserRouter, Link, Navigate } from "react-router";
 import { buttonClass, Spinner } from "./components/ui.tsx";
 import { useHost } from "./lib/host.ts";
+import { LandingPage } from "./routes/landing.tsx";
+import { LegalPage } from "./routes/legal.tsx";
 import { PublicBookingPage } from "./routes/public-page.tsx";
 import { SurveyPage } from "./routes/survey-page.tsx";
 
-// The apex redirect stays in the admin chunk so the public booking page stays light.
-const HomeRedirect = lazy(() =>
-  import("./routes/auth.tsx").then((module) => ({ default: module.HomeRedirect })),
-);
-
-/** On a business host "/" is the booking page; on the apex it's the usual redirect. */
+/** On a business host "/" is the booking page; on the apex it's Nyspero's landing. */
 function HostHome() {
   const host = useHost();
   if (host.isPending) return <Spinner className="min-h-screen" />;
-  if (host.data?.slug) return <PublicBookingPage slugFromHost={host.data.slug} />;
-  return (
-    <Suspense fallback={<Spinner className="min-h-screen" />}>
-      <HomeRedirect />
-    </Suspense>
-  );
+  if (host.data?.slug && !host.data.isApex) {
+    return <PublicBookingPage slugFromHost={host.data.slug} />;
+  }
+  return <LandingPage />;
 }
 
 function NotFoundPage() {
@@ -52,6 +46,9 @@ export const router = createBrowserRouter([
     path: "/superadmin",
     lazy: async () => ({ Component: (await import("./routes/superadmin.tsx")).SuperadminPage }),
   },
+  { path: "/privacidad", element: <LegalPage doc="privacidad" /> },
+  { path: "/terminos", element: <LegalPage doc="terminos" /> },
+  { path: "/data-deletion", element: <LegalPage doc="data-deletion" /> },
   { path: "/login", lazy: page("LoginPage") },
   { path: "/forgot-password", lazy: page("ForgotPasswordPage") },
   { path: "/reset-password", lazy: page("ResetPasswordPage") },
@@ -73,6 +70,7 @@ export const router = createBrowserRouter([
         lazy: page("BusinessLayout"),
         children: [
           { index: true, lazy: page("AgendaPage") },
+          { path: "sala-espera", lazy: page("WaitingRoomPage") },
           { path: "onboarding", lazy: page("OnboardingPage") },
           { path: "sales", lazy: page("SalesPage") },
           { path: "cash", lazy: page("CashPage") },

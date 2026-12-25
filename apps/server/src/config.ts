@@ -108,8 +108,28 @@ export type Config = {
   cloudflareApiToken: string | null;
   cloudflareZoneId: string | null;
   cfFallbackHostname: string | null;
+  /** Clave de Resend; cuando está, el email sale por api.resend.com en vez de SMTP. */
   resendApiKey: string | null;
+  /** URL base de Resend; sobreescribible para tests con stub HTTP local. */
+  resendApiUrl?: string;
+  /** Remitente de los emails transaccionales (EMAIL_FROM). */
+  emailFrom?: string;
+  /** Flag global de Google Calendar (GOOGLE_CALENDAR_FEATURE, default off). */
+  googleCalendarFeature?: boolean;
+  /** Habilita links wa.me en los flujos de WhatsApp (default on en producción). */
+  waMeDefault?: boolean;
 };
+
+/** Google Calendar sólo está activo si el flag global está prendido y hay cliente OAuth. */
+export function googleCalendarFeatureEnabled(config: Config): boolean {
+  // Configs construidas en tests sin el campo conservan el comportamiento previo.
+  return config.googleCalendarFeature ?? true;
+}
+
+/** Los flujos con businesses en modo wa_me usan links en vez de Cloud API. */
+export function waMeLinksEnabled(config: Config): boolean {
+  return config.waMeDefault === true;
+}
 
 const DEFAULT_DATA_DIR = fileURLToPath(new URL("../../../data", import.meta.url));
 const WEB_DIST_DIR = fileURLToPath(new URL("../../web/dist", import.meta.url));
@@ -165,7 +185,13 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     cloudflareApiToken: env.CLOUDFLARE_API_TOKEN || null,
     cloudflareZoneId: env.CLOUDFLARE_ZONE_ID || null,
     cfFallbackHostname: env.CF_FALLBACK_HOSTNAME || null,
-    resendApiKey: env.RESEND_API_KEY || null,
+    resendApiKey: env.RESEND_API_KEY?.trim() || null,
+    resendApiUrl: (env.RESEND_API_URL || "https://api.resend.com").replace(/\/+$/, ""),
+    emailFrom: env.EMAIL_FROM || "nyspero@send.nyspero.com.ar",
+    googleCalendarFeature: ["true", "1", "on"].includes(
+      (env.GOOGLE_CALENDAR_FEATURE || "").trim().toLowerCase(),
+    ),
+    waMeDefault: env.WA_ME_DEFAULT?.trim().toLowerCase() !== "false",
   };
 }
 

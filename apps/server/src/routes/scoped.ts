@@ -16,6 +16,7 @@ import { giftCardRoutes } from "./gift-cards.ts";
 import { hoursRoutes } from "./hours.ts";
 import { imageRoutes } from "./images.ts";
 import { locationRoutes } from "./locations.ts";
+import { notificationsPreviewRoutes } from "./notifications-preview.ts";
 import { paymentRoutes } from "./payments.ts";
 import { productAttributeRoutes } from "./product-attributes.ts";
 import { productRoutes } from "./products.ts";
@@ -25,6 +26,7 @@ import { saleRoutes } from "./sales.ts";
 import { serviceRoutes } from "./services.ts";
 import { stockRoutes } from "./stock.ts";
 import { surveyRoutes } from "./surveys.ts";
+import { waitingRoomRoutes } from "./waiting-room.ts";
 
 /**
  * What a professional may call: their own agenda (the appointment routes narrow it to
@@ -41,6 +43,8 @@ const PROFESSIONAL_ROUTES: [string, RegExp][] = [
   ["GET", /^\/professionals$/],
   ["GET", /^\/hours$/],
   ["GET", /^\/locations$/],
+  ["GET", /^\/waiting-room$/],
+  ["POST", /^\/appointments\/[^/]+\/(start|finish)$/],
 ];
 
 /**
@@ -127,5 +131,7 @@ export function businessScopedRoutes(deps: Deps) {
     .route("/api-keys", apiKeyRoutes(deps))
     .route("/automations", automationRoutes(deps))
     .route("/channels", businessChannelRoutes(deps))
+    .route("/waiting-room", waitingRoomRoutes(deps))
+    .route("/notifications/preview", notificationsPreviewRoutes(deps))
     .route("/", hoursRoutes(deps));
 }

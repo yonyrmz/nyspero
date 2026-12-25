@@ -275,6 +275,10 @@ const hexColor = z
 export const PAGE_THEMES = ["soft", "plain", "cover", "dark", "aurora"] as const;
 export type PageTheme = (typeof PAGE_THEMES)[number];
 
+/** Cómo llegan los avisos de WhatsApp: link wa.me por defecto, o Cloud API. */
+export const WHATSAPP_MODES = ["wa_me", "cloud_api"] as const;
+export type WhatsappMode = (typeof WHATSAPP_MODES)[number];
+
 export const SLOT_INTERVALS = [5, 10, 15, 20, 30, 45, 60, 90, 120] as const;
 
 // --- Booking form -------------------------------------------------------------
@@ -367,6 +371,7 @@ export const businessUpdateSchema = businessCoreSchema.partial().extend({
   /** Booking page accent; null goes back to Nyspero's. */
   brandColor: hexColor.nullable().optional(),
   pageTheme: z.enum(PAGE_THEMES).optional(),
+  whatsappMode: z.enum(WHATSAPP_MODES).optional(),
   bookingForm: bookingFormSchema.optional(),
 });
 export type BusinessUpdateInput = z.infer<typeof businessUpdateSchema>;
