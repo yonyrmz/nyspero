@@ -103,16 +103,17 @@ export function AuthLayout({
           </p>
         </div>
         {!photoUrl && (
-          <div className="relative mt-auto flex w-full max-w-lg items-end gap-4 pt-12">
-            <div className="min-w-0 flex-1">
-              <AgendaPreview />
-            </div>
+          <>
+            <div className="pointer-events-none absolute right-0 bottom-0 size-[34rem] rounded-full bg-white/10 blur-3xl" />
             <img
               src="/nyspero-personaje.png"
               alt=""
-              className="h-[300px] w-auto max-w-[32%] shrink-0 object-contain object-bottom drop-shadow-2xl xl:h-[380px]"
+              className="nyspero-personaje pointer-events-none absolute right-2 bottom-0 z-20 h-[64vh] min-h-[340px] max-h-[660px] w-auto max-w-[72%] object-contain object-bottom drop-shadow-2xl"
             />
-          </div>
+            <div className="relative z-10 mt-auto w-full max-w-[54%] pt-12">
+              <AgendaPreview />
+            </div>
+          </>
         )}
       </aside>
     </div>

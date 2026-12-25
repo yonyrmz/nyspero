@@ -460,6 +460,11 @@ dialog[open]::backdrop {
   animation: panel-drift 22s ease-in-out -6s infinite alternate-reverse;
 }
 
+/* The mascot on the sign-in panel breathes slowly, in front of the product preview. */
+.nyspero-personaje {
+  animation: nyspero-breathe 7s ease-in-out infinite;
+}
+
 @keyframes agenda-rise {
   from {
     opacity: 0;
@@ -492,13 +497,20 @@ dialog[open]::backdrop {
   }
 }
 
+@keyframes nyspero-breathe {
+  50% {
+    transform: translateY(-10px);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .agenda-rise,
   .agenda-pop,
   .agenda-flash,
   .agenda-float,
   .panel-drift,
-  .panel-drift-slow {
+  .panel-drift-slow,
+  .nyspero-personaje {
     animation: none;
   }
 }
