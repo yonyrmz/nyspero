@@ -12,13 +12,15 @@ export function registroRoutes({ db, auth, config, subscriptions }: Deps) {
   // Pocas cuentas por red y por correo: impide llenar la base y quemar el trial en masa.
   const perIp = createRateLimiter({ max: 10, windowMs: HOUR });
   const perEmail = createRateLimiter({ max: 3, windowMs: HOUR });
+  // El slug es el tenant que se está creando: evita reintentos masivos sobre un mismo nombre.
+  const perSlug = createRateLimiter({ max: 10, windowMs: HOUR });
 
   const registro = new Hono<AppEnv>().post("/", async (c) => {
     assertApex(c);
     const ip = networkKey(clientIp(c, config.trustProxy)) ?? "unknown";
     if (!perIp(ip)) throw apiError(429, "too_many_requests");
     const input = await parseBody(c, registroSchema);
-    if (!perEmail(input.email)) throw apiError(429, "too_many_requests");
+    if (!perEmail(input.email) || !perSlug(input.slug)) throw apiError(429, "too_many_requests");
     const { business } = await registerCommerce({
       db,
       auth,

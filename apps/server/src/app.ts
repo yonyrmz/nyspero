@@ -3,6 +3,7 @@ import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { serveStatic } from "@hono/node-server/serve-static";
 import { checkSlug } from "@nyspero/core";
+import { sql } from "drizzle-orm";
 import { Hono } from "hono";
 import { HTTPException } from "hono/http-exception";
 import { logger } from "hono/logger";
@@ -19,7 +20,9 @@ import { createPayments } from "./lib/payments.ts";
 import { type PushProvider, pushProviderFromConfig } from "./lib/push.ts";
 import { createRateLimiter } from "./lib/rate-limit.ts";
 import { reconcileDomains } from "./lib/reconcile-domains.ts";
+import { logForBusiness } from "./lib/rls.ts";
 import { createSms } from "./lib/sms.ts";
+import { createSubscriptionBilling } from "./lib/subscription-billing.ts";
 import { createSubscriptions } from "./lib/subscriptions.ts";
 import { resolveTenantByHost } from "./lib/tenant.ts";
 import { createWhatsapp } from "./lib/whatsapp.ts";
@@ -38,6 +41,7 @@ import { registroRoutes, saasPublicRoutes } from "./routes/registro.ts";
 import { businessScopedRoutes } from "./routes/scoped.ts";
 import { setupRoutes } from "./routes/setup.ts";
 import { smsWebhookRoutes } from "./routes/sms.ts";
+import { subscriptionWebhookRoutes } from "./routes/subscription-billing.ts";
 import { superadminRoutes } from "./routes/superadmin.ts";
 import { surveyPublicRoutes } from "./routes/surveys.ts";
 import { whatsappWebhookRoutes } from "./routes/whatsapp.ts";
@@ -82,11 +86,13 @@ export function createApp({
     meter,
   });
   const subscriptions = createSubscriptions({ db });
+  const subscriptionBilling = createSubscriptionBilling({ db, config });
   const deps: Deps = {
     db,
     auth,
     config,
     subscriptions,
+    subscriptionBilling,
     guard,
     automations,
     whatsapp,
@@ -116,7 +122,10 @@ export function createApp({
 
   app.onError((err, c) => {
     if (err instanceof HTTPException) return err.getResponse();
-    console.error(err);
+    logForBusiness("error", "request_failed", c.get("hostBusiness")?.id, {
+      path: c.req.path,
+      error: err instanceof Error ? err.message : String(err),
+    });
     return c.json({ error: { code: "internal_error" } }, 500);
   });
 
@@ -151,7 +160,17 @@ export function createApp({
     });
   });
 
-  app.get("/api/health", (c) => c.json({ ok: true }));
+  app.get("/api/health", async (c) => {
+    try {
+      await db.execute(sql`select 1`);
+      return c.json({ ok: true, db: "ok" });
+    } catch (error) {
+      logForBusiness("error", "health_db_down", c.get("hostBusiness")?.id, {
+        error: error instanceof Error ? error.message : String(error),
+      });
+      return c.json({ ok: false, db: "error" }, 503);
+    }
+  });
 
   // Dokploy invokes this every 15 min; the internal key is JOB_SECRET or the install's secret.
   app.post("/api/jobs/reconcile", async (c) => {
@@ -186,7 +205,18 @@ export function createApp({
 
   // Accounts are only created through /api/setup and invitations.
   app.all("/api/auth/sign-up/*", (c) => c.json({ error: { code: "signup_disabled" } }, 403));
-  app.on(["GET", "POST"], "/api/auth/*", (c) => auth.handler(withClientIp(c, config.trustProxy)));
+  // Límite por tenant (además del de IP): un ataque a un comercio no bloquea a los demás.
+  const authPerTenant = createRateLimiter({ max: 60, windowMs: HOUR });
+  const authPerTenantAndIp = createRateLimiter({ max: 30, windowMs: HOUR });
+  app.on(["GET", "POST"], "/api/auth/*", async (c) => {
+    const tenant = c.get("hostBusiness")?.id ?? "apex";
+    const ip = networkKey(clientIp(c, config.trustProxy)) ?? "unknown";
+    if (!authPerTenant(tenant) || !authPerTenantAndIp(`${tenant}:${ip}`)) {
+      logForBusiness("warn", "auth_rate_limited", c.get("hostBusiness")?.id);
+      return c.json({ error: { code: "too_many_requests" } }, 429);
+    }
+    return auth.handler(withClientIp(c, config.trustProxy));
+  });
 
   // Changes made with the session cookie must come from this install's own pages, so another
   // site can't act for someone signed in here (CSRF), even a neighbour on the same domain
@@ -231,6 +261,7 @@ export function createApp({
   app.route("/api/public/whatsapp", whatsappWebhookRoutes(deps));
   app.route("/api/public/sms", smsWebhookRoutes(deps));
   app.route("/api/public/payments", paymentWebhookRoutes(deps));
+  app.route("/api/webhooks", subscriptionWebhookRoutes(deps));
   app.route("/api/public/surveys", surveyPublicRoutes(deps));
   app.route("/api/public", publicRoutes(deps));
   app.all("/api/*", (c) => c.json({ error: { code: "not_found" } }, 404));

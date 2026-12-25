@@ -45,12 +45,15 @@ import { businessCountry } from "../lib/holidays.ts";
 import { type AppEnv, apiError, type Deps, parseBody, validateWith } from "../lib/http.ts";
 import { findImage, imageUrls, photoUrls } from "../lib/images.ts";
 import { listLocations, resolveLocation } from "../lib/locations.ts";
+import { createRateLimiter } from "../lib/rate-limit.ts";
+import { logForBusiness, withBusiness } from "../lib/rls.ts";
 import { bookingRules, loadSchedules, pickLeastBusy } from "../lib/schedules.ts";
 
 /** Longest range the booking calendar can ask for at once. */
 const MAX_AVAILABILITY_DAYS = 62;
 /** Upcoming bookings one customer can hold at the same business. */
 const MAX_ACTIVE_BOOKINGS_PER_CUSTOMER = 3;
+const HOUR = 60 * 60_000;
 
 const giftCheckSchema = z.object({ code: z.string().min(1).max(40), serviceId: z.string().min(1) });
 
@@ -66,6 +69,8 @@ export function publicRoutes({
   subscriptions,
 }: Deps) {
   const network = (c: Context) => networkKey(clientIp(c, config.trustProxy));
+  // Límite por comercio, además del límite por red y contacto del booking guard.
+  const bookingsPerTenant = createRateLimiter({ max: 200, windowMs: HOUR });
 
   /**
    * The business's access key when an AI agent calls (see routes/mcp.ts): it is trusted
@@ -461,6 +466,10 @@ export function publicRoutes({
 
       .post("/businesses/:slug/bookings", async (c) => {
         const business = await findBusiness(c, c.req.param("slug"));
+        if (!bookingsPerTenant(business.id)) {
+          logForBusiness("warn", "booking_rate_limited", business.id);
+          throw apiError(429, "too_many_requests");
+        }
         await subscriptions.requireActiveSubscription(business.id);
         await subscriptions.checkLimit(business.id, "turnos");
         const input = await parseBody(c, bookingSchema);
@@ -506,7 +515,7 @@ export function publicRoutes({
 
         const dropped: OnlinePayment[] = [];
         let resumedBooking = false;
-        const { appointment, held, resumed } = await db.transaction(async (tx) => {
+        const { appointment, held, resumed } = await withBusiness(db, business.id, async (tx) => {
           // One booking at a time per business: the next one waits here and then sees
           // this appointment when it re-checks the slot, so a time can't be taken twice.
           await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${business.id}, 0))`);

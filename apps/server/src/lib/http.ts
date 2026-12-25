@@ -14,6 +14,7 @@ import type { Email } from "./email.ts";
 import type { Notifications } from "./notifications.ts";
 import type { Payments } from "./payments.ts";
 import type { Sms } from "./sms.ts";
+import type { SubscriptionBilling } from "./subscription-billing.ts";
 import type { Subscriptions } from "./subscriptions.ts";
 import type { Whatsapp } from "./whatsapp.ts";
 
@@ -30,6 +31,7 @@ export type Deps = {
   notifications: Notifications;
   calendar: CalendarSync;
   subscriptions: Subscriptions;
+  subscriptionBilling: SubscriptionBilling;
 };
 export type AppEnv = {
   Variables: {

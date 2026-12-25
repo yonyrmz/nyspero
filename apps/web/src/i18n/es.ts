@@ -2633,6 +2633,8 @@ export const es = {
     rate_limited: "Demasiados intentos. Esperá unos minutos e intentá de nuevo.",
     email_taken: "Ya existe una cuenta con este email.",
     invalid_cuit: "Revisá el CUIT: tienen que ser 11 números.",
+    mercadopago_not_configured:
+      "Esta instalación todavía no tiene configurado Mercado Pago para cobrar planes. Pedile al administrador que cargue el token de Mercado Pago antes de cambiar de plan.",
   },
   registro: {
     title: "Empezá con Nyspero",
@@ -2700,8 +2702,12 @@ export const es = {
     featureDomain: "Dominio propio",
     featureWhatsapp: "WhatsApp Cloud API",
     featureCalendar: "Google Calendar",
-    upgradePending:
-      "Todavía no se puede cambiar de plan ni hay cobros automáticos: la conexión con Mercado Pago para planes se activa en la próxima etapa. Mientras tanto, los datos de arriba muestran tu plan, trial y uso reales.",
+    choosePlan: "Elegir plan",
+    checkoutReady:
+      "Listo para pagar {{plan}}: {{amount}} en Mercado Pago. El plan se activa cuando se confirme el pago.",
+    goToCheckout: "Ir a pagar",
+    checkoutUnavailable:
+      "Mercado Pago no devolvió un enlace de pago. Intentá de nuevo en unos minutos.",
     dataUnavailable:
       "Este servidor todavía no expone los datos detallados de tu suscripción. Abajo está el catálogo real de planes.",
     catalog: "Planes disponibles",

@@ -36,6 +36,13 @@ export type Usage = {
   maxProfesionales: number | null;
 };
 
+/** Real Mercado Pago checkout returned by POST /api/businesses/:id/subscription/plan. */
+export type PlanCheckout = {
+  checkoutUrl: string;
+  amount: number;
+  currency: "ARS";
+};
+
 export type SubscriptionOverview = {
   plan: Plan | null;
   subscription: Subscription | null;
@@ -346,6 +353,21 @@ export function useBusinessSubscription(businessId: string, business?: Record<st
       planes: catalog.data ?? overview?.planes ?? [],
     } satisfies SubscriptionOverview,
   };
+}
+
+/** Asks the server for a real checkout to change the business's plan; never activates it locally. */
+export function usePlanCheckout(businessId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (planId: string) =>
+      api<PlanCheckout>(`/api/businesses/${businessId}/subscription/plan`, {
+        method: "POST",
+        body: { planId },
+      }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["businesses", businessId, "subscription"] });
+    },
+  });
 }
 
 export function useSuperadminBusinesses() {

@@ -8,7 +8,7 @@ import { VERSION } from "./version.ts";
 
 const config = loadConfig();
 const database = config.databaseUrl
-  ? await connectPostgres(config.databaseUrl)
+  ? await connectPostgres(config.databaseUrl, config.databaseMigrateUrl)
   : await openEmbeddedPostgres(path.join(config.dataDir, "pglite"));
 const { db } = database;
 const auth = createAuth({ db, config });

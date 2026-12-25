@@ -1,11 +1,18 @@
 import { formatPrice } from "@nyspero/core";
-import { Check, Minus } from "lucide-react";
+import { Check, ExternalLink, Minus } from "lucide-react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Alert, Badge, Card, Spinner } from "../../components/ui.tsx";
-import type { Business } from "../../lib/api.ts";
+import { Alert, Badge, Button, buttonClass, Card, Spinner } from "../../components/ui.tsx";
+import { ApiError, type Business } from "../../lib/api.ts";
 import { errorMessage } from "../../lib/forms.ts";
 import { formatDate } from "../../lib/locale.ts";
-import { type Plan, type SubscriptionState, useBusinessSubscription } from "../../lib/saas.ts";
+import {
+  type Plan,
+  type PlanCheckout,
+  type SubscriptionState,
+  useBusinessSubscription,
+  usePlanCheckout,
+} from "../../lib/saas.ts";
 
 const STATE_TONE: Record<SubscriptionState, "brand" | "success" | "warning" | "danger"> = {
   trial: "brand",
@@ -36,7 +43,17 @@ function Feature({ value, label }: { value: boolean; label: string }) {
   );
 }
 
-function PlanCard({ plan, current }: { plan: Plan; current: boolean }) {
+function PlanCard({
+  plan,
+  current,
+  onSelect,
+  pending,
+}: {
+  plan: Plan;
+  current: boolean;
+  onSelect: (plan: Plan) => void;
+  pending: boolean;
+}) {
   const { t } = useTranslation();
   return (
     <Card className={current ? "border-brand-300 ring-1 ring-brand-200" : undefined}>
@@ -66,6 +83,16 @@ function PlanCard({ plan, current }: { plan: Plan; current: boolean }) {
           <Feature value={plan.whatsappCloud} label={t("billing.featureWhatsapp")} />
           <Feature value={plan.googleCalendar} label={t("billing.featureCalendar")} />
         </div>
+        {!current && (
+          <Button
+            size="sm"
+            className="mt-4 w-full"
+            loading={pending}
+            onClick={() => onSelect(plan)}
+          >
+            {t("billing.choosePlan")}
+          </Button>
+        )}
       </div>
     </Card>
   );
@@ -79,6 +106,9 @@ export function BillingTab({ business }: { business: Business }) {
     business.id,
     business as unknown as Record<string, unknown>,
   );
+  const change = usePlanCheckout(business.id);
+  const [selectingPlanId, setSelectingPlanId] = useState<string | null>(null);
+  const [checkout, setCheckout] = useState<{ plan: Plan; result: PlanCheckout } | null>(null);
   if (overview.isPending) return <Spinner />;
 
   const { plan, subscription, usage, planes, trialDaysLeft: reportedDays } = overview.data;
@@ -90,6 +120,27 @@ export function BillingTab({ business }: { business: Business }) {
   const blocked =
     subscription && subscription.estado !== "trial" && subscription.estado !== "activa";
   const limitReached = maxTurnos !== null && used >= maxTurnos;
+  const errorCode = change.error instanceof ApiError ? change.error.code : null;
+  const mpNotConfigured = errorCode === "mercadopago_not_configured";
+  // subscription_required and plan_limit_reached are already shown in the alerts above.
+  const otherChangeError =
+    change.error !== null &&
+    !mpNotConfigured &&
+    errorCode !== "subscription_required" &&
+    errorCode !== "plan_limit_reached";
+  const checkoutUrl =
+    checkout && /^https?:\/\//i.test(checkout.result.checkoutUrl)
+      ? checkout.result.checkoutUrl
+      : null;
+
+  const choosePlan = (plan: Plan) => {
+    setCheckout(null);
+    setSelectingPlanId(plan.id);
+    change.reset();
+    change.mutate(plan.id, {
+      onSuccess: (result) => setCheckout({ plan, result }),
+    });
+  };
 
   return (
     <div className="space-y-6">
@@ -172,14 +223,46 @@ export function BillingTab({ business }: { business: Business }) {
         </Card>
       </div>
 
-      <Alert tone="info">{t("billing.upgradePending")}</Alert>
+      {mpNotConfigured && <Alert>{t("errors.mercadopago_not_configured")}</Alert>}
+      {otherChangeError && <Alert>{errorMessage(t, change.error)}</Alert>}
+      {checkout && (
+        <Alert tone="info">
+          {checkoutUrl ? (
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <p>
+                {t("billing.checkoutReady", {
+                  plan: checkout.plan.nombre,
+                  amount: formatPrice(checkout.result.amount, checkout.result.currency),
+                })}
+              </p>
+              <a
+                href={checkoutUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={buttonClass({ variant: "primary", size: "sm" })}
+              >
+                <ExternalLink className="size-4" aria-hidden />
+                {t("billing.goToCheckout")}
+              </a>
+            </div>
+          ) : (
+            <p>{t("billing.checkoutUnavailable")}</p>
+          )}
+        </Alert>
+      )}
 
       {planes.length > 0 && (
         <section className="space-y-3">
           <h3 className="text-[15px] font-semibold text-zinc-900">{t("billing.catalog")}</h3>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {planes.map((candidate) => (
-              <PlanCard key={candidate.id} plan={candidate} current={candidate.id === plan?.id} />
+              <PlanCard
+                key={candidate.id}
+                plan={candidate}
+                current={candidate.id === plan?.id}
+                onSelect={choosePlan}
+                pending={change.isPending && selectingPlanId === candidate.id}
+              />
             ))}
           </div>
         </section>

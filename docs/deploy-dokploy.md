@@ -32,7 +32,25 @@ Los dominios propios se crean con la API de Custom Hostnames y validación DCV p
 ## 3. Operación
 
 - Cada push a `main` dispara el CI (lint, typecheck, tests, build) y luego se redeploya desde Dokploy.
-- `DATABASE_URL` la arma el compose contra el servicio `db`; las migraciones Drizzle corren antes del primer arranque con `npm run db:generate`/el mecanismo de migración del server.
+- `DATABASE_URL` la arma el compose contra el servicio `db`; las migraciones Drizzle corren antes del primer arranque con `npm run db:generate`/el mecanismo de migración del server. Con RLS activo, las migraciones deben correr con `DATABASE_MIGRATE_URL` (owner), nunca con el rol de runtime (ver „Roles de DB y RLS“).
 - Backups diarios de `nyspero-db-data` (`pg_dump` o Restic) con restore drill documentado; `SECRET` debe preservarse entre redeploys o se invalidan las sesiones.
 - Logs y métricas: `/api/health`, Sentry con `businessId` como tag, logs estructurados con `requestId` y `tenantId`.
 - No tocar el despliegue de Yateré: Nyspero es un servicio separado.
+
+### Roles de DB y RLS (F3)
+
+La migración `0042_rls.sql` habilita y fuerza `ROW LEVEL SECURITY` en todas las tablas con `business_id` y crea políticas `USING`/`WITH CHECK` sobre `current_setting('app.business_id', true)`. El servidor fija ese valor con `SET LOCAL` dentro de `db.transaction` (`withBusiness`).
+
+- `nyspero_app`: rol de **runtime** de la aplicación, `NOBYPASSRLS`. `DATABASE_URL` debe apuntar a este rol, por ejemplo `postgres://nyspero_app:<password>@db:5432/nyspero`. Sin `app.business_id` no ve filas de ningún tenant; no puede saltarse las políticas.
+- `nyspero_admin`: rol **owner** para migraciones y consola superadmin, `BYPASSRLS`. `DATABASE_MIGRATE_URL` debe apuntar a este rol, por ejemplo `postgres://nyspero_admin:<password>@db:5432/nyspero`. El servidor ejecuta las migraciones con esta URL y abre el pool de aplicación con `DATABASE_URL`.
+- Los roles se crean con `NOLOGIN` en la migración. Antes del primer arranque, como superuser de PostgreSQL 18, habilitar el login y la propiedad del esquema:
+
+```sql
+ALTER ROLE nyspero_admin LOGIN PASSWORD '<password-admin>';
+ALTER ROLE nyspero_app LOGIN PASSWORD '<password-app>';
+ALTER DATABASE nyspero OWNER TO nyspero_admin;
+ALTER SCHEMA public OWNER TO nyspero_admin;
+```
+
+- Aplicar primero las migraciones con `DATABASE_MIGRATE_URL` (owner) y recién después levantar el contenedor con `DATABASE_URL=nyspero_app`. El healthcheck `/api/health` consulta la DB real y devuelve `503` si no responde.
+- El token global `MERCADOPAGO_ACCESS_TOKEN` habilita el cobro de planes por Mercado Pago; sin él el endpoint de cambio de plan responde `503 mercadopago_not_configured` y no modifica la suscripción. El webhook `/api/webhooks/mercadopago/subscription` exige firma HMAC-SHA256 y es idempotente por orden pagada.

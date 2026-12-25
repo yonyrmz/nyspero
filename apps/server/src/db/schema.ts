@@ -1499,8 +1499,10 @@ export const subscriptions = pgTable(
     estado: text("estado", { enum: SUBSCRIPTION_STATES }).notNull().default("trial"),
     trialHasta: instant("trial_hasta"),
     proximoCobro: instant("proximo_cobro"),
-    /** Referencia del cobro; F3 la llena Mercado Pago. */
+    /** Referencia del cobro; F3 la llena Mercado Pago (id de la orden). */
     paymentReference: text("payment_reference"),
+    /** Clave de idempotencia enviada a Mercado Pago (external_reference). */
+    checkoutReference: text("checkout_reference"),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
@@ -1521,6 +1523,21 @@ export const usageCounters = pgTable(
   (table) => [
     uniqueIndex("usage_counters_business_periodo_idx").on(table.businessId, table.periodo),
   ],
+);
+
+/** Eventos de webhook de Mercado Pago ya procesados: evita activar dos veces una suscripción. */
+export const subscriptionWebhookEvents = pgTable(
+  "subscription_webhook_events",
+  {
+    paymentReference: text("payment_reference").primaryKey(),
+    businessId: text("business_id")
+      .notNull()
+      .references(() => businesses.id, { onDelete: "cascade" }),
+    planId: text("plan_id").notNull(),
+    eventId: text("event_id"),
+    createdAt: createdAt(),
+  },
+  (table) => [index("subscription_webhook_events_business_id_idx").on(table.businessId)],
 );
 
 /** Registro de las acciones de la consola superadmin. */

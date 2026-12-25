@@ -57,6 +57,8 @@ export type Config = {
   dataDir: string;
   /** PostgreSQL connection URL. Without it, development uses embedded PGlite in dataDir. */
   databaseUrl: string | undefined;
+  /** owner de la base para migraciones y consola superadmin (nyspero_admin), si está separado. */
+  databaseMigrateUrl?: string | null;
   secret: string;
   /** Built web app served by the server. Missing in development (Vite serves it). */
   webDistDir: string;
@@ -85,6 +87,8 @@ export type Config = {
   whatsappApiUrl: string;
   /** Where Mercado Pago's API lives. */
   mercadopagoApiUrl: string;
+  /** Token global de Mercado Pago para el cobro de planes (fallback). */
+  mercadopagoAccessToken?: string | null;
   /** Set with GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET; null without them. */
   google: GoogleSettings | null;
   /** Where Google issues and revokes tokens. */
@@ -136,6 +140,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     appDomain,
     dataDir,
     databaseUrl,
+    databaseMigrateUrl: env.DATABASE_MIGRATE_URL || null,
     secret: env.SECRET || readOrCreateSecret(dataDir),
     webDistDir: WEB_DIST_DIR,
     trustedOrigins: isProduction ? [appUrl] : [appUrl, VITE_DEV_ORIGIN],
@@ -151,6 +156,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     whatsappApiUrl: (env.WHATSAPP_API_URL || WHATSAPP_API_URL).replace(/\/+$/, ""),
     whatsappCallbackTag: env.WHATSAPP_CALLBACK_TAG || null,
     mercadopagoApiUrl: (env.MERCADOPAGO_API_URL || MERCADOPAGO_API_URL).replace(/\/+$/, ""),
+    mercadopagoAccessToken: env.MERCADOPAGO_ACCESS_TOKEN?.trim() || null,
     google: loadGoogleSettings(env, appUrl),
     googleOauthUrl: (env.GOOGLE_OAUTH_URL || GOOGLE_OAUTH_URL).replace(/\/+$/, ""),
     googleApiUrl: (env.GOOGLE_API_URL || GOOGLE_API_URL).replace(/\/+$/, ""),

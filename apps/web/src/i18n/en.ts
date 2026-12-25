@@ -2612,6 +2612,8 @@ export const en: Messages<typeof es> = {
     rate_limited: "Too many attempts. Wait a few minutes and try again.",
     email_taken: "An account with this email already exists.",
     invalid_cuit: "Check the tax ID (CUIT): it must be 11 digits.",
+    mercadopago_not_configured:
+      "Mercado Pago isn't configured on this installation for plan billing. Ask the administrator to add the Mercado Pago token before changing plans.",
   },
   registro: {
     title: "Get started with Nyspero",
@@ -2678,8 +2680,11 @@ export const en: Messages<typeof es> = {
     featureDomain: "Custom domain",
     featureWhatsapp: "WhatsApp Cloud API",
     featureCalendar: "Google Calendar",
-    upgradePending:
-      "Plan changes and automatic charges aren't available yet: Mercado Pago billing for plans comes in the next stage. The details above show your real plan, trial and usage.",
+    choosePlan: "Choose plan",
+    checkoutReady:
+      "Ready to pay for {{plan}}: {{amount}} on Mercado Pago. Your plan activates once the payment is confirmed.",
+    goToCheckout: "Go to payment",
+    checkoutUnavailable: "Mercado Pago didn't return a payment link. Try again in a few minutes.",
     dataUnavailable:
       "This install doesn't expose detailed subscription data yet. The real plan catalog is below.",
     catalog: "Available plans",

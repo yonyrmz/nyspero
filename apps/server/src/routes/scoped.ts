@@ -1,7 +1,8 @@
 import { Hono } from "hono";
+import { z } from "zod";
 import { findBusinessForKey, findBusinessWithAccess } from "../lib/access.ts";
 import { bearerToken } from "../lib/api-keys.ts";
-import { apiError, type BusinessEnv, type Deps, requireUser } from "../lib/http.ts";
+import { apiError, type BusinessEnv, type Deps, parseBody, requireUser } from "../lib/http.ts";
 import { apiKeyRoutes } from "./api-keys.ts";
 import { appointmentRoutes } from "./appointments.ts";
 import { automationRoutes } from "./automations.ts";
@@ -97,6 +98,13 @@ export function businessScopedRoutes(deps: Deps) {
         },
         planes: await deps.subscriptions.activePlans(),
       });
+    })
+    .post("/subscription/plan", async (c) => {
+      const business = c.get("business");
+      const role = c.get("access").role;
+      if (role !== "admin" && role !== "owner") throw apiError(403, "forbidden");
+      const { planId } = await parseBody(c, z.object({ planId: z.string().min(1) }));
+      return c.json(await deps.subscriptionBilling.createPlanCheckout(business.id, planId));
     })
     .route("/domains", domainRoutes(deps))
     .route("/locations", locationRoutes(deps))

@@ -12,6 +12,7 @@ import {
   stateFromCustomHostname,
 } from "../lib/cloudflare.ts";
 import { apiError, type BusinessEnv, type Deps, parseBody } from "../lib/http.ts";
+import { withBusiness } from "../lib/rls.ts";
 import { invalidateTenantCache, normalizeHost } from "../lib/tenant.ts";
 
 /** Hosts that belong to the install itself and can never be a customer's custom domain. */
@@ -72,18 +73,22 @@ export function domainRoutes({ db, auth, config }: Deps) {
       if (isReservedHost(hostname, config)) {
         throw apiError(400, "reserved_hostname", { hostname: "reserved" });
       }
-      const [existing] = await db
-        .select({ id: domains.id })
-        .from(domains)
-        .where(eq(domains.hostname, hostname));
-      if (existing) throw apiError(409, "domain_taken", { hostname: "taken" });
-      // {slug}.APP_DOMAIN was already rejected as reserved; also reject a hostname that is
-      // literally a business slug so no tenant name can be claimed as a custom domain.
-      const [slugMatch] = await db
-        .select({ id: businesses.id })
-        .from(businesses)
-        .where(eq(businesses.slug, hostname));
-      if (slugMatch) throw apiError(409, "hostname_taken", { hostname: "taken" });
+      const businessId = c.get("business").id;
+      // Bajo RLS, esta transacción fija app.business_id antes de leer o escribir dominios.
+      await withBusiness(db, businessId, async (tx) => {
+        const [existing] = await tx
+          .select({ id: domains.id })
+          .from(domains)
+          .where(eq(domains.hostname, hostname));
+        if (existing) throw apiError(409, "domain_taken", { hostname: "taken" });
+        // {slug}.APP_DOMAIN was already rejected as reserved; also reject a hostname that is
+        // literally a business slug so no tenant name can be claimed as a custom domain.
+        const [slugMatch] = await tx
+          .select({ id: businesses.id })
+          .from(businesses)
+          .where(eq(businesses.slug, hostname));
+        if (slugMatch) throw apiError(409, "hostname_taken", { hostname: "taken" });
+      });
 
       let cf: CloudflareCustomHostname;
       try {
@@ -93,17 +98,19 @@ export function domainRoutes({ db, auth, config }: Deps) {
       }
 
       const state = stateFromCustomHostname(cf);
-      const [domain] = await db
-        .insert(domains)
-        .values({
-          businessId: c.get("business").id,
-          hostname,
-          estado: "verificando",
-          sslStatus: state.sslStatus,
-          cfHostnameId: cf.id,
-          verificationRecord: state.verificationRecord,
-        })
-        .returning();
+      const [domain] = await withBusiness(db, businessId, async (tx) =>
+        tx
+          .insert(domains)
+          .values({
+            businessId,
+            hostname,
+            estado: "verificando",
+            sslStatus: state.sslStatus,
+            cfHostnameId: cf.id,
+            verificationRecord: state.verificationRecord,
+          })
+          .returning(),
+      );
       invalidateTenantCache(db, hostname);
       return c.json(
         {

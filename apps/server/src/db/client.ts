@@ -13,12 +13,29 @@ export type Db = PgDatabase<PgQueryResultHKT, typeof schema>;
 
 export type Database = { db: Db; close: () => Promise<void> };
 
-/** Connects to PostgreSQL (waiting for it to start) and applies pending migrations. */
-export async function connectPostgres(url: string): Promise<Database> {
+/**
+ * Connects to PostgreSQL (waiting for it to start) and applies pending migrations.
+ * With RLS enabled, migrations must run as the owner (DATABASE_MIGRATE_URL / nyspero_admin),
+ * never as the runtime role (DATABASE_URL / nyspero_app).
+ */
+export async function connectPostgres(url: string, migrateUrl?: string | null): Promise<Database> {
+  if (migrateUrl && migrateUrl !== url) {
+    const ownerPool = new pg.Pool({ connectionString: migrateUrl, max: 2 });
+    try {
+      await waitUntilReachable(ownerPool);
+      await migrate(drizzle({ client: ownerPool, schema }), {
+        migrationsFolder: MIGRATIONS_FOLDER,
+      });
+    } finally {
+      await ownerPool.end();
+    }
+  }
   const pool = new pg.Pool({ connectionString: url, max: 10 });
   await waitUntilReachable(pool);
   const db = drizzle({ client: pool, schema });
-  await migrate(db, { migrationsFolder: MIGRATIONS_FOLDER });
+  if (!migrateUrl || migrateUrl === url) {
+    await migrate(db, { migrationsFolder: MIGRATIONS_FOLDER });
+  }
   return { db, close: () => pool.end() };
 }
 
