@@ -7,7 +7,7 @@ import type {
   MemberCreateInput,
   MemberUpdateInput,
   SampleBusinessInput,
-} from "@openturnly/core";
+} from "@nyspero/core";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ApiError,

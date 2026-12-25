@@ -4,7 +4,7 @@ import {
   instantToZoned,
   MERCADOPAGO_SITE_CURRENCIES,
   slotsForDate,
-} from "@openturnly/core";
+} from "@nyspero/core";
 import { and, desc, eq, gt, inArray, isNotNull, isNull, lt, or, sql } from "drizzle-orm";
 import type { Config } from "../config.ts";
 import type { Db } from "../db/client.ts";

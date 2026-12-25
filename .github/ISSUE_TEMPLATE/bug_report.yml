@@ -22,13 +22,13 @@ body:
   - type: input
     id: version
     attributes:
-      label: OpenTurnly version or commit
+      label: Version de Nyspero o commit
       description: The owner sees it at the bottom of the sidebar, next to their role.
       placeholder: v1.0.0 or a commit hash
   - type: dropdown
     id: install
     attributes:
-      label: How do you run OpenTurnly?
+      label: Como ejecutas Nyspero?
       options:
         - Docker Compose
         - From source (npm run dev / npm start)
@@ -37,5 +37,5 @@ body:
     id: logs
     attributes:
       label: Logs
-      description: Output of `docker compose logs openturnly`, without personal data.
+      description: Salida de `docker compose logs nyspero`, sin datos personales.
       render: text

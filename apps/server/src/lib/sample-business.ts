@@ -7,7 +7,7 @@ import {
   toMinorUnits,
   weekdayOf,
   zonedTimeToInstant,
-} from "@openturnly/core";
+} from "@nyspero/core";
 import { like } from "drizzle-orm";
 import {
   type AppointmentStatus,
@@ -51,7 +51,7 @@ const CONTENT: Record<Locale, SampleContent> = {
     name: "Barbería de ejemplo",
     slug: "ejemplo",
     description:
-      "Un negocio de ejemplo para conocer OpenTurnly. Cámbialo a tu gusto o bórralo cuando quieras.",
+      "Un negocio de ejemplo para conocer Nyspero. Cámbialo a tu gusto o bórralo cuando quieras.",
     services: [
       {
         category: "Cortes",
@@ -113,7 +113,7 @@ const CONTENT: Record<Locale, SampleContent> = {
     name: "Sample Barbershop",
     slug: "sample",
     description:
-      "A sample business to get to know OpenTurnly. Change it as you like or delete it any time.",
+      "A sample business to get to know Nyspero. Change it as you like or delete it any time.",
     services: [
       {
         category: "Haircuts",

@@ -1,0 +1,19 @@
+{
+  "name": "Nyspero",
+  "short_name": "Nyspero",
+  "description": "Sistema de gestión de turnos para negocios de servicios en Argentina.",
+  "lang": "es-AR",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#fff9ee",
+  "theme_color": "#a8550c",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

@@ -7,7 +7,7 @@ import {
   smsConnectionSchema,
   WHATSAPP_VARIABLE_DATA,
   whatsappConnectionSchema,
-} from "@openturnly/core";
+} from "@nyspero/core";
 import type { TFunction } from "i18next";
 import {
   type LucideIcon,

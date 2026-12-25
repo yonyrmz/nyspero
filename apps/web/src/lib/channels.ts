@@ -5,7 +5,7 @@ import type {
   SmsTestInput,
   WhatsappConnectionInput,
   WhatsappTestInput,
-} from "@openturnly/core";
+} from "@nyspero/core";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   api,

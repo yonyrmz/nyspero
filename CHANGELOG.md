@@ -1,8 +1,34 @@
 # Changelog
 
-All notable changes to OpenTurnly are documented here. The format follows
-[Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
-[Semantic Versioning](https://semver.org).
+Todos los cambios destacables de Nyspero se documentan acá. El formato sigue
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/) y el proyecto usa
+[Semantic Versioning](https://semver.org). Las entradas anteriores a `[Nyspero]` son
+historial de OpenTurnly v1.5.1 y se conservan sin cambios.
+
+## [Nyspero] - 2026-12-25
+
+### Changed
+
+- **Fork y rebrand F0**: Nyspero nace sobre OpenTurnly v1.5.1 (MIT), conservando el texto de
+  `LICENSE` y agregando `NOTICE` con la atribución de OpenTurnly. Los paquetes pasan a
+  `@nyspero/*`, el dominio de producto a `nyspero.com.ar` con `{slug}.nyspero.com.ar` y
+  dominios propios, la moneda a ARS, la zona horaria a `America/Argentina/Buenos_Aires` y la
+  interfaz a `es-AR`. `APP_DOMAIN` queda opcional.
+- **Contratos de identidad y runtime**: puerto `NYSPERO_PORT`, servicios `nyspero` y
+  `nyspero-db`, volúmenes `nyspero-data` y `nyspero-db-data`.
+- **Webhooks de workflows**: la firma pasa a `X-Nyspero-Signature` (HMAC-SHA256 de
+  `<timestamp>.<body>`), con `x-nyspero-event`, `x-nyspero-delivery`,
+  `x-nyspero-timestamp`, `x-nyspero-test` y `x-nyspero-client-ip`; el JWT opcional usa
+  `iss: "nyspero"`.
+- **MCP**: las claves de acceso usan el prefijo `ny_`.
+- **Embed**: el atributo pasa a `data-nyspero`, los eventos a `nyspero:height`,
+  `nyspero:step` y `nyspero:close`, y la API global a `window.Nyspero.mount()`.
+
+### Added
+
+- Atribución legal visible en `README.md`, `NOTICE` y
+  [ADR 0007](docs/adr/0007-nyspero-fork.md); documentación de producto, guías técnicas y
+  políticas alineadas con Nyspero.
 
 ## [Unreleased]
 
@@ -24,7 +50,7 @@ All notable changes to OpenTurnly are documented here. The format follows
   name, description and services. Bookings through any link take the professionals' time
   everywhere, and the appointment shows which link it came through: in the agenda, the phone
   apps, the Google Calendar event title and messages (`{{appointment.booking_link}}`). A
-  service can be offered only through links. Embeds take `data-openturnly="<business>/<link>"`
+  service can be offered only through links. Embeds take `data-nyspero="<business>/<link>"`
   ([docs/booking-links.md](docs/booking-links.md)).
 - **Margins before and after** each service: the professional stays free for them, while the
   appointment keeps its real times. They're copied onto the appointment when it's booked.
@@ -380,7 +406,7 @@ The first public release, under the MIT license.
   own pages, and "My account" waits 15 minutes after 5 wrong current passwords. See
   [SECURITY.md](SECURITY.md) for everything that's built in.
 
-[Unreleased]: https://github.com/sarrazola/openturnly/compare/v1.5.0...HEAD
+[Unreleased]: https://github.com/yonyrmz/nyspero/compare/v1.5.1...HEAD
 [1.5.0]: https://github.com/sarrazola/openturnly/compare/v1.4.2...v1.5.0
 [1.4.2]: https://github.com/sarrazola/openturnly/compare/v1.4.1...v1.4.2
 [1.4.1]: https://github.com/sarrazola/openturnly/compare/v1.4.0...v1.4.1

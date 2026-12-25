@@ -16,9 +16,9 @@ import type {
   ServiceMode,
   ServicePaymentMode,
   StockMovementKind,
-} from "@openturnly/core";
+} from "@nyspero/core";
 
-/** Error returned by the OpenTurnly API or by Better Auth, normalized to a lowercase code. */
+/** Error returned by the Nyspero API or by Better Auth, normalized to a lowercase code. */
 export class ApiError extends Error {
   readonly status: number;
   readonly code: string;
@@ -57,7 +57,7 @@ export async function api<T>(path: string, { method = "GET", body, headers }: Re
 
   const data = await res.json().catch(() => null);
   if (!res.ok) {
-    // OpenTurnly: { error: { code, fields } }. Better Auth: { code: "INVALID_EMAIL_OR_PASSWORD" }.
+    // Nyspero: { error: { code, fields } }. Better Auth: { code: "INVALID_EMAIL_OR_PASSWORD" }.
     const code = String(data?.error?.code ?? data?.code ?? "unknown_error").toLowerCase();
     throw new ApiError(res.status, code, data?.error?.fields);
   }
@@ -104,7 +104,7 @@ export type Business = {
   brandColor: string | null;
   pageTheme: PageTheme;
   bookingForm: BookingForm;
-  /** Made-up data to try OpenTurnly with (see "Try a sample"). */
+  /** Made-up data to try Nyspero with (see "Try a sample"). */
   sample: boolean;
   access: BusinessAccess;
   createdAt: string;
@@ -702,7 +702,7 @@ export type Automation = {
   trigger: AutomationTrigger;
   offsetMin: number;
   actions: AutomationAction[];
-  /** Signs every delivery (X-OpenTurnly-Signature). */
+  /** Signs every delivery (X-Nyspero-Signature). */
   secret: string;
   active: boolean;
   createdAt: string;

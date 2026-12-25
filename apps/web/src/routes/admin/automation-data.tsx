@@ -4,7 +4,7 @@ import {
   AUTOMATION_GROUPS,
   type AutomationGroup,
   valueAt,
-} from "@openturnly/core";
+} from "@nyspero/core";
 import {
   ArrowLeft,
   Braces,

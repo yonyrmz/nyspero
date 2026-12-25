@@ -2,7 +2,7 @@ import { getConnInfo } from "@hono/node-server/conninfo";
 import type { Context } from "hono";
 
 /** Header Better Auth reads the client IP from (for rate limiting and sessions). */
-export const CLIENT_IP_HEADER = "x-openturnly-client-ip";
+export const CLIENT_IP_HEADER = "x-nyspero-client-ip";
 
 /**
  * The address of whoever opened the connection. Behind a reverse proxy (Caddy, Nginx,

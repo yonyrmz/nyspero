@@ -1,4 +1,4 @@
-import type { AutomationAction, AutomationTrigger } from "@openturnly/core";
+import type { AutomationAction, AutomationTrigger } from "@nyspero/core";
 import type { TFunction } from "i18next";
 import { ChevronDown, Clock, FilePlus2, Plus, Trash2, Webhook, Zap } from "lucide-react";
 import { useRef, useState } from "react";

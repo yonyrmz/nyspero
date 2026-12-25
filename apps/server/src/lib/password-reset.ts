@@ -46,7 +46,7 @@ export function resetEmail(language: Language, name: string, address: string, li
       subject: "Crea una contraseña nueva",
       body: [
         hello ? `Hola, ${hello}:` : "Hola:",
-        `Alguien pidió una contraseña nueva para tu cuenta de OpenTurnly (${address}). Para crearla, abre este enlace:`,
+        `Alguien pidió una contraseña nueva para tu cuenta de Nyspero (${address}). Para crearla, abre este enlace:`,
         link,
         "El enlace sirve una sola vez durante 1 hora. Si no fuiste tú, ignora este correo: tu contraseña sigue igual.",
       ].join("\n\n"),
@@ -56,7 +56,7 @@ export function resetEmail(language: Language, name: string, address: string, li
     subject: "Set a new password",
     body: [
       hello ? `Hi ${hello},` : "Hi,",
-      `Someone asked for a new password for your OpenTurnly account (${address}). To set it, open this link:`,
+      `Someone asked for a new password for your Nyspero account (${address}). To set it, open this link:`,
       link,
       "The link works once, for 1 hour. If it wasn't you, ignore this email: your password stays the same.",
     ].join("\n\n"),
@@ -82,7 +82,7 @@ export function passwordResetSender({ db, config }: { db: Db; config: Config }) 
     }
     const link = `${config.appUrl}/reset-password?token=${encodeURIComponent(token)}`;
     const message = resetEmail(language, user.name, user.email, link);
-    const sent = await email.send(sender, { to: user.email, fromName: "OpenTurnly", ...message });
+    const sent = await email.send(sender, { to: user.email, fromName: "Nyspero", ...message });
     if (!sent.ok) console.warn("password reset: the email was not sent:", sent.error);
   };
 

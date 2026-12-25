@@ -5,7 +5,7 @@ import {
   PAYMENT_METHODS,
   type PaymentMethod,
   type SaleInput,
-} from "@openturnly/core";
+} from "@nyspero/core";
 import { Plus, Search, UserRound, X } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";

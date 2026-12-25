@@ -49,7 +49,7 @@ import { loginPath, useInstallNotices, useMe } from "../../lib/session.ts";
 import { useAppTheme } from "../../lib/theme.ts";
 import { AccountMenu } from "./account.tsx";
 
-const COLLAPSED_KEY = "openturnly.sidebarCollapsed";
+const COLLAPSED_KEY = "nyspero.sidebarCollapsed";
 
 function readCollapsed() {
   try {
@@ -228,8 +228,8 @@ function SidebarContent({ user, collapsed }: { user: User; collapsed: boolean })
       <div
         className={cn("flex h-16 shrink-0 items-center px-4", collapsed && "justify-center px-0")}
       >
-        <Link to="/admin" aria-label="OpenTurnly" className="min-w-0">
-          {collapsed ? <LogoMark className="size-8 text-teal-700" /> : <Logo />}
+        <Link to="/admin" aria-label="Nyspero" className="min-w-0">
+          {collapsed ? <LogoMark className="size-8 text-brand-600" /> : <Logo />}
         </Link>
       </div>
 

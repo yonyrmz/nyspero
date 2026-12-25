@@ -62,6 +62,7 @@ export async function createTestApp(
     isProduction: false,
     port: 3000,
     appUrl: options.appUrl ?? APP_URL,
+    appDomain: "nyspero.com.ar",
     dataDir: "",
     databaseUrl: undefined,
     secret: "test-secret-that-is-long-enough-for-better-auth",
@@ -81,6 +82,10 @@ export async function createTestApp(
     sms: options.sms ?? null,
     twilioApiUrl: options.twilioApiUrl ?? "http://127.0.0.1:1",
     push: { provider: "none" },
+    cloudflareApiToken: null,
+    cloudflareZoneId: null,
+    cfFallbackHostname: null,
+    resendApiKey: null,
   };
   const { db } = await openEmbeddedPostgres();
   const auth = createAuth({ db, config });

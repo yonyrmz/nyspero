@@ -7,7 +7,7 @@ import {
   MAX_QUESTIONS,
   type PageTheme,
   QUESTION_TYPES,
-} from "@openturnly/core";
+} from "@nyspero/core";
 import { GripVertical, Plus, Trash2 } from "lucide-react";
 import { type Dispatch, type SetStateAction, useState } from "react";
 import { useTranslation } from "react-i18next";

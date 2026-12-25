@@ -1,4 +1,4 @@
-import { formatPrice, fromMinorUnits, instantToZoned, todayIn } from "@openturnly/core";
+import { formatPrice, fromMinorUnits, instantToZoned, todayIn } from "@nyspero/core";
 import { ArrowDownRight, ArrowUpRight, ChevronDown, Minus } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";

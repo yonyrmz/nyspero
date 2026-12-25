@@ -4,7 +4,7 @@ import { initReactI18next } from "react-i18next";
 import { en } from "./en.ts";
 import { es } from "./es.ts";
 
-export const LANGUAGE_STORAGE_KEY = "openturnly.language";
+export const LANGUAGE_STORAGE_KEY = "nyspero.language";
 
 i18n
   .use(LanguageDetector)

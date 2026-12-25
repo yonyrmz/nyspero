@@ -1,4 +1,4 @@
-import { dialCodeOf, phoneCountries, splitPhone } from "@openturnly/core";
+import { dialCodeOf, phoneCountries, splitPhone } from "@nyspero/core";
 import { ChevronDown, Search } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
 import { cn } from "../lib/cn.ts";

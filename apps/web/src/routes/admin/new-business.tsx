@@ -1,4 +1,4 @@
-import { type BusinessCreateInput, businessCreateSchema, slugify } from "@openturnly/core";
+import { type BusinessCreateInput, businessCreateSchema, slugify } from "@nyspero/core";
 import { type FormEvent, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, Navigate, useNavigate } from "react-router";

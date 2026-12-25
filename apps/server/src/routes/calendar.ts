@@ -1,4 +1,4 @@
-import { calendarTargetSchema } from "@openturnly/core";
+import { calendarTargetSchema } from "@nyspero/core";
 import { and, asc, eq, inArray } from "drizzle-orm";
 import { Hono } from "hono";
 import { businesses, resources } from "../db/schema.ts";

@@ -1,4 +1,4 @@
-import { type BookingRules, normalizePhone, slotsForDate } from "@openturnly/core";
+import { type BookingRules, normalizePhone, slotsForDate } from "@nyspero/core";
 import { and, eq, sql } from "drizzle-orm";
 import type { Db } from "../db/client.ts";
 import {

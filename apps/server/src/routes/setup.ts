@@ -1,4 +1,4 @@
-import { setupSchema } from "@openturnly/core";
+import { setupSchema } from "@nyspero/core";
 import { eq } from "drizzle-orm";
 import { Hono } from "hono";
 import { users } from "../db/schema.ts";
@@ -6,7 +6,7 @@ import { createAccountAndSignIn } from "../lib/accounts.ts";
 import { type AppEnv, apiError, type Deps, parseBody } from "../lib/http.ts";
 
 /**
- * First-run setup: until an owner exists, anyone who opens OpenTurnly can
+ * First-run setup: until an owner exists, anyone who opens Nyspero can
  * create the owner account. Afterwards this endpoint is closed for good.
  */
 export function setupRoutes({ db, auth, email }: Deps) {

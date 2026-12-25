@@ -1,4 +1,4 @@
-import { formatPrice, type ProfessionalInput, professionalSchema } from "@openturnly/core";
+import { formatPrice, type ProfessionalInput, professionalSchema } from "@nyspero/core";
 import { Camera, Pencil, Plus, Users } from "lucide-react";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";

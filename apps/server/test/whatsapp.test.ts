@@ -1,7 +1,7 @@
 import { createHmac } from "node:crypto";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
-import { addDays, todayIn, weekdayOf } from "@openturnly/core";
+import { addDays, todayIn, weekdayOf } from "@nyspero/core";
 import { afterEach, describe, expect, it } from "vitest";
 import { decryptSecret, encryptSecret } from "../src/lib/secrets.ts";
 import { whatsappStatusUpdates } from "../src/lib/whatsapp.ts";

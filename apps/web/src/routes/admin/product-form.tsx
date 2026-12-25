@@ -8,7 +8,7 @@ import {
   type ProductInput,
   type ProductUnit,
   productSchema,
-} from "@openturnly/core";
+} from "@nyspero/core";
 import { Pencil, Plus, Trash2 } from "lucide-react";
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";

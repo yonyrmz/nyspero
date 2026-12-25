@@ -1,4 +1,4 @@
-import { accountUpdateSchema, PASSWORD_MIN_LENGTH, passwordChangeSchema } from "@openturnly/core";
+import { accountUpdateSchema, PASSWORD_MIN_LENGTH, passwordChangeSchema } from "@nyspero/core";
 import {
   ChevronsUpDown,
   Compass,
@@ -156,7 +156,7 @@ export function AccountMenu({ user, collapsed }: { user: User; collapsed: boolea
                 {t("nav.logout")}
               </MenuItem>
             </div>
-            {/* Which OpenTurnly this server runs, for whoever keeps it up to date. */}
+            {/* Which Nyspero this server runs, for whoever keeps it up to date. */}
             {version.data && (
               <span className="shrink-0 px-2.5 text-[11px] text-zinc-400">v{version.data}</span>
             )}

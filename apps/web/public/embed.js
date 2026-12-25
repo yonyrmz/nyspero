@@ -1,18 +1,18 @@
-// Shows an OpenTurnly booking page inside another website. Where it should appear:
+// Shows a Nyspero booking page inside another website. Where it should appear:
 //
-//   <div data-openturnly="your-business"></div>
-//   <div data-openturnly="your-business/your-link"></div>   (one of its booking links)
-//   <script src="https://your-openturnly-address/embed.js" async></script>
+//   <div data-nyspero="your-business"></div>
+//   <div data-nyspero="your-business/your-link"></div>   (one of its booking links)
+//   <script src="https://your-nyspero-address/embed.js" async></script>
 //
 // Or a floating button that opens it over the page:
 //
-//   <div data-openturnly="your-business" data-mode="button" data-label="Book" data-color="#0f766e"></div>
+//   <div data-nyspero="your-business" data-mode="button" data-label="Book" data-color="#a8550c"></div>
 //
 // Settings → Booking page → "Add to your website" writes this code for each business.
 (() => {
   const script = document.currentScript;
-  if (window.OpenTurnly || !script) {
-    window.OpenTurnly?.mount();
+  if (window.Nyspero || !script) {
+    window.Nyspero?.mount();
     return;
   }
   const origin = new URL(script.src).origin;
@@ -42,13 +42,13 @@
     for (const frame of frames) {
       if (frame.contentWindow !== event.source) continue;
       if (frame.dataset.fill) {
-        if (data.type === "openturnly:close") closers.get(frame)?.();
+        if (data.type === "nyspero:close") closers.get(frame)?.();
         continue;
       }
-      if (data.type === "openturnly:height" && data.height > 0) {
+      if (data.type === "nyspero:height" && data.height > 0) {
         frame.style.height = `${Math.ceil(data.height)}px`;
       }
-      if (data.type === "openturnly:step" && frame.getBoundingClientRect().top < 0) {
+      if (data.type === "nyspero:step" && frame.getBoundingClientRect().top < 0) {
         frame.scrollIntoView({ behavior: "smooth", block: "start" });
       }
     }
@@ -63,7 +63,7 @@
   const floatingButton = (element, slug) => {
     const color = /^#[0-9a-f]{6}$/i.test(element.dataset.color ?? "")
       ? element.dataset.color
-      : "#0f766e";
+      : "#a8550c";
     const button = document.createElement("button");
     button.type = "button";
     button.textContent = element.dataset.label || (spanish ? "Reservar" : "Book now");
@@ -113,18 +113,18 @@
     document.body.append(button);
   };
 
-  /** Turns every `data-openturnly` element on the page into a booking page or a button. */
+  /** Turns every `data-nyspero` element on the page into a booking page or a button. */
   const mount = () => {
-    for (const element of document.querySelectorAll("[data-openturnly]")) {
-      const slug = element.dataset.openturnly;
-      if (!slug || element.dataset.openturnlyReady) continue;
-      element.dataset.openturnlyReady = "1";
+    for (const element of document.querySelectorAll("[data-nyspero]")) {
+      const slug = element.dataset.nyspero;
+      if (!slug || element.dataset.nysperoReady) continue;
+      element.dataset.nysperoReady = "1";
       if (element.dataset.mode === "button") floatingButton(element, slug);
       else element.append(frameFor(slug, false));
     }
   };
 
-  window.OpenTurnly = { mount };
+  window.Nyspero = { mount };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mount);
   else mount();
 })();

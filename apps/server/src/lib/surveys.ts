@@ -8,7 +8,7 @@
  * they come, and each link takes one answer.
  */
 
-import { addDays, zonedTimeToInstant } from "@openturnly/core";
+import { addDays, zonedTimeToInstant } from "@nyspero/core";
 import { and, asc, desc, eq, gt, gte, isNotNull, isNull, lt, ne, type SQL } from "drizzle-orm";
 import type { Db } from "../db/client.ts";
 import {

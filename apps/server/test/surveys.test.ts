@@ -1,6 +1,6 @@
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
-import { addDays, todayIn, weekdayOf, zonedTimeToInstant } from "@openturnly/core";
+import { addDays, todayIn, weekdayOf, zonedTimeToInstant } from "@nyspero/core";
 import { eq } from "drizzle-orm";
 import { afterEach, describe, expect, it } from "vitest";
 import { automationDeliveries, surveys } from "../src/db/schema.ts";

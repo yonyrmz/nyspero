@@ -1,5 +1,5 @@
 import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
-import { addDays, todayIn, weekdayOf } from "@openturnly/core";
+import { addDays, todayIn, weekdayOf } from "@nyspero/core";
 import { describe, expect, it } from "vitest";
 import { createBusiness, createTestApp, setUpOwner, type TestApp } from "./helpers.ts";
 
@@ -65,7 +65,7 @@ async function shop() {
 describe("access keys", () => {
   it("are shown once, listed by their last characters, and can be revoked", async () => {
     const { owner, base, agentKey } = await shop();
-    expect(agentKey.token).toMatch(/^ot_[\w-]{32}$/);
+    expect(agentKey.token).toMatch(/^ny_[\w-]{32}$/);
     expect(agentKey.key).toMatchObject({ name: "WhatsApp", kind: "agent" });
     const list = await owner.get(`${base}/api-keys`);
     expect(list.body.keys).toHaveLength(2);
@@ -83,7 +83,7 @@ describe("access keys", () => {
     expect((await agent.get(`${base}/services`, bearer(adminKey.token))).status).toBe(200);
     expect((await agent.get(`${base}/services`, bearer(agentKey.token))).status).toBe(403);
     expect((await agent.get(`${base}/api-keys`, bearer(adminKey.token))).status).toBe(403);
-    expect((await agent.get(`${base}/services`, bearer("ot_not-a-real-key"))).status).toBe(401);
+    expect((await agent.get(`${base}/services`, bearer("ny_not-a-real-key"))).status).toBe(401);
 
     const other = await createBusiness(owner, { name: "Spa", slug: "spa-luna" });
     expect(
@@ -96,7 +96,7 @@ describe("MCP server", () => {
   it("needs a key of that business", async () => {
     const { app, owner, agentKey } = await shop();
     await expect(connect(app, null)).rejects.toThrow();
-    await expect(connect(app, "ot_wrong-key-wrong-key-wrong-key")).rejects.toThrow();
+    await expect(connect(app, "ny_wrong-key-wrong-key-wrong-key")).rejects.toThrow();
     await createBusiness(owner, { name: "Spa", slug: "spa-luna" });
     await expect(connect(app, agentKey.token, "spa-luna")).rejects.toThrow();
   });

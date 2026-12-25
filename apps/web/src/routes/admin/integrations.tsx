@@ -1,4 +1,4 @@
-import { type ApiKeyKind, apiKeyCreateSchema } from "@openturnly/core";
+import { type ApiKeyKind, apiKeyCreateSchema } from "@nyspero/core";
 import { Check, Copy, KeyRound, Plus } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -46,7 +46,7 @@ export function IntegrationsTab() {
           </span>
           <div className="min-w-0">
             <p className="truncate font-medium text-zinc-900">{key.name}</p>
-            <p className="font-mono text-xs text-zinc-500">ot_…{key.hint}</p>
+            <p className="font-mono text-xs text-zinc-500">ny_…{key.hint}</p>
           </div>
         </div>
       ),

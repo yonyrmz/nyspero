@@ -1,5 +1,5 @@
 {
-  "name": "@openturnly/server",
+  "name": "@nyspero/server",
   "version": "1.5.1",
   "private": true,
   "type": "module",
@@ -14,7 +14,7 @@
   "dependencies": {
     "@hono/node-server": "^2.1.6",
     "@modelcontextprotocol/server": "^2.4.0",
-    "@openturnly/core": "*",
+    "@nyspero/core": "*",
     "altcha-lib": "^2.8.0",
     "better-auth": "^1.7.18",
     "date-holidays": "^3.38.0",

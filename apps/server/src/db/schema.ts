@@ -20,7 +20,7 @@ import {
   SERVICE_MODES,
   SERVICE_PAYMENT_MODES,
   STOCK_MOVEMENT_KINDS,
-} from "@openturnly/core";
+} from "@nyspero/core";
 import {
   type AnyPgColumn,
   bigint,
@@ -69,7 +69,7 @@ export const users = pgTable("users", {
   email: text("email").notNull().unique(),
   emailVerified: boolean("email_verified").notNull().default(false),
   image: text("image"),
-  /** "owner" installed this OpenTurnly instance and sees every business. */
+  /** "owner" installed this Nyspero instance and sees every business. */
   role: text("role", { enum: USER_ROLES }).notNull().default("member"),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
@@ -179,13 +179,13 @@ export const businesses = pgTable("businesses", {
    * many minutes before it starts; null means only the business can.
    */
   customerChangeNoticeMin: integer("customer_change_notice_min").default(120),
-  /** Booking page accent as "#rrggbb"; null uses OpenTurnly's. */
+  /** Booking page accent as "#rrggbb"; null uses Nyspero's. */
   brandColor: text("brand_color"),
   /** Background look of the booking page (see PAGE_THEMES). */
   pageTheme: text("page_theme", { enum: PAGE_THEMES }).notNull().default("soft"),
   /** Which customer details the booking page asks for, plus the business's own questions. */
   bookingForm: jsonb("booking_form").$type<BookingForm>().notNull().default(DEFAULT_BOOKING_FORM),
-  /** Filled with made-up services, team, customers and appointments to try OpenTurnly. */
+  /** Filled with made-up services, team, customers and appointments to try Nyspero. */
   sample: boolean("sample").notNull().default(false),
   /** A flow's survey link asks customers to rate their appointment (see lib/surveys.ts). */
   surveyEnabled: boolean("survey_enabled").notNull().default(false),
@@ -628,7 +628,7 @@ export const appointments = pgTable(
 export const SALE_STATUSES = ["paid", "void"] as const;
 
 /**
- * A sale at the counter: appointments charged, products sold… OpenTurnly records how the
+ * A sale at the counter: appointments charged, products sold… Nyspero records how the
  * customer paid; it doesn't take payments itself. Amounts are in minor currency units.
  * A void sale stays in the history but counts nowhere.
  */
@@ -994,7 +994,7 @@ export const apiKeys = pgTable(
 
 /**
  * Outgoing webhooks a business sets up: when something happens to an appointment, or some
- * time before or after it, OpenTurnly sends the chosen data to any URL that takes webhooks,
+ * time before or after it, Nyspero sends the chosen data to any URL that takes webhooks,
  * signed with the automation's secret.
  */
 export const automations = pgTable(
@@ -1010,7 +1010,7 @@ export const automations = pgTable(
     offsetMin: integer("offset_min").notNull().default(0),
     /** The steps that run when it fires, in order (see AutomationAction). */
     actions: jsonb("actions").$type<AutomationAction[]>().notNull().default([]),
-    /** Signs each delivery (X-OpenTurnly-Signature) so receivers can check it came from here. */
+    /** Signs each delivery (X-Nyspero-Signature) so receivers can check it came from here. */
     secret: text("secret").notNull(),
     active: boolean("active").notNull().default(true),
     createdAt: createdAt(),

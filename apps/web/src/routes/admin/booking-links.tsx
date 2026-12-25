@@ -1,4 +1,4 @@
-import { bookingLinkSchema, slugify } from "@openturnly/core";
+import { bookingLinkSchema, slugify } from "@nyspero/core";
 import { Link2, Plus } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import { useTranslation } from "react-i18next";

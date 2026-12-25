@@ -1,4 +1,4 @@
-import { attributeKey, type ProductAttributeKind, type StockMovementKind } from "@openturnly/core";
+import { attributeKey, type ProductAttributeKind, type StockMovementKind } from "@nyspero/core";
 import { and, eq, sql } from "drizzle-orm";
 import { productAttributes, productStock, stockMovements } from "../db/schema.ts";
 import type { Queryable } from "./schedules.ts";

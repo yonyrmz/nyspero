@@ -1,61 +1,80 @@
-# Self-hosting OpenTurnly
+# Autohospedar Nyspero
 
-OpenTurnly runs as two Docker containers: the app and its PostgreSQL database, each with a
-volume. Anything that can run containers all the time and keep a disk can host it.
+Nyspero corre como dos contenedores Docker: el servicio `nyspero` (API + app web) y el
+servicio `nyspero-db` (PostgreSQL 18), cada uno con su volumen (`nyspero-data` para el secreto
+de sesión y `nyspero-db-data` para la base). Cualquier máquina que pueda correr contenedores
+todo el tiempo y conservar un disco puede alojarlo.
 
-For a complete walk-through, from creating the server to HTTPS on your domain, backups and
-updates, see [Deploying on an Azure VM](deploy-azure.md); from its step 3 on it works on any
-Ubuntu server.
+Para un recorrido completo, desde crear el servidor hasta HTTPS en tu dominio, backups y
+actualizaciones, ver [Desplegar en una VM de Azure paso a paso](deploy-azure.md); desde el
+paso 3 en adelante sirve para cualquier servidor Ubuntu.
 
-## What you need
+## Qué necesitás
 
-- A machine that is always on: a VPS, a free cloud VM, or a computer at home.
-- Docker with Docker Compose.
-- A domain or subdomain (e.g. `reservas.example.com`) for HTTPS. Sign-in and the booking
-  page's anti-bot check need a secure connection outside `localhost`.
-- About 200 MB of free RAM (app ~150 MB, PostgreSQL ~50 MB) and a few hundred MB of disk.
+- Una máquina siempre encendida: un VPS, una VM cloud o una computadora en casa.
+- Docker con Docker Compose.
+- Para desarrollo desde el código, **Node.js >= 24** y npm.
+- Un dominio o subdominio (por ejemplo `nyspero.com.ar` o `reservas.tucomercio.com.ar`)
+  para HTTPS. El login y la verificación antibot de la página pública requieren conexión
+  segura fuera de `localhost`.
+- Unos 200 MB de RAM libres (app ~150 MB, PostgreSQL ~50 MB) y algunos cientos de MB de disco.
 
-Serverless platforms (Vercel, Netlify, Cloudflare Pages…) **cannot** run OpenTurnly: there is
-no persistent disk for the database and no process that stays on to send reminders.
-Free tiers of PaaS platforms that do not keep a disk (e.g. Render's free web services)
-lose the database on every restart.
+Las plataformas serverless (Vercel, Netlify, Cloudflare Pages…) **no** pueden correr Nyspero:
+no hay disco persistente para la base ni un proceso que quede vivo para enviar recordatorios.
+Los tiers gratuitos de PaaS sin disco persistente (por ejemplo los web services gratis de
+Render) pierden la base en cada reinicio.
 
-## Install
+## Instalación
+
+### Con Docker
 
 ```bash
-git clone https://github.com/sarrazola/openturnly.git
-cd openturnly
-cp .env.example .env   # set APP_URL and a strong POSTGRES_PASSWORD
-docker compose up -d --build
+git clone https://github.com/yonyrmz/nyspero.git
+cd nyspero
+cp .env.example .env   # definí APP_URL y un POSTGRES_PASSWORD fuerte
+docker compose up -d
 ```
 
-The database password only takes effect the first time PostgreSQL starts, so set it
-before that. The database is not published on any port: only OpenTurnly can reach it.
+La contraseña de la base solo toma efecto la primera vez que arranca PostgreSQL, así que
+definila antes. La base no se publica en ningún puerto: solo `nyspero` puede alcanzarla.
+Si el puerto 3000 está ocupado, cambiá `NYSPERO_PORT` en `.env`.
 
-Open your `APP_URL` and create the owner account. Do this right away: until an owner
-exists, whoever opens the page first can create it.
+Abrí `APP_URL` y creá la cuenta de propietario. Hacelo enseguida: hasta que existe un
+propietario, quien abra la página primero puede crearlo.
 
-## HTTPS with Caddy
+### Desde el código (sin Docker)
 
-[Caddy](https://caddyserver.com) gets and renews certificates automatically.
+```bash
+npm ci
+npm run dev
+```
 
-1. Point your domain's DNS `A` record to the server's public IP.
-2. Create a `Caddyfile` next to `docker-compose.yml`:
+Sin `DATABASE_URL` se usa PGlite embebido en `DATA_DIR` (`./data` por defecto); con
+`DATABASE_URL` se usa PostgreSQL. La API corre en 4100 y Vite sirve la app en 5173.
+
+## HTTPS con Caddy
+
+[Caddy](https://caddyserver.com) obtiene y renueva los certificados automáticamente. Para un
+dominio propio de Nyspero (por ejemplo `reservas.tucomercio.com.ar` apuntando al apex o al
+host del tenant, según tu despliegue):
+
+1. Apuntá el registro `A` del dominio a la IP pública del servidor.
+2. Creá un `Caddyfile` junto a `docker-compose.yml`:
 
    ```
-   reservas.example.com {
-     reverse_proxy openturnly:3000
+   reservas.tucomercio.com.ar {
+     reverse_proxy nyspero:3000
    }
    ```
 
-3. Create `compose.override.yml`:
+3. Creá `compose.override.yml`:
 
    ```yaml
    services:
-     openturnly:
+     nyspero:
        ports: !reset []
        environment:
-         APP_URL: https://reservas.example.com
+         APP_URL: https://reservas.tucomercio.com.ar
          TRUST_PROXY: "true"
      caddy:
        image: caddy:2
@@ -68,92 +87,105 @@ exists, whoever opens the page first can create it.
      caddy-data:
    ```
 
-4. Run `docker compose up -d`.
+4. Ejecutá `docker compose up -d`.
 
-`TRUST_PROXY=true` tells OpenTurnly to read the visitor's IP from the proxy, so failed-login
-and anti-bot limits apply per visitor. Only set it when OpenTurnly is reachable **only**
-through the proxy. If a proxy forwards requests while it is off, the admin panel shows the
-owner a warning.
+`TRUST_PROXY=true` le dice a Nyspero que lea la IP del visitante del proxy, para aplicar los
+límites de login y antibot por persona. Ponelo solo cuando Nyspero sea alcanzable
+**únicamente** a través del proxy. Si un proxy reenvía pedidos con esto apagado, el panel
+muestra un aviso al propietario.
 
-## Free hosting options
+Si usás Cloudflare Tunnel, el ingress `hostname = "*"` apunta a `http://nyspero:3000`,
+`TRUST_PROXY=true` y los Custom Hostnames resuelven los dominios propios de los comercios
+(con `APP_DOMAIN=nyspero.com.ar` para `{slug}.nyspero.com.ar`). Ver
+[PLAN-NYSPERO.md](../PLAN-NYSPERO.md).
 
-Conditions of free tiers change; check them when you sign up.
+## Opciones de hosting gratuito
 
-| Option                                     | What you get                                       | Watch out for                                                                                                                                                                               |
-| ------------------------------------------ | -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Oracle Cloud Always Free**               | ARM VM, up to 4 cores and 24 GB RAM, 200 GB disk   | Needs a card to verify. Regions run out of capacity. Idle Always Free instances can be reclaimed; upgrading the account to Pay As You Go avoids that and stays free within the free limits. |
-| **Google Cloud `e2-micro`**                | Small VM (1 GB RAM, 30 GB disk) in some US regions | Needs a card to verify. About 1 GB of free outbound traffic per month.                                                                                                                      |
-| **A computer at home + Cloudflare Tunnel** | HTTPS on your domain without opening router ports  | Bookings stop when the power or internet goes down.                                                                                                                                         |
+Las condiciones de los tiers gratuitos cambian; verificallas al darte de alta.
 
-On any of them: install Docker, follow [Install](#install) and [HTTPS with Caddy](#https-with-caddy)
-(or Cloudflare Tunnel), and set up [backups](#backups) — free VMs can disappear.
+| Opción                                          | Qué da                                                          | A tener en cuenta                                                                                                                                                                                          |
+| ----------------------------------------------- | --------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Oracle Cloud Always Free**                    | VM ARM, hasta 4 cores y 24 GB RAM, 200 GB disco                 | Pide tarjeta para verificar. Las regiones se quedan sin capacidad. Las instancias Always Free inactivas pueden recuperarse; pasar la cuenta a Pay As You Go lo evita y sigue gratis dentro de los límites. |
+| **Google Cloud `e2-micro`**                     | VM chica (1 GB RAM, 30 GB disco) en algunas regiones de EE. UU. | Pide tarjeta para verificar. Unos 1 GB de tráfico saliente gratis por mes.                                                                                                                                 |
+| **Una computadora en casa + Cloudflare Tunnel** | HTTPS en tu dominio sin abrir puertos del router                | Los turnos se detienen si se corta la luz o internet.                                                                                                                                                      |
+
+En cualquiera: instalá Docker, seguí [Instalación](#instalación) y
+[HTTPS con Caddy](#https-con-caddy) (o Cloudflare Tunnel), y configurá
+[backups](#backups): las VMs gratuitas pueden desaparecer.
 
 ## Backups
 
-Bookings live in PostgreSQL (`postgres-data` volume); `openturnly-data` only holds the session
-secret. Back up the database with `pg_dump`, which works while OpenTurnly is running:
+Los turnos viven en PostgreSQL (volumen `nyspero-db-data`); `nyspero-data` solo guarda el
+secreto de sesión. Respaldá la base con `pg_dump`, que funciona mientras Nyspero está corriendo:
 
 ```bash
-docker compose exec -T db pg_dump -U openturnly -Fc openturnly > openturnly-$(date +%F).dump
+docker compose exec -T nyspero-db pg_dump -U nyspero -Fc nyspero > nyspero-$(date +%F).dump
 ```
 
-Copy the file somewhere else (another machine, Backblaze B2, Cloudflare R2…). To restore
-into an empty install:
+Copiá el archivo a otro lugar (otra máquina, Backblaze B2, Cloudflare R2…). Para restaurar
+en una instalación vacía:
 
 ```bash
-docker compose exec -T db pg_restore -U openturnly -d openturnly --clean --if-exists < openturnly-2026-10-20.dump
+docker compose exec -T nyspero-db pg_restore -U nyspero -d nyspero --clean --if-exists < nyspero-2026-12-25.dump
 ```
 
-Running this once a day from `cron` is enough for most businesses.
+Correrlo una vez por día desde `cron` alcanza para la mayoría de los comercios. Recordá
+aplicar la misma política de retención a los backups, porque contienen datos personales de
+clientes.
 
-## Using your own PostgreSQL
+## Usar tu propio PostgreSQL
 
-Managed PostgreSQL (Neon, Supabase, your provider's database) works too: remove the `db`
-service from `docker-compose.yml` and set `DATABASE_URL` to your connection URL.
+También funciona un PostgreSQL administrado (Neon, Supabase, tu proveedor): quitá el servicio
+`nyspero-db` de `docker-compose.yml` y definí `DATABASE_URL` con tu URL de conexión. En
+producción multi-tenant, las migraciones corren con `DATABASE_MIGRATE_URL` y la aplicación
+usa un rol de runtime `NOBYPASSRLS` para Row Level Security.
 
-Run a single OpenTurnly container per database: the anti-bot limits live in its memory and it
-is the process that sends workflows, so several copies would not share them.
+Corré un solo contenedor `nyspero` por base: los límites antibot viven en su memoria y es
+el proceso que envía los workflows, así que varias copias no los compartirían.
 
-## Updating
+## Actualización
 
-Back up first, then pull the new image and restart:
+Respaldá primero, después traé la imagen nueva y reiniciá:
 
 ```bash
 docker compose pull
 docker compose up -d
 ```
 
-If you installed from a clone and build the image yourself, run `git pull` and
-`docker compose up -d --build` instead. Database migrations run automatically on start.
+Si instalaste desde un clone y compilás la imagen vos, ejecutá `git pull` y
+`docker compose up -d --build`. Las migraciones corren automáticamente al arrancar.
+Verificá la imagen que usa `docker-compose.yml` (el registro define el fork propio) y leé el
+[changelog](../CHANGELOG.md) antes de saltar a una versión major.
 
-The image is published as `latest` and with version tags (`1`, `1.0`, `1.0.0`). To take
-only fixes and new features that don't change your setup, pin the major version in
-`docker-compose.yml`: `image: ghcr.io/sarrazola/openturnly:1`. Read the
-[changelog](../CHANGELOG.md) before moving to a new major version.
+Las actualizaciones mayores de PostgreSQL (por ejemplo 18 a 19) no son automáticas: hacé
+`pg_dump`, cambiá la imagen de `nyspero-db`, arrancá con el volumen `nyspero-db-data` vacío y
+restaurá.
 
-Major PostgreSQL upgrades (for example 18 to 19) are not automatic: back up with
-`pg_dump`, change the `db` image, start with an empty `postgres-data` volume and restore.
+## Contraseñas olvidadas
 
-## Forgotten passwords
+Con una cuenta de email configurada (**Canales → Email** o `.env`, ver
+[email.md](email.md)), cualquiera vuelve a entrar solo: **¿Olvidaste tu contraseña?** en la
+pantalla de login envía un link que permite definir una nueva. El link sirve una vez, por una
+hora, y al guardar cierra la sesión en todos los dispositivos.
 
-With an email account set up (in **Channels → Email** or in `.env`, see
-[email.md](email.md)), anyone gets back in on their own: **Forgot your password?** on the
-sign-in page emails a link that sets a new password. The link works once, for an hour, and
-saving the new password signs the account out on every device.
-
-Without email, the sign-in page tells people to ask. An admin can set a new password for anyone
-on their team from **Users**. For the owner, whoever runs the server sets a temporary
-password from the command line, and the owner changes it in **My account**:
+Sin email, la pantalla indica pedir ayuda. Un admin puede definir una nueva contraseña a
+alguien de su equipo desde **Usuarios**. Para el propietario, quien administra el servidor
+define una contraseña temporal por línea de comandos y el propietario la cambia en
+**Mi cuenta**:
 
 ```bash
-docker compose exec openturnly node apps/server/src/reset-password.ts owner@example.com
+docker compose exec nyspero node apps/server/src/reset-password.ts owner@tucomercio.com.ar
 ```
 
-From a clone, `npm run reset-password -w @openturnly/server -- owner@example.com` does the same.
-With the embedded development database, stop the server first: only one process can open it.
+Desde un clone, `npm run reset-password -w @nyspero/server -- owner@tucomercio.com.ar` hace
+lo mismo. Con la base de desarrollo embebida, detené el servidor primero: solo un proceso
+puede abrirla.
 
-## Troubleshooting
+## Solución de problemas
 
-- **Port 3000 already in use**: set `OPENTURNLY_PORT=8080` (or any free port).
-- **Invitation links point to localhost**: set `APP_URL` to your public URL and restart.
-- **Logs**: `docker compose logs -f openturnly`.
+- **El puerto 3000 ya está en uso**: definí `NYSPERO_PORT=8080` (o cualquier puerto libre).
+- **Los links de invitación apuntan a localhost**: definí `APP_URL` con tu URL pública y
+  reiniciá.
+- **Logs**: `docker compose logs -f nyspero`.
+- **Certificado no válido o 530 en el túnel**: revisá DNS, proxy de Cloudflare y el
+  runbook de reconexión del túnel en [PLAN-NYSPERO.md](../PLAN-NYSPERO.md).

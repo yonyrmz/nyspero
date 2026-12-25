@@ -1,4 +1,4 @@
-import { type LocationInput, locationSchema } from "@openturnly/core";
+import { type LocationInput, locationSchema } from "@nyspero/core";
 import { MapPin, Pencil, Plus } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import { useTranslation } from "react-i18next";

@@ -1,4 +1,4 @@
-import type { DepositInput, SaleInput } from "@openturnly/core";
+import type { DepositInput, SaleInput } from "@nyspero/core";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, type Deposit, type Sale } from "./api.ts";
 

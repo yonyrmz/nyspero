@@ -10,7 +10,7 @@ import {
   stockMovementSchema,
   todayIn,
   zonedTimeToInstant,
-} from "@openturnly/core";
+} from "@nyspero/core";
 import {
   ArrowLeftRight,
   ChevronDown,

@@ -10,7 +10,7 @@ import {
   type WaitAction,
   type WebhookAction,
   type WhatsappAction,
-} from "@openturnly/core";
+} from "@nyspero/core";
 import type { TFunction } from "i18next";
 import {
   BellRing,

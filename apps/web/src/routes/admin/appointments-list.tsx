@@ -5,7 +5,7 @@ import {
   fromMinorUnits,
   instantToZoned,
   zonedTimeToInstant,
-} from "@openturnly/core";
+} from "@nyspero/core";
 import type { TFunction } from "i18next";
 import { Download, Search } from "lucide-react";
 import { useMemo, useRef, useState } from "react";

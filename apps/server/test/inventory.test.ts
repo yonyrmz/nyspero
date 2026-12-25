@@ -1,4 +1,4 @@
-import { todayIn } from "@openturnly/core";
+import { todayIn } from "@nyspero/core";
 import { describe, expect, it } from "vitest";
 import { createBusiness, createTestApp, setUpOwner } from "./helpers.ts";
 

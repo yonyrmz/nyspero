@@ -5,7 +5,7 @@ import {
   todayIn,
   weekdayOf,
   zonedTimeToInstant,
-} from "@openturnly/core";
+} from "@nyspero/core";
 import { and, asc, count, eq, gte, inArray, isNull, lt, lte, ne, sql } from "drizzle-orm";
 import {
   appointments,

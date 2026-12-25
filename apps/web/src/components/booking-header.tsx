@@ -1,4 +1,4 @@
-import { formatPhone, normalizePhone } from "@openturnly/core";
+import { formatPhone, normalizePhone } from "@nyspero/core";
 import { Mail, MapPin, Phone } from "lucide-react";
 import { cn } from "../lib/cn.ts";
 

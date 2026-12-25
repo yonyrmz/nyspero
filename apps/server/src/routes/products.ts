@@ -4,7 +4,7 @@ import {
   productImportSchema,
   productSchema,
   productUpdateSchema,
-} from "@openturnly/core";
+} from "@nyspero/core";
 import { and, asc, count, eq, inArray, isNotNull, lte, sql } from "drizzle-orm";
 import { Hono } from "hono";
 import type { Db } from "../db/client.ts";

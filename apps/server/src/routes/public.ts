@@ -14,7 +14,7 @@ import {
   todayIn,
   visibleSlots,
   zonedTimeToInstant,
-} from "@openturnly/core";
+} from "@nyspero/core";
 import { and, asc, count, eq, gt, inArray, lt, sql } from "drizzle-orm";
 import { type Context, Hono } from "hono";
 import { z } from "zod";

@@ -1,4 +1,4 @@
-import type { CalendarTargetInput } from "@openturnly/core";
+import type { CalendarTargetInput } from "@nyspero/core";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, type CalendarOverview } from "./api.ts";
 

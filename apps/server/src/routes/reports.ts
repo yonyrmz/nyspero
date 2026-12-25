@@ -1,4 +1,4 @@
-import { isDateString } from "@openturnly/core";
+import { isDateString } from "@nyspero/core";
 import { Hono } from "hono";
 import { z } from "zod";
 import { apiError, type BusinessEnv, type Deps } from "../lib/http.ts";

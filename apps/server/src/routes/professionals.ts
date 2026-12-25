@@ -1,4 +1,4 @@
-import { professionalSchema } from "@openturnly/core";
+import { professionalSchema } from "@nyspero/core";
 import { and, asc, eq, inArray, max } from "drizzle-orm";
 import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";

@@ -35,7 +35,7 @@ export const en: Messages<typeof es> = {
     tagline: "Appointment management system",
   },
   setup: {
-    title: "Welcome to OpenTurnly",
+    title: "Welcome to Nyspero",
     subtitle:
       "Create the administrator account. You will use it to create and manage every business on this installation.",
     submit: "Create account",
@@ -259,7 +259,7 @@ export const en: Messages<typeof es> = {
   automations: {
     title: "Workflows",
     subtitle:
-      "When something happens to an appointment, or some time before or after it, OpenTurnly tells other systems: your WhatsApp bot, your CRM, your automation platform or any system that takes webhooks.",
+      "When something happens to an appointment, or some time before or after it, Nyspero tells other systems: your WhatsApp bot, your CRM, your automation platform or any system that takes webhooks.",
     new: "New workflow",
     emptyTitle: "No workflows yet",
     emptyBody:
@@ -407,7 +407,7 @@ export const en: Messages<typeof es> = {
         "Write the JSON the system expects and add the data with “Insert data”. Inside quotes it goes in as text; without quotes, as its value (number, object or null).",
       requestPreview: "See how it's sent",
       title: "Tell another system",
-      hint: "OpenTurnly sends the appointment's data to the address you give (a webhook).",
+      hint: "Nyspero sends the appointment's data to the address you give (a webhook).",
       untitled: "Not set up",
       url: "Webhook address",
       urlHint: "The one the receiving system gives you.",
@@ -581,7 +581,7 @@ export const en: Messages<typeof es> = {
     security: "Security signature",
     secret: "Signing secret",
     secretHint:
-      'Each send carries X-OpenTurnly-Signature (HMAC-SHA256 of "<timestamp>.<body>" with this secret), so the receiver can check it comes from OpenTurnly.',
+      'Each send carries X-Nyspero-Signature (HMAC-SHA256 of "<timestamp>.<body>" with this secret), so the receiver can check it comes from Nyspero.',
     rotate: "Change",
     rotateTitle: "Change the secret?",
     rotateBody: "The receiving system will need the new one to check signatures.",
@@ -592,7 +592,7 @@ export const en: Messages<typeof es> = {
   notices: {
     proxyTitle: "Set TRUST_PROXY=true",
     proxyBody:
-      "OpenTurnly gets visits through a proxy (Caddy, Nginx, Cloudflare…), but TRUST_PROXY is off: every visit seems to come from the same address, so the anti-bot limits would hold them all back together. Add TRUST_PROXY=true to the configuration and restart OpenTurnly.",
+      "Nyspero gets visits through a proxy (Caddy, Nginx, Cloudflare…), but TRUST_PROXY is off: every visit seems to come from the same address, so the anti-bot limits would hold them all back together. Add TRUST_PROXY=true to the configuration and restart Nyspero.",
   },
   auth: {
     headline: "All your businesses, in one panel.",
@@ -631,7 +631,7 @@ export const en: Messages<typeof es> = {
     sent: "If {{email}} has an account, a link is on its way. It works once, for 1 hour. Check your spam folder too.",
     noEmailTitle: "This server doesn't send email",
     noEmail:
-      "Ask your business's administrator for a new password. If you run this OpenTurnly, you can set a temporary password from the server, as the installation guide explains.",
+      "Ask your business's administrator for a new password. If you run this Nyspero, you can set a temporary password from the server, as the installation guide explains.",
     back: "Back to sign in",
   },
   reset: {
@@ -775,7 +775,7 @@ export const en: Messages<typeof es> = {
     replay: "See the tour again",
     welcome: {
       intro: {
-        title: "Welcome to OpenTurnly!",
+        title: "Welcome to Nyspero!",
         body: "In a minute we'll show you what each part is for, so you can start taking bookings. You can skip it and see it any time from your account.",
         bodyProfessional:
           "In a minute we'll show you where to see and book your appointments. You can skip it and see it any time from your account.",
@@ -959,7 +959,7 @@ export const en: Messages<typeof es> = {
   },
   account: {
     title: "My account",
-    subtitle: "Your details to sign in to OpenTurnly.",
+    subtitle: "Your details to sign in to Nyspero.",
     details: "Your details",
     preferences: "Preferences",
     preferencesHint: "How the panel looks for you, in this browser.",
@@ -2150,7 +2150,7 @@ export const en: Messages<typeof es> = {
     profileHint: "The calendar this person will see.",
     chooseProfile: "Choose a staff member",
     noProfiles: "First create their profile in",
-    passwordHint: "If the person already has a OpenTurnly account, they keep their password.",
+    passwordHint: "If the person already has a Nyspero account, they keep their password.",
     generate: "Generate",
     readyTitle: "Access ready",
     readyHint:
@@ -2159,7 +2159,7 @@ export const en: Messages<typeof es> = {
     copyDetails: "Copy details",
     done: "Done",
     loginAt: "Sign in at",
-    shareIntro: "Your OpenTurnly access: {{url}}",
+    shareIntro: "Your Nyspero access: {{url}}",
     search: "Search users…",
     colUser: "User",
     colRole: "Role",
@@ -2175,7 +2175,7 @@ export const en: Messages<typeof es> = {
     changePassword: "Change password",
     passwordChanged: "Password changed",
     resetForbidden:
-      "This person also works in another business; only the OpenTurnly admin can change their password.",
+      "This person also works in another business; only the Nyspero admin can change their password.",
     ownRole: "You can't change your own role.",
     remove: "Remove access",
     revoke: "Cancel invitation",
@@ -2376,7 +2376,7 @@ export const en: Messages<typeof es> = {
     sampleProfessional: "Camila",
   },
   publicPage: {
-    poweredBy: "Bookings by OpenTurnly",
+    poweredBy: "Bookings by Nyspero",
     notFoundTitle: "We couldn't find this business",
     notFoundBody: "Check that the link is spelled correctly.",
   },
@@ -2448,7 +2448,7 @@ export const en: Messages<typeof es> = {
     wrong_password: "The current password isn't right.",
     user_already_exists: "An account with this email already exists.",
     user_already_exists_use_another_email: "An account with this email already exists.",
-    already_set_up: "OpenTurnly already has an administrator. Please sign in.",
+    already_set_up: "Nyspero already has an administrator. Please sign in.",
     profile_taken: "That staff member already has a user.",
     resourceId_profile_taken: "That staff member already has a user.",
     email_already_member: "That person already has access to this business.",
@@ -2493,7 +2493,7 @@ export const en: Messages<typeof es> = {
     not_at_location: "That staff member doesn't work at that location.",
     appointment_not_found: "We couldn't find this appointment.",
     forbidden: "You don't have permission to do this.",
-    forbidden_origin: "This can only be done from your OpenTurnly's own pages.",
+    forbidden_origin: "This can only be done from your Nyspero's own pages.",
     too_many_attempts: "Too many tries with a wrong password. Wait 15 minutes.",
     too_many_reset_requests: "Too many links asked for. Wait an hour and try again.",
     invalid_token: "This link no longer works: it expired or was already used. Ask for a new one.",
@@ -2505,7 +2505,7 @@ export const en: Messages<typeof es> = {
     closure_exists: "Those dates already have a closure.",
     endDate_end_before_start: "The last day comes before the first.",
     endDate_too_long: "A closure can last up to a year.",
-    invalid_color: "Use a colour like #0f766e.",
+    invalid_color: "Use a colour like #a8550c.",
     invalid_range: "Invalid date range.",
     slug_taken: "Another business already uses this link.",
     slug_locked: "A business's link can't be changed.",

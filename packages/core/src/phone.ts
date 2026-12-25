@@ -6,7 +6,7 @@ import {
 } from "libphonenumber-js/min";
 
 /**
- * Phone numbers are stored in E.164 ("+573001234567"): no spaces, no punctuation, always
+ * Phone numbers are stored in E.164 ("+541123456789"): no spaces, no punctuation, always
  * with the country code, so the same number is never saved two different ways.
  */
 export function normalizePhone(raw: string, defaultCountry?: string): string | null {
@@ -30,14 +30,14 @@ export function dialCodeOf(country: string): string | null {
   return isPhoneCountry(country) ? getCountryCallingCode(country) : null;
 }
 
-/** "+573001234567" → { country: "CO", national: "3001234567" }, to edit a stored number. */
+/** "+541123456789" → { country: "AR", national: "1123456789" }, to edit a stored number. */
 export function splitPhone(e164: string): { country: string; national: string } | null {
   const parsed = parsePhoneNumberFromString(e164);
   if (!parsed?.country) return null;
   return { country: parsed.country, national: parsed.nationalNumber };
 }
 
-/** "+573001234567" → "+57 300 1234567", for showing a stored number to people. */
+/** "+541123456789" → "+54 11 2345-6789", for showing a stored number to people. */
 export function formatPhone(e164: string): string {
   return parsePhoneNumberFromString(e164)?.formatInternational() ?? e164;
 }

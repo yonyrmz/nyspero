@@ -1,4 +1,4 @@
-import type { saleSchema } from "@openturnly/core";
+import type { saleSchema } from "@nyspero/core";
 import { and, asc, desc, eq, gte, inArray, lt, sql } from "drizzle-orm";
 import type { z } from "zod";
 import type { Db } from "../db/client.ts";

@@ -1,4 +1,4 @@
-import { addDays, isDateString, zonedTimeToInstant } from "@openturnly/core";
+import { addDays, isDateString, zonedTimeToInstant } from "@nyspero/core";
 import { and, desc, eq, gte, lt, type SQL, sql } from "drizzle-orm";
 import { Hono } from "hono";
 import { z } from "zod";

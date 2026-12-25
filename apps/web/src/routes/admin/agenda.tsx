@@ -10,7 +10,7 @@ import {
   parseTime,
   todayIn,
   zonedTimeToInstant,
-} from "@openturnly/core";
+} from "@nyspero/core";
 import {
   ArrowUpRight,
   Banknote,
@@ -72,8 +72,8 @@ import { CheckoutModal, DepositModal } from "./checkout.tsx";
 import { NewAppointmentForm } from "./new-appointment.tsx";
 import { SaleDetails } from "./sales.tsx";
 
-/** One per professional on the calendar, starting with OpenTurnly's petrol. */
-const COLORS = ["#0f766e", "#0284c7", "#d97706", "#db2777", "#65a30d", "#7c3aed", "#475569"];
+/** One per professional on the calendar, starting with Nyspero's orange. */
+const COLORS = ["#a8550c", "#0284c7", "#d97706", "#db2777", "#65a30d", "#7c3aed", "#475569"];
 
 type View = "timeGridDay" | "timeGridThreeDay" | "timeGridWeek" | "dayGridMonth" | "list";
 
@@ -121,7 +121,7 @@ export function AgendaPage() {
   const colorOf = useMemo(() => {
     const ids = professionals.data?.map((professional) => professional.id) ?? [];
     return (id: string | null) =>
-      (id ? COLORS[ids.indexOf(id) % COLORS.length] : undefined) ?? COLORS[0] ?? "#0f766e";
+      (id ? COLORS[ids.indexOf(id) % COLORS.length] : undefined) ?? COLORS[0] ?? "#a8550c";
   }, [professionals.data]);
 
   const toWallClock = (iso: string) => {
@@ -366,7 +366,7 @@ export function AgendaPage() {
                 <Alert>{errorMessage(t, appointments.error)}</Alert>
               </div>
             )}
-            <div className="openturnly-calendar">
+            <div className="nyspero-calendar">
               <FullCalendar
                 ref={calendar}
                 plugins={[timeGridPlugin, dayGridPlugin]}

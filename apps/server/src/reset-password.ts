@@ -4,8 +4,8 @@
  * does this on its own). Prints the password once, to hand over; the account is signed out
  * everywhere, and its owner changes the password in "My account".
  *
- *   npm run reset-password -w @openturnly/server -- owner@example.com
- *   docker compose exec openturnly node apps/server/src/reset-password.ts owner@example.com
+ *   npm run reset-password -w @nyspero/server -- owner@example.com
+ *   docker compose exec nyspero node apps/server/src/reset-password.ts owner@example.com
  *
  * With the embedded development database, stop the server first: only one process can open it.
  */

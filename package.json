@@ -1,17 +1,17 @@
 {
-  "name": "openturnly",
+  "name": "nyspero",
   "version": "1.5.1",
   "private": true,
   "type": "module",
-  "description": "Open-source, self-hosted appointment booking for service businesses.",
+  "description": "SaaS argentino multi-tenant de gestion de turnos para comercios de servicios.",
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/sarrazola/openturnly.git"
+    "url": "git+https://github.com/yonyrmz/nyspero.git"
   },
-  "homepage": "https://github.com/sarrazola/openturnly#readme",
+  "homepage": "https://github.com/yonyrmz/nyspero#readme",
   "bugs": {
-    "url": "https://github.com/sarrazola/openturnly/issues"
+    "url": "https://github.com/yonyrmz/nyspero/issues"
   },
   "workspaces": [
     "packages/*",
@@ -22,13 +22,13 @@
   },
   "scripts": {
     "dev": "node scripts/dev.ts",
-    "build": "npm run build -w @openturnly/web",
-    "start": "npm run start -w @openturnly/server",
+    "build": "npm run build -w @nyspero/web",
+    "start": "npm run start -w @nyspero/server",
     "test": "npm run test --workspaces --if-present",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "lint": "biome check .",
     "format": "biome check --write .",
-    "db:generate": "npm run db:generate -w @openturnly/server"
+    "db:generate": "npm run db:generate -w @nyspero/server"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.6",

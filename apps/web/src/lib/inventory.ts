@@ -3,7 +3,7 @@ import type {
   ProductImportInput,
   ProductInput,
   StockMovementInput,
-} from "@openturnly/core";
+} from "@nyspero/core";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { TFunction } from "i18next";
 import { api, type Product, type ProductAttribute, type StockMovement } from "./api.ts";

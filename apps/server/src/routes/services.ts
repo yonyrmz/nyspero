@@ -1,4 +1,4 @@
-import { servicePaymentProblem, serviceSchema } from "@openturnly/core";
+import { servicePaymentProblem, serviceSchema } from "@nyspero/core";
 import { and, asc, eq, inArray, max } from "drizzle-orm";
 import { Hono } from "hono";
 import {

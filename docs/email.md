@@ -1,66 +1,69 @@
-# Email messages
+# Mensajes de email
 
-A workflow can email the appointment's customer: a confirmation when they book, a reminder the
-day before. Emails go straight from your server to your provider over SMTP, so any provider
-works, with no service in between.
+Un workflow puede enviar un email al cliente del turno: una confirmación al reservar, un
+recordatorio el día antes. Nyspero usa **Resend** como proveedor por defecto para email
+transaccional (`EMAIL_FROM=nyspero@send.nyspero.com.ar`, dominio `send.nyspero.com.ar` con SPF
+y DKIM configurados) y también admite cualquier proveedor SMTP.
 
-## Who sets it up
+## Quién lo configura
 
-Email belongs to whoever runs the install, not to one business: it's set in **Channels**, in
-the account menu, and every business sends through it. There are two ways:
+El email pertenece a quien corre la instalación, no a un solo comercio: se configura en
+**Canales**, en el menú de cuenta, y todos los comercios envían por ahí. Hay dos formas:
 
-- **An account in the panel.** In **Channels → Email**, choose your provider and paste its
-  details. Once the server accepts the login, emails go out from that account, and you can
-  reword each message in the workflow.
-- **An account in the environment.** Set it in `.env` and it's used from the first day. It only
-  sends the ready-made texts: when an install shares one account between clients, its
-  reputation is everybody's. An account connected in the panel takes over from it, and removing
-  that one goes back.
+- **Una cuenta en el panel**: en **Canales → Email** elegís el proveedor y pegás los datos.
+  Cuando el servidor acepta el login, los emails salen de esa cuenta y podés reformular cada
+  mensaje en el workflow.
+- **Una cuenta en el entorno**: la definís en `.env` (por ejemplo `RESEND_API_KEY` o las
+  variables SMTP) y se usa desde el primer día. Una cuenta conectada en el panel toma el
+  control y, al quitarla, se vuelve a la del entorno.
 
-Emails carry the business's name as the sender, and answers go to the business's email.
+Los emails llevan el nombre del comercio como remitente y las respuestas van al email del
+comercio.
 
-The same account sends the link to set a new password when someone uses **Forgot your
-password?** on the sign-in page. Without an email account there is no link, and the sign-in page
-says who can help instead (see [self-hosting.md](self-hosting.md#forgotten-passwords)).
+La misma cuenta envía el link para establecer una nueva contraseña cuando alguien usa
+**¿Olvidaste tu contraseña?** en la pantalla de login. Sin cuenta de email no hay link y la
+pantalla indica a quién pedir ayuda (ver [self-hosting.md](self-hosting.md#contraseñas-olvidadas)).
 
-## Providers
+## Proveedores
 
-Choosing a provider fills in its server, and those that log in with a fixed user fill that in
-too. Choose **Other** for any other server. The sender address has to be on a domain verified
-with your provider, or it will refuse the email or it will land in spam.
+Elegir un proveedor completa el servidor y, para los que usan usuario fijo, también el usuario.
+Elegí **Otro** para cualquier otro servidor. La dirección de envío debe estar en un dominio
+verificado ante el proveedor (en Nyspero, `send.nyspero.com.ar`), si no rechaza el email o
+cae en spam.
 
-Only public servers on mail ports (465, 587, 2465 and 2587) are accepted, over an encrypted
-connection. The password is stored encrypted with the install's `SECRET` and never comes back
-to the browser. If you change `SECRET` it can't be read anymore and has to be pasted again.
+Solo se aceptan servidores públicos en puertos de correo (465, 587, 2465 y 2587), con conexión
+cifrada. La contraseña o API key se guarda cifrada con el `SECRET` de la instalación y nunca
+vuelve al navegador. Si cambiás `SECRET`, deja de poder leerse y hay que pegarla de nuevo.
 
-## The messages
+## Los mensajes
 
-**Send email** in a workflow has four ready-made texts: a confirmation, a reminder, a
-rescheduling notice and a cancellation notice, in Spanish and English. They use the same
-placeholders as webhooks (`{{customer.first_name}}`). A line whose data is missing is left out,
-so an email never says "Address:" and nothing after it.
+**Enviar email** en un workflow tiene cuatro textos listos: confirmación, recordatorio, aviso
+de reprogramación y aviso de cancelación, en español `es-AR` e inglés. Usan los mismos
+placeholders que los webhooks (`{{customer.first_name}}`). Una línea cuyos datos faltan se
+omite, así que un email nunca dice "Dirección:" sin nada después.
 
-## Testing
+## Pruebas
 
-A test in a workflow only goes to a real appointment you choose, never to the example data: the
-email is real, and that example address could be somebody's. To try the account without an
-appointment, use **Test the email** in **Channels → Email**.
+Una prueba en un workflow solo va a un turno real que elijas, nunca a datos de ejemplo: el
+email es real y esa dirección de ejemplo podría ser de alguien. Para probar la cuenta sin un
+turno, usá **Probar el email** en **Canales → Email**.
 
-## How sending behaves
+## Cómo se envía
 
-Emails go through the same queue as webhooks, with the same history. Passing failures are
-retried after 1, 5 and 30 minutes. A final no from the server fails at once. A customer without
-an email, or an install without a connected account, shows as failed with the reason.
+Los emails pasan por la misma cola e historial que los webhooks. Los fallos pasajeros se
+reintentan a los 1, 5 y 30 minutos. Un rechazo definitivo del servidor falla de una vez. Un
+cliente sin email o una instalación sin cuenta conectada aparece como fallido con el motivo.
 
-## Settings
+## Configuración
 
-Set these in `.env` for an account in the environment:
+Definí estas variables en `.env`:
 
-| Variable        | What it is                                                |
-| --------------- | --------------------------------------------------------- |
-| `SMTP_HOST`     | The server. With the next three, it turns this account on |
-| `SMTP_USER`     | The user                                                  |
-| `SMTP_PASSWORD` | The password or API key                                   |
-| `EMAIL_FROM`    | The sender address                                        |
-| `SMTP_PORT`     | The port. 587 unless you say otherwise                    |
-| `EMAIL_FOOTER`  | Optional. A last line for every email                     |
+| Variable         | Qué es                                                    |
+| ---------------- | --------------------------------------------------------- |
+| `RESEND_API_KEY` | Clave de Resend para email transaccional                  |
+| `EMAIL_FROM`     | Remitente, por ejemplo `nyspero@send.nyspero.com.ar`      |
+| `SMTP_HOST`      | Servidor. Con los tres siguientes habilita la cuenta SMTP |
+| `SMTP_USER`      | Usuario                                                   |
+| `SMTP_PASSWORD`  | Contraseña o API key                                      |
+| `SMTP_PORT`      | Puerto; 587 si no se indica lo contrario                  |
+| `EMAIL_FOOTER`   | Opcional. Última línea agregada a cada email              |

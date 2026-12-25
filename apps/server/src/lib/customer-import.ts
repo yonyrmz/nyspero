@@ -1,4 +1,4 @@
-import { type customerImportSchema, importedCustomerSchema } from "@openturnly/core";
+import { type customerImportSchema, importedCustomerSchema } from "@nyspero/core";
 import { eq } from "drizzle-orm";
 import type { z } from "zod";
 import type { Db } from "../db/client.ts";

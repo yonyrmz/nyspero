@@ -15,7 +15,7 @@ BRAND_URL_SCHEME = yourbookings
 MARKETING_VERSION = 1.0.0
 CURRENT_PROJECT_VERSION = 1
 DEVELOPMENT_TEAM = ABCDE12345
-BRAND_PRIMARY_COLOR = 0f766e
+BRAND_PRIMARY_COLOR = a8550c
 BRAND_DEFAULT_SERVER = bookings.yourcompany.com
 ```
 
@@ -93,7 +93,7 @@ BRAND_APS_ENVIRONMENT = development
 ```
 
 `development` or `production` is the value of the `aps-environment`
-entitlement the build is signed with (`OpenTurnly/OpenTurnly.entitlements`,
+entitlement the build is signed with (`Nyspero/Nyspero.entitlements`,
 attached by `project.yml` only when the value is set). Your App ID needs the
 Push Notifications capability, and the server the app talks to has to be set
 up to deliver: the app asks `GET /api/mobile/settings` and stays quiet when the
@@ -110,12 +110,12 @@ A push is expected to carry `aps.alert`, `aps.badge` (the person's unread
 notifications in every business) and, at the top level, `kind`,
 `notificationId`, `businessId`, `appointmentId` and `startsAt`. If your
 delivery service wraps those keys in its own envelope, replace
-`OpenTurnly/Sources/Rules/NotificationData.swift`, the only file that reads
+`Nyspero/Sources/Rules/NotificationData.swift`, the only file that reads
 them.
 
 ## Assets
 
-In `OpenTurnly/Assets.xcassets`, replace:
+In `Nyspero/Assets.xcassets`, replace:
 
 - `AppIcon.appiconset/AppIcon.png`: 1024 x 1024, no transparency.
 - `BrandLogo.imageset`: the mark in colour, with a dark-appearance variant.
@@ -132,7 +132,7 @@ In `OpenTurnly/Assets.xcassets`, replace:
 
 The intended way to brand is to copy `apps/ios` somewhere, overwrite the brand
 file and the assets, then `xcodegen generate` there. Nothing in `project.yml` or
-`OpenTurnly/Sources` needs editing, which keeps your copy trivially upgradable
+`Nyspero/Sources` needs editing, which keeps your copy trivially upgradable
 when the source moves.
 
 ## Signing and release
@@ -140,8 +140,8 @@ when the source moves.
 Automatic signing with the team in `DEVELOPMENT_TEAM`. Archive with Xcode or:
 
 ```bash
-xcodebuild -project OpenTurnly.xcodeproj -scheme OpenTurnly -configuration Release \
-  -destination 'generic/platform=iOS' -archivePath build/OpenTurnly.xcarchive archive
+xcodebuild -project Nyspero.xcodeproj -scheme Nyspero -configuration Release \
+  -destination 'generic/platform=iOS' -archivePath build/Nyspero.xcarchive archive
 ```
 
 Test against the server version that will serve the app before submitting.

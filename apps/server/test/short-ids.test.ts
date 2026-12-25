@@ -1,4 +1,4 @@
-import { addDays, isShortId, todayIn, weekdayOf } from "@openturnly/core";
+import { addDays, isShortId, todayIn, weekdayOf } from "@nyspero/core";
 import { describe, expect, it } from "vitest";
 import { randomShortId } from "../src/lib/codes.ts";
 import { addMember, createBusiness, createTestApp, setUpOwner } from "./helpers.ts";

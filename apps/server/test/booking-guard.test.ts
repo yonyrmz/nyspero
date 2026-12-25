@@ -1,4 +1,4 @@
-import { addDays, todayIn, weekdayOf } from "@openturnly/core";
+import { addDays, todayIn, weekdayOf } from "@nyspero/core";
 import { describe, expect, it } from "vitest";
 import { networkKey } from "../src/lib/client-ip.ts";
 import {

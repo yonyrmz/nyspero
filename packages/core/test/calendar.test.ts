@@ -32,7 +32,7 @@ const event = appointmentEvent({
 describe("calendar events", () => {
   it("describe the appointment in the business's language", () => {
     expect(event).toEqual({
-      uid: "a1b2c3@openturnly",
+      uid: "a1b2c3@nyspero",
       title: "Corte clásico en Barbería Central",
       description: "Profesional: Camila\nCódigo de reserva: K7Q4XM\nTeléfono: +57 300 123 4567",
       location: "Sede Norte, Calle 10 # 20-30, Bogotá",
@@ -86,14 +86,14 @@ describe("calendar events", () => {
     expect(lines.slice(0, 6)).toEqual([
       "BEGIN:VCALENDAR",
       "VERSION:2.0",
-      "PRODID:-//OpenTurnly//Booking//EN",
+      "PRODID:-//Nyspero//Booking//EN",
       "CALSCALE:GREGORIAN",
       "METHOD:PUBLISH",
       "BEGIN:VEVENT",
     ]);
     // Unfolded, with commas, semicolons and line breaks escaped.
     const unfolded = file.replace(/\r\n /g, "");
-    expect(unfolded).toContain("UID:a1b2c3@openturnly\r\n");
+    expect(unfolded).toContain("UID:a1b2c3@nyspero\r\n");
     expect(unfolded).toContain("DTSTAMP:20261109T120000Z\r\n");
     expect(unfolded).toContain("DTSTART:20261112T150000Z\r\nDTEND:20261112T154500Z\r\n");
     expect(unfolded).toContain("SUMMARY:Corte clásico en Barbería Central\r\n");

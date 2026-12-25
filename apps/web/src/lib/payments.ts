@@ -1,4 +1,4 @@
-import type { PaymentConnectionInput } from "@openturnly/core";
+import type { PaymentConnectionInput } from "@nyspero/core";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, type PaymentOverview } from "./api.ts";
 

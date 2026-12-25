@@ -1,4 +1,4 @@
-import { addDays, todayIn, weekdayOf } from "@openturnly/core";
+import { addDays, todayIn, weekdayOf } from "@nyspero/core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createBusiness, createTestApp, setUpOwner } from "./helpers.ts";
 
@@ -37,7 +37,7 @@ const INSTALL_ACCOUNT = {
   username: "shared",
   password: "shared-password",
   fromEmail: "citas@mail.example.com",
-  footer: "Enviado con OpenTurnly",
+  footer: "Enviado con Nyspero",
 };
 
 const OWN_ACCOUNT = {
@@ -132,7 +132,7 @@ describe("email", () => {
       subject: "Cita confirmada en FTE Barber Studio",
     });
     expect(message?.text).toContain("Hola Ana, tu cita en FTE Barber Studio ya está agendada.");
-    expect(message?.text).toContain("Enviado con OpenTurnly");
+    expect(message?.text).toContain("Enviado con Nyspero");
     expect((await deliveries(automation.id))[0]).toMatchObject({ status: "sent" });
   });
 

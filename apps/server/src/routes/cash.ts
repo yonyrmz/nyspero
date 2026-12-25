@@ -1,4 +1,4 @@
-import { cashMovementSchema } from "@openturnly/core";
+import { cashMovementSchema } from "@nyspero/core";
 import { and, eq } from "drizzle-orm";
 import { Hono } from "hono";
 import { z } from "zod";

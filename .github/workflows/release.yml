@@ -1,6 +1,6 @@
 name: Release image
 
-# Publishes ghcr.io/juanpabloortizo/openturnly for amd64 and arm64 when a version tag is pushed.
+# Publica la imagen de Nyspero en ghcr.io para amd64 y arm64 cuando se empuja una etiqueta de version.
 on:
   push:
     tags: ["v*"]

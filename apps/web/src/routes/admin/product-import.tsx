@@ -1,4 +1,4 @@
-import { fromMinorUnits, MAX_PRODUCT_IMPORT_ROWS, type ProductImportInput } from "@openturnly/core";
+import { fromMinorUnits, MAX_PRODUCT_IMPORT_ROWS, type ProductImportInput } from "@nyspero/core";
 import type { TFunction } from "i18next";
 import { Download, FileSpreadsheet, TriangleAlert } from "lucide-react";
 import { type DragEvent, useState } from "react";

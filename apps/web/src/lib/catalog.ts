@@ -5,7 +5,7 @@ import type {
   ServiceInput,
   StaffBookingInput,
   WeeklyHoursInput,
-} from "@openturnly/core";
+} from "@nyspero/core";
 import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ApiError,

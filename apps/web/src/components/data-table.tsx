@@ -21,7 +21,7 @@ const onPhone = <T,>(column: Column<T>) =>
   column.phone ?? !column.className?.split(/\s+/).includes("hidden");
 
 /**
- * Table with optional search and client-side pagination. Lists in OpenTurnly are small
+ * Table with optional search and client-side pagination. Lists in Nyspero are small
  * (a business has tens of services, not thousands), so everything is filtered in memory.
  */
 export function DataTable<T>({

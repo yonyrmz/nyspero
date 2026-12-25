@@ -23,7 +23,7 @@ import {
   type WhatsappAction,
   whatsappVariables,
   zonedTimeToInstant,
-} from "@openturnly/core";
+} from "@nyspero/core";
 import { and, asc, eq, gt, inArray, isNull, like, lt, lte, or, sql } from "drizzle-orm";
 import type { Config } from "../config.ts";
 import type { Db } from "../db/client.ts";
@@ -44,6 +44,7 @@ import {
 import type { CalendarSync } from "./calendar-sync.ts";
 import { isInternalAddress } from "./client-ip.ts";
 import type { Email } from "./email.ts";
+import { businessOrigin } from "./origin.ts";
 import type { Payments } from "./payments.ts";
 import type { Sms, SmsMessageState } from "./sms.ts";
 import { markSurveySent, surveyCodeFor, surveyHold, surveyUrl, usesSurveyLink } from "./surveys.ts";
@@ -271,7 +272,7 @@ function authHeaders(auth: WebhookAuth, claims: Record<string, unknown>): Record
   }
 }
 
-/** HMAC-SHA256 of "<timestamp>.<body>", as sent in X-OpenTurnly-Signature. */
+/** HMAC-SHA256 of "<timestamp>.<body>", as sent in X-Nyspero-Signature. */
 export function signDelivery(secret: string, timestamp: number, body: string) {
   return createHmac("sha256", secret).update(`${timestamp}.${body}`).digest("hex");
 }
@@ -458,14 +459,14 @@ export function createAutomations({
         signal: AbortSignal.timeout(TIMEOUT_MS),
         headers: {
           ...custom,
-          ...authHeaders(action.auth, { iss: "openturnly", event, delivery: deliveryId }),
+          ...authHeaders(action.auth, { iss: "nyspero", event, delivery: deliveryId }),
           "content-type": "application/json",
-          ...(test ? { "x-openturnly-test": "true" } : {}),
-          "user-agent": "OpenTurnly-Webhooks/1.0",
-          "x-openturnly-event": event,
-          "x-openturnly-delivery": deliveryId,
-          "x-openturnly-timestamp": String(timestamp),
-          "x-openturnly-signature": `sha256=${signDelivery(secret, timestamp, body)}`,
+          ...(test ? { "x-nyspero-test": "true" } : {}),
+          "user-agent": "Nyspero-Webhooks/1.0",
+          "x-nyspero-event": event,
+          "x-nyspero-delivery": deliveryId,
+          "x-nyspero-timestamp": String(timestamp),
+          "x-nyspero-signature": `sha256=${signDelivery(secret, timestamp, body)}`,
         },
         body,
       });
@@ -804,7 +805,13 @@ export function createAutomations({
           );
         if (list.length === 0) return;
         const event = AUTOMATION_EVENTS[trigger];
-        const values = automationValues(row.business, row, event, config.appUrl, previousStartsAt);
+        const values = automationValues(
+          row.business,
+          row,
+          event,
+          businessOrigin(config, row.business),
+          previousStartsAt,
+        );
         const rows = list.flatMap((automation) =>
           sendingSteps(automation).map(({ action, delayMs }) => ({
             automationId: automation.id,
@@ -874,21 +881,12 @@ export function createAutomations({
         for (const row of due) {
           const at = before ? row.appointment.startsAt : row.appointment.endsAt;
           // The link is made now; its hours start when the message goes out.
+          const origin = businessOrigin(config, row.business);
           const surveyLink =
             asksSurvey && row.business.surveyEnabled
-              ? surveyUrl(
-                  config.appUrl,
-                  await surveyCodeFor(db, row.business.id, row.appointment.id),
-                )
+              ? surveyUrl(origin, await surveyCodeFor(db, row.business.id, row.appointment.id))
               : null;
-          const values = automationValues(
-            row.business,
-            row,
-            event,
-            config.appUrl,
-            undefined,
-            surveyLink,
-          );
+          const values = automationValues(row.business, row, event, origin, undefined, surveyLink);
           for (const { action, delayMs } of steps) {
             await db
               .insert(automationDeliveries)
@@ -992,14 +990,15 @@ export function createAutomations({
         .filter((action) => !actionId || action.id === actionId);
       // Tested with one of the business's appointments, a survey step sends that
       // appointment's own link, open from now: what the customer would get, ready to answer.
+      const origin = businessOrigin(config, business);
       const surveyLink =
         row && flow.trigger === "after" && steps.some((action) => usesSurveyLink(action))
-          ? surveyUrl(config.appUrl, await surveyCodeFor(db, row.business.id, row.appointment.id))
+          ? surveyUrl(origin, await surveyCodeFor(db, row.business.id, row.appointment.id))
           : null;
       if (row && surveyLink) await markSurveySent(db, row.business, row.appointment.id, Date.now());
       const values = row
-        ? automationValues(row.business, row, event, config.appUrl, undefined, surveyLink)
-        : sampleValues(business, event, config.appUrl);
+        ? automationValues(row.business, row, event, origin, undefined, surveyLink)
+        : sampleValues(business, event, origin);
       const secret = flow.secret ?? `whsec_test_${randomBytes(12).toString("base64url")}`;
       return Promise.all(
         steps.map(async (action) => {

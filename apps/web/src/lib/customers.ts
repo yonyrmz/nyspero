@@ -1,4 +1,4 @@
-import type { CustomerAdminInput, CustomerImportInput } from "@openturnly/core";
+import type { CustomerAdminInput, CustomerImportInput } from "@nyspero/core";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, type Customer, type CustomerAppointment, type CustomerSummary } from "./api.ts";
 import { businessKeys } from "./catalog.ts";

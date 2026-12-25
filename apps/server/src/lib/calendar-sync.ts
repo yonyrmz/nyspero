@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { formatPhone, formatPrice } from "@openturnly/core";
+import { formatPhone, formatPrice } from "@nyspero/core";
 import { and, asc, eq, gt, inArray, isNotNull, isNull, lte, ne } from "drizzle-orm";
 import type { Config } from "../config.ts";
 import type { Db } from "../db/client.ts";
@@ -29,6 +29,7 @@ import {
   refreshAccessToken,
   revokeToken,
 } from "./google-calendar.ts";
+import { businessOrigin } from "./origin.ts";
 import { decryptSecret, encryptSecret } from "./secrets.ts";
 
 /**
@@ -314,7 +315,9 @@ export function createCalendarSync({ db, config }: { db: Db; config: Config }) {
       `${text.code}: ${appointment.code}`,
       ...appointment.answers.map((answer) => `${answer.label}: ${answer.value}`),
       // The customer sees what the copy they're invited to says: nothing of the admin's.
-      hosting ? null : `${text.agenda}: ${config.appUrl}/admin/${business.shortId}`,
+      hosting
+        ? null
+        : `${text.agenda}: ${businessOrigin(config, business)}/admin/${business.shortId}`,
     ];
     return {
       // Booked through a booking link: its name leads, so the agenda shows where it came from.

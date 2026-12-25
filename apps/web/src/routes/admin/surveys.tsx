@@ -1,4 +1,4 @@
-import { SURVEY_VALID_HOURS, todayIn } from "@openturnly/core";
+import { SURVEY_VALID_HOURS, todayIn } from "@nyspero/core";
 import { MessageSquareText, Star } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";

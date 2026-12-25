@@ -1,69 +1,69 @@
-# Surveys
+# Encuestas
 
-After an appointment, OpenTurnly can ask the customer one question: how they would rate their
-visit, from 1 to 5 stars, and a comment if they want. The answers show up in **Surveys** in
-the menu.
+Después de un turno, Nyspero puede hacerle al cliente una pregunta: cómo califica la visita,
+de 1 a 5 estrellas, y un comentario si quiere. Las respuestas aparecen en **Encuestas** en el
+menú.
 
-## Turning them on
+## Cómo activarlas
 
-**Surveys → Settings**:
+**Encuestas → Configuración**:
 
-- **Send surveys**: on or off. While it's off, a workflow's survey step is skipped.
-- **The link works for**: 24 hours, 48 hours or 7 days, counted from when it's sent. After
-  that the link says the survey is closed.
+- **Enviar encuestas**: activo o inactivo. Mientras está inactivo, el paso de encuesta de un
+  workflow se omite.
+- **El link sirve durante**: 24 horas, 48 horas o 7 días, contados desde el envío. Pasado ese
+  tiempo el link dice que la encuesta cerró.
 
-The same tab shows what the customer will see.
+La misma pestaña muestra lo que verá el cliente.
 
-## Sending them
+## Cómo se envían
 
-A survey goes out in a [workflow](workflows.md) that runs **when an appointment ends**, so
-it waits for the visit to be over and never goes out for a cancelled appointment or a no-show.
-**Create the survey flow on** WhatsApp, email or text message, in Settings, makes one: it
-waits an hour after the appointment ends, then sends the survey on that channel. You can
-change the wait, or the message:
+Una encuesta va en un [workflow](workflows.md) que corre **cuando termina un turno**, así que
+espera a que pase la visita y nunca sale por un turno cancelado o no-show.
+**Crear el flujo de encuesta en** WhatsApp, email o SMS, en Configuración, arma uno: espera
+una hora después del turno y envía la encuesta por ese canal. Podés cambiar la espera o el
+mensaje:
 
-- **WhatsApp**: the ready-made `encuesta_cita` template, once WhatsApp has approved it
-  (see [whatsapp.md](whatsapp.md)), or a template of your own with a variable filled with
-  **Survey link** (`{{appointment.survey_link}}`).
-- **Email** or **text message**: the **Satisfaction survey** message.
-- **Webhook**: add **Survey link** to the data you send, or put
-  `{{appointment.survey_link}}` in your message or JSON.
+- **`wa.me` / WhatsApp**: la plantilla lista `encuesta_cita`, una vez aprobada por Meta
+  (ver [whatsapp.md](whatsapp.md)), o una plantilla propia con una variable cargada con
+  **Link de encuesta** (`{{appointment.survey_link}}`).
+- **Email** o **SMS**: el mensaje **Encuesta de satisfacción** (por Resend o Twilio).
+- **Webhook**: agregá **Link de encuesta** a los datos que envías, o poné
+  `{{appointment.survey_link}}` en el mensaje o en tu JSON.
 
-The link only exists in workflows that run when an appointment ends; elsewhere it's empty.
-**Test** with one of your appointments sends that appointment's real link, open from that
-moment (and counted for its customer's 30 days); with example data it sends an example link
-that opens nothing.
+El link solo existe en workflows que corren cuando termina un turno; en otros queda vacío.
+**Probar** con uno de tus turnos envía el link real de ese turno, abierto desde ese momento
+(y contado para los 30 días del cliente); con datos de ejemplo envía un link de ejemplo que no
+abre nada.
 
-## The rules
+## Reglas
 
-- **One link per appointment**, made when the step is queued. Its hours start when the
-  message goes out.
-- **One answer per link.** Opening it again shows the thanks.
-- **At most one survey every 30 days per customer**, however often they come. A step that
-  would send another one is skipped, and the workflow's history says why.
-- The page shows the business's name and logo, the service, the professional and the day,
-  nothing else, in the business's language and colour. Search engines are asked not to index
-  it.
+- **Un link por turno**, creado cuando se encola el paso. Sus horas empiezan cuando sale el
+  mensaje.
+- **Una respuesta por link**. Abrirlo de nuevo muestra el agradecimiento.
+- **Como máximo una encuesta cada 30 días por cliente**, por más veces que venga. Un paso que
+  intentaría enviar otra se omite y el historial del workflow dice por qué.
+- La página muestra el nombre y logo del comercio, el servicio, el profesional y el día, nada
+  más, en el idioma y color del comercio. Se pide a los buscadores que no la indexen.
 
-## Reading the answers
+## Leer las respuestas
 
-**Surveys → Responses**, for a period of appointments, one professional or all, one location
-or all:
+**Encuestas → Respuestas**, por período de turnos, un profesional o todos, una sede o todas:
 
-- **Average rating**, out of 5.
-- **Responses**: how many answered, and what share of the surveys sent that is.
-- **By stars**: how many gave each number of stars.
-- Every answer, newest first, with its comment, the customer, the service, the professional
-  and the booking code.
+- **Promedio**, sobre 5.
+- **Respuestas**: cuántas contestaron y qué porcentaje del total enviado representa.
+- **Por estrellas**: cuántas dieron cada cantidad.
+- Cada respuesta, de más nueva a más vieja, con su comentario, el cliente, el servicio, el
+  profesional y el código de turno.
 
 ## API
 
-| Method  | Path                                                            |                                                                    |
+| Método  | Ruta                                                            |                                                                    |
 | ------- | --------------------------------------------------------------- | ------------------------------------------------------------------ |
 | `GET`   | `/api/businesses/:id/surveys/settings`                          | `{ enabled, validHours }`                                          |
-| `PATCH` | `/api/businesses/:id/surveys/settings`                          | Either or both; `validHours` is 24, 48 or 168                      |
+| `PATCH` | `/api/businesses/:id/surveys/settings`                          | Uno o ambos; `validHours` es 24, 48 o 168                          |
 | `GET`   | `/api/businesses/:id/surveys?from=&to=&resourceId=&locationId=` | `{ summary, responses }`                                           |
-| `GET`   | `/api/public/surveys/:code`                                     | What the page shows; 404 for an unknown or unsent link             |
+| `GET`   | `/api/public/surveys/:code`                                     | Lo que muestra la página; 404 para link desconocido o no enviado   |
 | `POST`  | `/api/public/surveys/:code`                                     | `{ rating, comment? }`; 409 `survey_answered`, 410 `survey_closed` |
 
-The admin routes are for the business's admins (and admin API keys), not its professionals.
+Las rutas de administración son para los admins del comercio (y claves admin `ny_…`), no para
+sus profesionales.

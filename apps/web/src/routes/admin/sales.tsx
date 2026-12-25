@@ -5,7 +5,7 @@ import {
   instantToZoned,
   todayIn,
   zonedTimeToInstant,
-} from "@openturnly/core";
+} from "@nyspero/core";
 import { Plus, Receipt, Search, Wallet } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";

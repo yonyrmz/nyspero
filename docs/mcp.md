@@ -1,74 +1,79 @@
-# Connecting AI agents (MCP)
+# Conectar agentes de IA (MCP)
 
-Every business in OpenTurnly has its own [MCP](https://modelcontextprotocol.io) server, so an
-AI agent can answer questions about the business and book appointments for it: a WhatsApp
-bot, Claude, an automation, or any other MCP client.
+Cada comercio en Nyspero tiene su propio servidor [MCP](https://modelcontextprotocol.io), para
+que un agente de IA responda preguntas y reserve turnos: un bot de WhatsApp, Claude, una
+automatización o cualquier otro cliente MCP.
 
-## Connect
+## Conexión
 
-1. In the business, open **Settings → Integrations (MCP)** and create a key:
-   - **Booking agent**, for bots that talk to customers.
-   - **Administration**, for the business's own assistant.
-2. Copy the key: it is shown only once.
-3. In the MCP client, add a Streamable HTTP server:
-   - URL: `https://your-domain/<slug>/mcp`
-   - Header: `Authorization: Bearer ot_…`
+1. En el comercio, abrí **Configuración → Integraciones (MCP)** y creá una clave:
+   - **Agente de reservas**, para bots que atienden a clientes.
+   - **Administración**, para el asistente propio del comercio.
+2. Copiá la clave: se muestra una sola vez y empieza con `ny_` (por ejemplo
+   `ny_abc123...`). Solo se guarda su hash SHA-256.
+3. En el cliente MCP, agregá un servidor Streamable HTTP:
+   - URL: `https://{slug}.nyspero.com.ar/mcp` (o `https://tu-dominio.com.ar/mcp` si el
+     comercio verificó dominio propio)
+   - Header: `Authorization: Bearer ny_…`
 
-For clients configured with JSON (Claude Code, Cursor…), the same screen gives a ready
-block:
+Para clientes configurados con JSON (Claude Code, Cursor…), esa misma pantalla da un bloque
+listo:
 
 ```json
 {
   "mcpServers": {
-    "my-business": {
+    "la-esquina": {
       "type": "http",
-      "url": "https://your-domain/my-business/mcp",
-      "headers": { "Authorization": "Bearer ot_…" }
+      "url": "https://la-esquina.nyspero.com.ar/mcp",
+      "headers": { "Authorization": "Bearer ny_…" }
     }
   }
 }
 ```
 
-Create one key per agent, so any of them can be revoked without touching the others.
-Appointments an agent books show "AI agent · <key name>" in the calendar.
+Creá una clave por agente, para poder revocar cualquiera sin tocar los demás. Los turnos que
+reserva un agente muestran "Agente de IA · <nombre de la clave>" en la agenda.
 
-## Tools
+## Herramientas
 
-Dates are `YYYY-MM-DD` and times `HH:MM`, in the business's time zone. Prices are in the
-business's currency, in its main unit.
+Las fechas son `YYYY-MM-DD` y las horas `HH:MM`, en la zona horaria del comercio
+(`America/Argentina/Buenos_Aires` por defecto). Los precios están en unidad principal de la
+moneda del comercio (ARS).
 
-| Tool                                                                                                     |                       Booking agent                       |       Administration        |
-| -------------------------------------------------------------------------------------------------------- | :-------------------------------------------------------: | :-------------------------: |
-| `get_business_info`: contact, locations and their hours, closures, holidays, rules, what a booking needs |                             ✓                             |              ✓              |
-| `list_services`, `list_professionals`                                                                    |                             ✓                             |   ✓ (also inactive ones)    |
-| `find_available_times`, `find_next_available`                                                            |                    ✓ customers' rules                     |      ✓ business rules       |
-| `book_appointment`                                                                                       |                             ✓                             | ✓ (also existing customers) |
-| `find_appointment`: by booking code + phone or email                                                     |                             ✓                             |                             |
-| `get_appointment`: by booking code                                                                       |                                                           |              ✓              |
-| `reschedule_appointment`, `cancel_appointment`                                                           | ✓ with code + phone or email, within the business's limit |              ✓              |
-| `get_agenda`, `get_summary`                                                                              |                                                           |              ✓              |
-| `search_customers`, `get_customer`, `create_customer`, `update_customer`                                 |                                                           |              ✓              |
-| `create_service`, `update_service`, `create_professional`, `update_professional`                         |                                                           |              ✓              |
-| `get_opening_hours`, `set_opening_hours`                                                                 |                                                           |              ✓              |
-| `list_closures`, `add_closure`, `remove_closure`, `list_holidays`, `set_holiday`                         |                                                           |              ✓              |
-| `update_business_details`: name, description, phone, email, address                                      |                                                           |              ✓              |
-| `update_booking_rules`                                                                                   |                                                           |              ✓              |
+| Herramienta                                                                                       |                       Agente de reservas                        |         Administración          |
+| ------------------------------------------------------------------------------------------------- | :-------------------------------------------------------------: | :-----------------------------: |
+| `get_business_info`: contacto, sedes y horarios, cierres, feriados, reglas, requisitos de reserva |                                ✓                                |                ✓                |
+| `list_services`, `list_professionals`                                                             |                                ✓                                |      ✓ (también inactivos)      |
+| `find_available_times`, `find_next_available`                                                     |                      ✓ reglas de clientes                       |      ✓ reglas del comercio      |
+| `book_appointment`                                                                                |                                ✓                                | ✓ (también clientes existentes) |
+| `find_appointment`: por código de turno + teléfono o email                                        |                                ✓                                |                                 |
+| `get_appointment`: por código de turno                                                            |                                                                 |                ✓                |
+| `reschedule_appointment`, `cancel_appointment`                                                    | ✓ con código + teléfono o email, dentro del límite del comercio |                ✓                |
+| `get_agenda`, `get_summary`                                                                       |                                                                 |                ✓                |
+| `search_customers`, `get_customer`, `create_customer`, `update_customer`                          |                                                                 |                ✓                |
+| `create_service`, `update_service`, `create_professional`, `update_professional`                  |                                                                 |                ✓                |
+| `get_opening_hours`, `set_opening_hours`                                                          |                                                                 |                ✓                |
+| `list_closures`, `add_closure`, `remove_closure`, `list_holidays`, `set_holiday`                  |                                                                 |                ✓                |
+| `update_business_details`: nombre, descripción, teléfono, email, dirección                        |                                                                 |                ✓                |
+| `update_booking_rules`                                                                            |                                                                 |                ✓                |
 
-A business with several locations needs a `location_id` (from `get_business_info`) to find
-free times and to book; agents should ask the customer which location they want. With one
-location it can be left out. Hours and closures tools take an optional `location_id` too.
+Un comercio con varias sedes necesita un `location_id` (de `get_business_info`) para buscar
+horarios libres y reservar; los agentes deben preguntar al cliente qué sede quiere. Con una
+sola sede puede omitirse. Las herramientas de horarios y cierres también aceptan
+`location_id` opcional.
 
-How close to an appointment customers can still move or cancel it is set in **Opening
-hours → Online booking → Customer changes** (2 hours by default, or "only the business").
+Qué tan cerca del turno el cliente puede moverlo o cancelarlo se configura en
+**Horarios → Reservas online → Cambios del cliente** (2 horas por defecto, o "solo el
+comercio").
 
-## Limits and security
+## Límites y seguridad
 
-- Each key works only at its own business's address.
-- A booking agent never sees the customer list or other people's appointments: changes need
-  the booking code and the phone or email used to book.
-- Keys skip the booking page's anti-bot puzzle (they are trusted like the business), but
-  per-customer limits and booking rules still apply. Each key can make 240 requests per
-  minute.
-- Agents don't charge: an appointment they book is confirmed without payment, even if the
-  service asks for one ([docs/payments.md](docs/payments.md)).
-- The same admin key also works with OpenTurnly's HTTP API under `/api/businesses/<id>/…`.
+- Cada clave `ny_…` funciona solo en el host de su propio comercio.
+- Un agente de reservas nunca ve la lista de clientes ni los turnos de terceros: los cambios
+  exigen el código de turno y el teléfono o email usados al reservar.
+- Las claves saltan el puzzle antibot de la página (son confiables como el comercio), pero se
+  aplican igual los límites por cliente y las reglas de reserva. Cada clave puede hacer 240
+  pedidos por minuto.
+- Los agentes no cobran: un turno que reservan queda confirmado sin pago, aunque el servicio
+  pida seña en ARS con Mercado Pago ([docs/payments.md](docs/payments.md)).
+- La misma clave `admin` sirve con la API HTTP de Nyspero bajo `/api/businesses/<id>/…`.

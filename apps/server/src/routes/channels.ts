@@ -13,7 +13,7 @@ import {
   whatsappConnectionSchema,
   whatsappTestSchema,
   whatsappVariables,
-} from "@openturnly/core";
+} from "@nyspero/core";
 import { eq } from "drizzle-orm";
 import { Hono } from "hono";
 import {
@@ -35,6 +35,7 @@ import {
   parseBody,
   requireOwner,
 } from "../lib/http.ts";
+import { businessOrigin } from "../lib/origin.ts";
 import { encryptSecret } from "../lib/secrets.ts";
 import { createToken } from "../lib/tokens.ts";
 
@@ -227,7 +228,11 @@ export function channelRoutes({ db, config, whatsapp, email, sms }: Deps) {
         if (!phone) throw apiError(400, "validation_failed", { phone: "invalid_phone" });
         const sender = await whatsapp.sender();
         if (!sender) throw apiError(409, "whatsapp_not_connected");
-        const values = sampleValues(business, AUTOMATION_EVENTS.before, config.appUrl);
+        const values = sampleValues(
+          business,
+          AUTOMATION_EVENTS.before,
+          businessOrigin(config, business),
+        );
         const result = await whatsapp.send(sender, {
           to: phone,
           template: input.template,
@@ -317,7 +322,11 @@ export function channelRoutes({ db, config, whatsapp, email, sms }: Deps) {
         if (!sender) throw apiError(409, "email_not_connected");
         const ready = emailTemplate(input.template);
         if (!ready) throw apiError(404, "not_found");
-        const values = sampleValues(business, AUTOMATION_EVENTS.before, config.appUrl);
+        const values = sampleValues(
+          business,
+          AUTOMATION_EVENTS.before,
+          businessOrigin(config, business),
+        );
         const result = await email.send(sender, {
           to: input.to,
           fromName: business.name,
@@ -403,7 +412,11 @@ export function channelRoutes({ db, config, whatsapp, email, sms }: Deps) {
         if (!sender) throw apiError(409, "sms_not_connected");
         const ready = smsTemplate(input.template);
         if (!ready) throw apiError(404, "not_found");
-        const values = sampleValues(business, AUTOMATION_EVENTS.before, config.appUrl);
+        const values = sampleValues(
+          business,
+          AUTOMATION_EVENTS.before,
+          businessOrigin(config, business),
+        );
         const result = await sms.send(sender, {
           to: phone,
           body: smsText(renderTemplate(ready.body[input.language], values)),

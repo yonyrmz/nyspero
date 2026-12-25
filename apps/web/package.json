@@ -1,5 +1,5 @@
 {
-  "name": "@openturnly/web",
+  "name": "@nyspero/web",
   "version": "1.5.1",
   "private": true,
   "type": "module",
@@ -16,7 +16,7 @@
     "@fullcalendar/list": "^6.1.22",
     "@fullcalendar/react": "^6.1.22",
     "@fullcalendar/timegrid": "^6.1.22",
-    "@openturnly/core": "*",
+    "@nyspero/core": "*",
     "@tailwindcss/vite": "^4.3.5",
     "@tanstack/react-query": "^5.107.0",
     "@types/react": "^19.3.0",

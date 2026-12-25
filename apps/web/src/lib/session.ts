@@ -1,4 +1,4 @@
-import type { AccountUpdateInput, PasswordChangeInput } from "@openturnly/core";
+import type { AccountUpdateInput, PasswordChangeInput } from "@nyspero/core";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ApiError, api, type User } from "./api.ts";
 
@@ -61,7 +61,7 @@ export function useVersion(enabled: boolean) {
   });
 }
 
-const LOGIN_KEY = "openturnly:login";
+const LOGIN_KEY = "nyspero:login";
 
 /** Remembers which business's sign-in page the person used; null for the main one. */
 export function rememberLogin(slug: string | null) {

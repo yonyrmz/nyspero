@@ -15,7 +15,7 @@ export const RESERVED_SLUGS: ReadonlySet<string> = new Set([
   "favicon.ico",
   "health",
   "help",
-  "openturnly",
+  "nyspero",
   "invite",
   "login",
   "logout",

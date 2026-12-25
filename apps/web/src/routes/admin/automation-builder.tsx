@@ -34,7 +34,7 @@ import {
   type WhatsappAction,
   whatsappVariableNames,
   whatsappVariables,
-} from "@openturnly/core";
+} from "@nyspero/core";
 import type { TFunction } from "i18next";
 import {
   ArrowLeft,

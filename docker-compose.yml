@@ -1,46 +1,60 @@
-# Start OpenTurnly:   docker compose up -d
-# Then open APP_URL (http://localhost:3000 by default) and create the owner account.
-# Settings can go in a .env file next to this one (see .env.example).
-name: openturnly
+# Iniciar Nyspero:   docker compose up -d
+# Despues abrir APP_URL (https://nyspero.com.ar por defecto) y crear la cuenta de dueno.
+# Los ajustes pueden ir en un archivo .env junto a este (ver .env.example).
+name: nyspero
 
 services:
-  openturnly:
-    image: ghcr.io/sarrazola/openturnly:latest
-    build: .
+  nyspero:
+    build:
+      context: .
+      dockerfile: Dockerfile
     restart: unless-stopped
     ports:
-      - "${OPENTURNLY_PORT:-3000}:3000"
+      - "${NYSPERO_PORT:-3000}:3000"
     environment:
-      # The public URL people use to reach OpenTurnly, e.g. https://reservas.example.com
-      APP_URL: ${APP_URL:-http://localhost:3000}
-      DATABASE_URL: postgres://openturnly:${POSTGRES_PASSWORD:-openturnly}@db:5432/openturnly
-      # Set to "true" when a reverse proxy (Caddy, Nginx, Cloudflare Tunnel) sits in front.
-      TRUST_PROXY: ${TRUST_PROXY:-false}
-      # Set to "true" to let workflows call addresses inside your network.
+      # URL publica donde la gente accede a Nyspero, ej. https://nyspero.com.ar
+      APP_URL: ${APP_URL:-https://nyspero.com.ar}
+      # Dominio base del multitenant: cada comercio vive en https://{slug}.APP_DOMAIN
+      APP_DOMAIN: ${APP_DOMAIN:-nyspero.com.ar}
+      DATABASE_URL: postgres://nyspero:${POSTGRES_PASSWORD:-nyspero}@db:5432/nyspero
+      # Sugerido true: Nyspero queda detras de un proxy inverso o Cloudflare Tunnel.
+      TRUST_PROXY: ${TRUST_PROXY:-true}
+      # Poner "true" para permitir que los workflows llamen direcciones de la red interna.
       WEBHOOKS_ALLOW_PRIVATE: ${WEBHOOKS_ALLOW_PRIVATE:-false}
       WHATSAPP_PHONE_NUMBER_ID: ${WHATSAPP_PHONE_NUMBER_ID:-}
       WHATSAPP_ACCESS_TOKEN: ${WHATSAPP_ACCESS_TOKEN:-}
       WHATSAPP_WABA_ID: ${WHATSAPP_WABA_ID:-}
       WHATSAPP_APP_SECRET: ${WHATSAPP_APP_SECRET:-}
       WHATSAPP_VERIFY_TOKEN: ${WHATSAPP_VERIFY_TOKEN:-}
+      # Resend (SMTP o API) para los correos transaccionales de Nyspero.
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
       SMTP_HOST: ${SMTP_HOST:-}
       SMTP_PORT: ${SMTP_PORT:-}
       SMTP_USER: ${SMTP_USER:-}
       SMTP_PASSWORD: ${SMTP_PASSWORD:-}
-      EMAIL_FROM: ${EMAIL_FROM:-}
+      EMAIL_FROM: ${EMAIL_FROM:-nyspero@send.nyspero.com.ar}
       EMAIL_FOOTER: ${EMAIL_FOOTER:-}
       TWILIO_ACCOUNT_SID: ${TWILIO_ACCOUNT_SID:-}
       TWILIO_API_KEY_SID: ${TWILIO_API_KEY_SID:-}
       TWILIO_API_KEY_SECRET: ${TWILIO_API_KEY_SECRET:-}
       TWILIO_FROM_NUMBER: ${TWILIO_FROM_NUMBER:-}
+      # Fallback de Mercado Pago; cada comercio conecta el propio desde el panel.
+      MERCADOPAGO_ACCESS_TOKEN: ${MERCADOPAGO_ACCESS_TOKEN:-}
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
       GOOGLE_REDIRECT_URL: ${GOOGLE_REDIRECT_URL:-}
-      # Signs sessions. Leave empty to generate one on first start (saved in /data).
+      # Cloudflare: Custom Hostnames y DNS para dominios propios de los comercios.
+      CLOUDFLARE_API_TOKEN: ${CLOUDFLARE_API_TOKEN:-}
+      CLOUDFLARE_ZONE_ID: ${CLOUDFLARE_ZONE_ID:-}
+      CF_FALLBACK_HOSTNAME: ${CF_FALLBACK_HOSTNAME:-fallback.nyspero.com.ar}
+      PUSH_PROVIDER: ${PUSH_PROVIDER:-none}
+      PUSH_WEBHOOK_URL: ${PUSH_WEBHOOK_URL:-}
+      PUSH_WEBHOOK_SECRET: ${PUSH_WEBHOOK_SECRET:-}
+      # Firma las sesiones. Si se deja vacio se genera una al primer arranque (en /data).
       SECRET: ${SECRET:-}
     volumes:
-      # The generated session secret.
-      - openturnly-data:/data
+      # Secreto de sesion generado automaticamente.
+      - nyspero-data:/data
     depends_on:
       db:
         condition: service_healthy
@@ -49,20 +63,20 @@ services:
     image: postgres:18-alpine
     restart: unless-stopped
     environment:
-      POSTGRES_USER: openturnly
-      # Only reachable by OpenTurnly inside this Compose network. Change it in .env before the
-      # first start; it is applied only when the database is created.
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-openturnly}
-      POSTGRES_DB: openturnly
+      POSTGRES_USER: nyspero
+      # Solo accesible por Nyspero dentro de esta red de Compose. Cambiarlo en .env antes del
+      # primer arranque: solo se aplica cuando se crea la base.
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-nyspero}
+      POSTGRES_DB: nyspero
     volumes:
-      # All bookings live here. Back it up (see docs/self-hosting.md).
-      - postgres-data:/var/lib/postgresql
+      # Todos los turnos viven aci. Hacer backups (ver docs/self-hosting.md).
+      - nyspero-db-data:/var/lib/postgresql
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U openturnly -d openturnly"]
+      test: ["CMD-SHELL", "pg_isready -U nyspero -d nyspero"]
       interval: 5s
       timeout: 5s
       retries: 20
 
 volumes:
-  openturnly-data:
-  postgres-data:
+  nyspero-data:
+  nyspero-db-data:

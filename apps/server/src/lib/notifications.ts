@@ -8,7 +8,7 @@
  * pushed to that person's phones when the install has a push provider.
  */
 
-import { instantToZoned } from "@openturnly/core";
+import { instantToZoned } from "@nyspero/core";
 import { and, count, eq, gt, inArray, isNull } from "drizzle-orm";
 import type { Db } from "../db/client.ts";
 import {

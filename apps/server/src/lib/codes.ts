@@ -1,4 +1,4 @@
-import { SHORT_ID_ALPHABET, SHORT_ID_LENGTH } from "@openturnly/core";
+import { SHORT_ID_ALPHABET, SHORT_ID_LENGTH } from "@nyspero/core";
 import { and, eq } from "drizzle-orm";
 import type { Db } from "../db/client.ts";
 import { appointments, businesses, customers } from "../db/schema.ts";

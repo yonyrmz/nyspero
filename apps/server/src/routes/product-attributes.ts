@@ -1,4 +1,4 @@
-import { productAttributeSchema } from "@openturnly/core";
+import { productAttributeSchema } from "@nyspero/core";
 import { and, asc, count, eq, or } from "drizzle-orm";
 import { Hono } from "hono";
 import { productAttributes, products } from "../db/schema.ts";

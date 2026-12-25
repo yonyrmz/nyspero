@@ -1,4 +1,4 @@
-import { addDays, weekdayOf } from "@openturnly/core";
+import { addDays, weekdayOf } from "@nyspero/core";
 import { CalendarDays, ChevronDown } from "lucide-react";
 import { useRef, useState } from "react";
 import { cn } from "../lib/cn.ts";

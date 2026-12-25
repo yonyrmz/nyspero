@@ -1,8 +1,8 @@
 import type { CSSProperties } from "react";
 
-/** Accent colours offered in Settings; the first is OpenTurnly's own. */
+/** Accent colours offered in Settings; the first is Nyspero's own (#a8550c). */
 export const BRAND_COLORS = [
-  "#0f766e",
+  "#a8550c",
   "#2563eb",
   "#0284c7",
   "#4f46e5",

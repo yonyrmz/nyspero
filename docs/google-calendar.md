@@ -1,95 +1,97 @@
-# Google Calendar and Google Meet
+# Google Calendar y Google Meet
 
-Each person on the team can connect their own Google account. Their appointments then show up
-in their Google Calendar, in a calendar named after each business, and online services get a
-Google Meet video call when they're booked.
+Cada persona del equipo puede conectar su propia cuenta de Google. Sus turnos aparecen en su
+Google Calendar, en un calendario con el nombre de cada comercio, y los servicios online reciben
+un enlace de Google Meet al reservarse.
 
-It's one way: OpenTurnly writes to Google and never reads anything back. Changes made to the
-events in Google aren't brought back to OpenTurnly.
+Es un solo sentido: Nyspero escribe en Google y nunca lee de vuelta. Los cambios hechos en los
+eventos de Google no se reflejan en Nyspero.
 
-## What people see
+## Qué ve la gente
 
-- **My account → Google Calendar**: **Connect Google Calendar** opens Google's consent screen.
-  Once connected, each business the person works in has a switch:
-  - a **professional** gets their own appointments;
-  - an **owner or admin** gets the whole team's appointments, or only the professionals they
-    choose.
-- In Google, OpenTurnly creates one calendar per business, named after the business (and renamed
-  with it), in the business's time zone. It can be hidden or recoloured like any other calendar.
-- Each event is titled with the customer's name and the service. Its description has the
-  customer's phone and email, the service, the professional, where it is, the price, the booking
-  code, the answers to the booking form's questions and a link to the agenda.
-- New, moved and cancelled appointments are written while the change is made. When Google
-  doesn't answer, the event is tried again a minute later, then with growing waits.
-- **Disconnect** asks whether to delete the business calendars from Google or keep them, and
-  revokes OpenTurnly's access.
+- **Mi cuenta → Google Calendar**: **Conectar Google Calendar** abre la pantalla de consentimiento
+  de Google. Una vez conectada, cada comercio donde trabaja la persona tiene un interruptor:
+  - un **profesional** ve sus propios turnos;
+  - un **propietario o admin** ve los de todo el equipo, o solo los de los profesionales que
+    elige.
+- En Google, Nyspero crea un calendario por comercio, con el nombre del comercio (y lo renombra
+  si cambia), en la zona horaria del comercio (`America/Argentina/Buenos_Aires` por defecto).
+  Se puede ocultar o recoloriar como cualquier otro calendario.
+- Cada evento lleva en el título el nombre del cliente y el servicio. La descripción incluye
+  teléfono y email del cliente, servicio, profesional, lugar, precio en ARS, código de turno,
+  respuestas del formulario y link a la agenda.
+- Los turnos nuevos, movidos y cancelados se escriben al hacer el cambio. Cuando Google no
+  responde, se reintenta un minuto después y con esperas crecientes.
+- **Desconectar** pregunta si se borran los calendarios del comercio de Google o se conservan, y
+  revoca el acceso de Nyspero.
 
-## Online services
+## Servicios online
 
-In **Services**, **Where it happens** can be **Online (Google Meet)** once Google Calendar is
-set up on the install. When an online service is booked:
+En **Servicios**, **Dónde ocurre** puede ser **Online (Google Meet)** una vez configurado Google
+Calendar en la instalación. Cuando se reserva un servicio online:
 
-1. The professional's own calendar creates the event with a Google Meet call and invites the
-   customer (when they left an email), so they join without asking to be let in. Google emails
-   them the invitation, and again when it moves or is cancelled.
-2. The call's link is kept on the appointment: the booking page shows it with **Join the video
-   call**, and so do the agenda and the phone apps.
-3. Messages use it too. `{{appointment.meeting_link}}` is the link, and
-   `{{appointment.location_address}}` is the link instead of an address, so the ready-made
-   WhatsApp, email and text templates say where to join without changes.
+1. El calendario del profesional crea el evento con una videollamada de Google Meet e invita
+   al cliente (si dejó email), para que entre sin pedir permiso. Google le envía la invitación,
+   y también los avisos de reprogramación o cancelación.
+2. El enlace de la llamada queda guardado en el turno: la página de reservas lo muestra con
+   **Unirse a la videollamada**, y también la agenda y las apps del teléfono.
+3. Los mensajes lo usan también. `{{appointment.meeting_link}}` es el enlace y
+   `{{appointment.location_address}}` toma el enlace en lugar de una dirección, así que las
+   plantillas listas de `wa.me`, WhatsApp, email y SMS dicen dónde unirse sin cambios.
 
-The booking page only offers an online service with professionals whose calendar is connected,
-since someone has to host the call. A business without professionals needs an owner or admin
-connected. Appointments the team books from the agenda are always allowed; without a connected
-calendar they have no call, and the agenda says so.
+La página de reservas solo ofrece un servicio online con profesionales que tienen el calendario
+conectado, porque alguien tiene que abrir la llamada. Un comercio sin profesionales necesita
+un propietario o admin conectado. Los turnos que el equipo carga desde la agenda siempre se
+permiten; sin calendario conectado no tienen llamada y la agenda lo indica.
 
-The customer sees the description of the event they're invited to, so the link to the agenda is
-left out of it.
+El cliente ve la descripción del evento al que fue invitado, así que el enlace a la agenda se
+omite de esa descripción.
 
-## Set it up on your install
+## Configuración en tu instalación
 
-You need a Google Cloud project with an OAuth client. It's free.
+Necesitás un proyecto de Google Cloud con un cliente OAuth. Es gratis.
 
-1. In the [Google Cloud console](https://console.cloud.google.com/), create a project (or use
-   one) and enable the **Google Calendar API**.
-2. Open **Google Auth Platform**:
-   - **Branding**: your app's name, a support email, and your domain as an authorized domain.
-   - **Audience**: **External** (or **Internal** if everyone uses your Google Workspace).
-   - **Data Access**: add `openid`, `.../auth/userinfo.email` and
-     `https://www.googleapis.com/auth/calendar.app.created`. All three are non-sensitive:
-     OpenTurnly only reaches the calendars it creates, never the person's own events.
-   - **Clients → Create client → Web application**, with this authorized redirect URI:
-     `https://<your install>/api/integrations/google/callback`.
-3. Set the client's id and secret, then restart:
+1. En la [consola de Google Cloud](https://console.cloud.google.com/), creá un proyecto (o usá
+   uno) y habilitá la **Google Calendar API**.
+2. Abrí **Google Auth Platform**:
+   - **Branding**: nombre de la app, email de soporte y tu dominio como dominio autorizado
+     (`nyspero.com.ar` o el dominio propio que uses).
+   - **Audience**: **External** (o **Internal** si todos usan tu Google Workspace).
+   - **Data Access**: agregá `openid`, `.../auth/userinfo.email` y
+     `https://www.googleapis.com/auth/calendar.app.created`. Los tres son no sensibles:
+     Nyspero solo alcanza los calendarios que crea, nunca los eventos personales.
+   - **Clients → Create client → Web application**, con esta URI de redirección autorizada:
+     `https://<host de la instalación>/api/integrations/google/callback`, por ejemplo
+     `https://nyspero.com.ar/api/integrations/google/callback`.
+3. Definí el client id y el secret, y reiniciá:
 
    ```bash
    GOOGLE_CLIENT_ID=1234567890-abc.apps.googleusercontent.com
    GOOGLE_CLIENT_SECRET=GOCSPX-...
    ```
 
-Google shows the secret only when the client is created. Without both variables the feature is
-hidden.
+Google muestra el secret solo al crear el cliente. Sin ambas variables la función queda oculta.
 
-While the app is in **Testing**, only the test users listed under **Audience** can connect, and
-Google asks them to connect again every 7 days. Publish it to stop that. With only these scopes,
-Google reviews just the app's name and logo, if you set one.
+Mientras la app está en **Testing**, solo los usuarios de prueba listados en **Audience** pueden
+conectar y Google les pide reconectar cada 7 días. Publicala para evitarlo. Con solo estos
+scopes, Google revisa únicamente el nombre y el logo de la app, si los pusiste.
 
-### Several addresses
+### Varios hostnames
 
-Google sends people back to one exact address. If your install answers on several hostnames,
-register one of them as the redirect URI and set it in `GOOGLE_REDIRECT_URL`. Every consent
-carries the address it started from in its `state` (signed with `SECRET`); read it there with
-`stateOrigin` from `apps/server/src/lib/google-calendar.ts` and redirect to the same path on that
-address, with the same query string. The install checks everything again when the request
-arrives.
+Google devuelve a la gente a una dirección exacta. Si tu instalación responde en varios hostnames
+(apex, `{slug}.nyspero.com.ar` y dominios propios), registrá uno como URI de redirección y
+definilo en `GOOGLE_REDIRECT_URL`. Cada consentimiento lleva la dirección de origen en `state`
+(firmado con `SECRET`); leela con `stateOrigin` de `apps/server/src/lib/google-calendar.ts` y
+redirigí al mismo path en ese host, con la misma query. La instalación valida todo de nuevo al
+recibir el pedido.
 
-## For developers
+## Para desarrolladores
 
-- `src/lib/google-calendar.ts`: the consent round trip, tokens and the Calendar API calls,
-  over `fetch`. `GOOGLE_OAUTH_URL` and `GOOGLE_API_URL` point it elsewhere (tests use a fake).
-- `src/lib/calendar-sync.ts`: who gets which appointment, the business calendars, writing and
-  retrying the copies. Retries run with the automations' `sweep()`, so anything that drives the
-  automations from a scheduler drives them too.
-- `src/routes/calendar.ts`: `/api/integrations/google/start` and `/callback`, and
+- `src/lib/google-calendar.ts`: ida y vuelta del consentimiento, tokens y llamadas a Calendar API
+  sobre `fetch`. `GOOGLE_OAUTH_URL` y `GOOGLE_API_URL` permiten apuntar a otro lugar (tests
+  usan un fake).
+- `src/lib/calendar-sync.ts`: a quién le toca cada turno, calendarios del comercio, escritura y
+  reintentos. Los reintentos corren con el `sweep()` de las automatizaciones.
+- `src/routes/calendar.ts`: `/api/integrations/google/start` y `/callback`, y
   `GET`/`PATCH`/`DELETE /api/me/calendar`.
-- Tokens are encrypted with `SECRET` (`src/lib/secrets.ts`) and never leave the server.
+- Los tokens se cifran con `SECRET` (`src/lib/secrets.ts`) y nunca salen del servidor.

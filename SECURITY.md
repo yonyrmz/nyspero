@@ -1,40 +1,74 @@
-# Security policy
+# Política de seguridad de Nyspero
 
-OpenTurnly stores personal data (names, emails, phone numbers) for the businesses that use it,
-so we take security reports seriously.
+Nyspero es un SaaS multi-tenant de turnos para comercios argentinos y trata datos personales de
+clientes y de equipos de esos comercios, por lo que las reportes de seguridad se toman en serio.
 
-## Reporting a vulnerability
+**Repositorio previsto:** `https://github.com/yonyrmz/nyspero`.
+**Correo de seguridad:** `[PENDIENTE: definir correo de seguridad de Nyspero]`.
 
-**Please do not open a public issue.** Report it privately through GitHub:
-go to the repository's **Security** tab and choose **Report a vulnerability**.
+## Cómo reportar una vulnerabilidad
 
-Include the version (or commit), how to reproduce the issue and what an attacker could do.
-We will acknowledge your report within a few days and keep you updated until it is fixed.
-We are happy to credit you in the release notes.
+**No abras un issue público.** Reportala en privado:
 
-## Supported versions
+- Por correo a `[PENDIENTE: definir correo de seguridad de Nyspero]`, o
+- En la pestaña **Security** del repositorio previsto, si ya está habilitado **Report a vulnerability**.
 
-Security fixes go into the latest release of the current major version (for example
-`1.4.2` → `1.4.3`). Update to it to stay protected; see the
-[self-hosting guide](docs/self-hosting.md) for how.
+Incluí la versión (o commit), cómo reproducir el problema y qué podría hacer un atacante.
+Acusamos recibo en unos días y mantenemos el seguimiento hasta que esté resuelto. Podemos
+reconocer tu reporte en las notas de la versión si lo deseás.
 
-## What is built in
+## Versiones soportadas
 
-- **Database**: every query goes through Drizzle with its values sent as parameters, never
-  pasted into SQL, so input can't change a query.
-- **Sign-in**: passwords are hashed with scrypt and need at least 10 characters. Sign-in
-  attempts are limited per network (3 every 10 seconds in production), and changing your
-  email or password in "My account" waits 15 minutes after 5 wrong current passwords.
-- **Sessions**: the session cookie is `HttpOnly`, `SameSite=Lax`, and `Secure` when
-  `APP_URL` uses `https`. Changes made with it are refused unless they come from the
-  install's own pages (`APP_URL`), so other sites can't act for someone signed in.
-- **Framing**: pages refuse to be shown inside other websites (`X-Frame-Options`), so nobody
-  can trick a signed-in user into clicking through someone else's page. The one exception
-  is a business's booking page opened with `?embed`, made to sit in the business's own
-  website ([docs/embed.md](docs/embed.md)); it shows no admin and needs no sign-in.
-- **Access**: every business route checks that the person belongs to that business and what
-  their role allows; records are always looked up within the business.
-- **AI agent keys** are stored hashed and shown once. **Webhooks** are signed, go out only
-  over `https` and can't reach the server's own network unless you allow it.
-- **Bookings** are guarded against bots and floods without third-party services: a
-  proof-of-work puzzle, limits per network, phone and email, and a surge brake.
+Las correcciones de seguridad van en el último release de la versión major actual (por ejemplo
+`1.5.1` → `1.5.2`). Actualizá a esa versión para estar protegido; el procedimiento está en
+[docs/self-hosting.md](docs/self-hosting.md#actualización).
+
+## Tratamiento de datos personales
+
+- **Responsable del tratamiento**: cada comercio es responsable de los datos de sus clientes
+  (nombre, teléfono, email, dirección, respuestas del formulario de reserva, notas, fecha de
+  nacimiento, DNI y género cuando se solicitan) y de los de su equipo. Nyspero actúa como
+  plataforma que aloja y procesa esos datos por cuenta del comercio, y como responsable de los
+  datos de las cuentas de administración y facturación del SaaS.
+- **Aislamiento entre comercios**: el tenant se deriva del `Host` resuelto (subdominio
+  `{slug}.nyspero.com.ar` o dominio propio verificado) o de la sesión/API key validada contra
+  ese host; nunca se acepta `businessId` editable del cliente. La base PostgreSQL aplica además
+  Row Level Security con un rol de runtime `NOBYPASSRLS`.
+- **Finalidad**: gestionar turnos, cobrar señas en ARS, enviar confirmaciones y recordatorios,
+  procesar encuestas y alimentar integraciones configuradas por el comercio (Mercado Pago,
+  Resend, `wa.me`, WhatsApp Cloud API, Twilio, Google Calendar/Meet y webhooks). No se venden
+  datos ni se usan con fines publicitarios.
+- **Datos de pago**: los datos de tarjeta se ingresan en la página de Mercado Pago y nunca pasan
+  por los servidores de Nyspero; solo se guarda el estado del pago y los identificadores de
+  la orden.
+- **Conservación y borrado**: el historial de entregas de workflows y avisos se conserva 30 días.
+  El comercio puede eliminar o fusionar clientes desde el panel y borrar su negocio con todos
+  sus datos asociados. Las copias de seguridad deben administrarse con la misma política de
+  retención que la base.
+- **Derechos de las personas**: en el marco de la Ley 25.326 de Protección de Datos Personales y
+  normativa complementaria, quien quiera ejercer derechos de acceso, rectificación o supresión
+  puede contactar al comercio que reservó el turno y, para datos de la plataforma, a
+  `[PENDIENTE: definir correo de privacidad de Nyspero]`.
+- **Transferencias**: los webhooks salen solo por HTTPS y nunca hacia la red interna del
+  servidor salvo que se habilite expresamente `WEBHOOKS_ALLOW_PRIVATE=true`.
+
+## Qué está implementado
+
+- **Base de datos**: todas las consultas usan Drizzle con valores parametrizados, nunca
+  concatenados en SQL.
+- **Acceso**: contraseñas hasheadas con scrypt (mínimo 10 caracteres), límites de intentos por
+  red y espera de 15 minutos tras 5 contraseñas actuales incorrectas. Cada ruta de comercio
+  verifica pertenencia y rol, y los registros se buscan siempre dentro del comercio.
+- **Sesiones**: cookie `HttpOnly`, `SameSite=Lax` y `Secure` cuando `APP_URL` usa `https`.
+  Los cambios requieren origen propio (`APP_URL` o `requestOrigin` del host resuelto).
+- **Framing**: las páginas rechazan ser incrustadas (`X-Frame-Options`), con excepción de la
+  página pública abierta con `?embed` para el sitio del comercio ([docs/embed.md](docs/embed.md)).
+- **Claves de agentes y webhooks**: las claves MCP con prefijo `ny_` se guardan hasheadas y se
+  muestran una sola vez. Cada entrega de workflow lleva `X-Nyspero-Signature`
+  (HMAC-SHA256 de `<timestamp>.<body>` con `x-nyspero-timestamp`, `x-nyspero-event`,
+  `x-nyspero-delivery`, `x-nyspero-test` y `x-nyspero-client-ip` cuando aplica); el JWT opcional
+  firma con `iss: "nyspero"`.
+- **Secretos**: credenciales de integraciones y tokens se cifran con `SECRET` y nunca vuelven
+  al navegador.
+- **Reservas**: protección contra bots y floods autohospedada (prueba de trabajo ALTCHA,
+  límites por red, teléfono y email, y freno ante picos).

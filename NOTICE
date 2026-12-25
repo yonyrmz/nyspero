@@ -1,0 +1,11 @@
+NOTICE — Nyspero
+=================
+
+Nyspero se basa en OpenTurnly (https://github.com/sarrazola/openturnly), MIT License, Copyright (c) OpenTurnly contributors.
+
+El texto completo de la licencia MIT y el aviso original de copyright se conservan sin cambios en LICENSE:
+Copyright (c) 2026 Juan Pablo Ortiz and OpenTurnly contributors.
+
+En cumplimiento de la licencia MIT, toda copia o porción sustancial de este software debe
+incluir el aviso de copyright de OpenTurnly y el texto de la licencia, además de este NOTICE.
+Los cambios propios de Nyspero se distribuyen bajo la misma licencia MIT.

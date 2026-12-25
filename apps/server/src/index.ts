@@ -16,7 +16,7 @@ const app = createApp({ db, auth, config });
 const stopAutomations = app.automations.start();
 
 const server = serve({ fetch: app.fetch, port: config.port }, () => {
-  console.log(`OpenTurnly ${VERSION} is running at ${config.appUrl}`);
+  console.log(`Nyspero ${VERSION} is running at ${config.appUrl}`);
   console.log(
     config.databaseUrl
       ? "Database: PostgreSQL"

@@ -1,4 +1,4 @@
-import { formatPhone, instantToZoned, staffBookingSchema, todayIn } from "@openturnly/core";
+import { formatPhone, instantToZoned, staffBookingSchema, todayIn } from "@nyspero/core";
 import { Search, UserRound, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";

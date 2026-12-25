@@ -6,7 +6,7 @@ import { createTestApp } from "./helpers.ts";
 
 /** A web build with just what these checks need. */
 function webBuild() {
-  const dir = mkdtempSync(path.join(tmpdir(), "openturnly-web-"));
+  const dir = mkdtempSync(path.join(tmpdir(), "nyspero-web-"));
   writeFileSync(path.join(dir, "index.html"), "<!doctype html><div id=root></div>");
   writeFileSync(path.join(dir, "embed.js"), "(() => {})();");
   return dir;

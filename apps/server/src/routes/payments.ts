@@ -1,4 +1,4 @@
-import { paymentConnectionSchema } from "@openturnly/core";
+import { paymentConnectionSchema } from "@nyspero/core";
 import { Hono } from "hono";
 import type { PaymentConnection } from "../db/schema.ts";
 import { type AppEnv, apiError, type BusinessEnv, type Deps, parseBody } from "../lib/http.ts";

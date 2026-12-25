@@ -1,4 +1,4 @@
-import { giftCardPatchSchema, giftCardSchema, giftCodeSchema } from "@openturnly/core";
+import { giftCardPatchSchema, giftCardSchema, giftCodeSchema } from "@nyspero/core";
 import { and, desc, eq } from "drizzle-orm";
 import { Hono } from "hono";
 import {

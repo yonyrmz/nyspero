@@ -1,231 +1,245 @@
-# Architecture
+# Arquitectura
 
-OpenTurnly is a modular monolith: one Node.js process serves the API, the web app and (soon)
-the background jobs, backed by PostgreSQL. The goal is an install that is a single
-`docker compose up`, and a codebase a newcomer can read in an afternoon.
+Nyspero es un monolito modular: un solo proceso de Node.js sirve la API, la app web y el loop
+de tareas en segundo plano, respaldado por PostgreSQL. El objetivo es una instalación que
+arranca con `docker compose up -d` y un código que un desarrollador nuevo puede leer en una
+tarde. Es un fork de OpenTurnly v1.5.1 (MIT), especializado en comercios argentinos.
 
 ```
- Customer ──► https://example.com/<slug>      public booking page
- Website  ──► https://example.com/embed.js    the same page inside it (/<slug>?embed)
- Business ──► https://example.com/admin       admin panel
+ Cliente  ──► https://{slug}.nyspero.com.ar           página pública de reservas
+ Sitio    ──► https://{slug}.nyspero.com.ar/embed.js  la misma página dentro de su sitio
+ Comercio ──► https://{slug}.nyspero.com.ar/admin     panel de administración
+ Apex     ──► https://nyspero.com.ar                  registro self-service y superadmin
                        │
- ┌─────────────────────▼────────── openturnly container ┐
- │ Node.js + Hono                                   │
- │   /api/auth/*     Better Auth (sessions)         │
- │   /api/setup      first-run owner account        │
- │   /api/businesses admin API (session required)   │
- │   /api/invitations                               │
- │   /api/public/*   booking page data, no login    │
- │   /*              built React app (SPA fallback) │
- └─────────────────────┬────────────────────────────┘
+ ┌─────────────────────▼───────────── servicio nyspero ──────────┐
+ │ Node.js + Hono                                               │
+ │   /api/auth/*     Better Auth (sesiones)                     │
+ │   /api/setup      cuenta de propietario en instalaciones own  │
+ │   /api/registro   alta self-service en el apex               │
+ │   /api/businesses API de administración (sesión requerida)   │
+ │   /api/invitations                                           │
+ │   /api/public/*   datos de reservas, sin login               │
+ │   /<slug>/mcp     servidor MCP con clave ny_…                │
+ │   /*              app React compilada (SPA fallback)         │
+ └─────────────────────┬────────────────────────────────────────┘
                        ▼
-          PostgreSQL 18 (db container, postgres-data volume)
-          — or embedded PGlite in development and tests
+       PostgreSQL 18 (servicio nyspero-db, volumen nyspero-db-data)
+       — o PGlite embebido en desarrollo y tests
 ```
 
-## Packages
+Los workspaces del monorepo publican `@nyspero/core`, `@nyspero/server` y `@nyspero/web`.
 
-| Path            | Role                                                                                                                                                    |
-| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `packages/core` | Pure domain code shared by server and web: Zod schemas, slug rules. Later the availability engine. No I/O, so it is easy to test.                       |
-| `apps/server`   | Hono app (`src/app.ts`), routes, Better Auth setup, Drizzle schema and migrations (PostgreSQL). Runs TypeScript directly through Node's type stripping. |
-| `apps/web`      | React + Vite app: setup, sign-in, invitations, admin panel and public pages. The admin panel is a lazy-loaded chunk so the public page stays light.     |
+El puerto publicado en el host se define con `NYSPERO_PORT` (3000 por defecto); el secreto de
+sesión se guarda en el volumen `nyspero-data`.
 
-## Accounts and access
+## Paquetes
 
-- The **owner** (`users.role = "owner"`) is created on first run through `/api/setup`,
-  which closes as soon as an owner exists. The owner sees every business.
-- Public sign-up is disabled. Other people get accounts through **invitations**: the owner
-  enters an email, OpenTurnly returns a one-time link valid for 7 days. Only a SHA-256 hash of
-  the token is stored.
-- **Members** (`business_members`) only see the businesses they were added to. Requests for
-  other businesses return 404 so their existence is not revealed.
-- Sessions are HTTP-only cookies managed by Better Auth. Failed sign-ins are rate limited
-  per client IP; the IP comes from the socket, or from `X-Forwarded-For` when
-  `TRUST_PROXY=true` (see `src/lib/client-ip.ts`).
+| Path            | Rol                                                                                                                                                                               |
+| --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `packages/core` | Código de dominio puro compartido por server y web: esquemas Zod, reglas de slugs, teléfonos y calendario. Sin I/O, fácil de testear. Publicado como `@nyspero/core`.             |
+| `apps/server`   | App Hono (`src/app.ts`), rutas, Better Auth, esquema Drizzle y migraciones (PostgreSQL). Ejecuta TypeScript directo con type stripping de Node. Publicado como `@nyspero/server`. |
+| `apps/web`      | App React + Vite: setup, login, invitaciones, panel y páginas públicas. El panel es un chunk cargado bajo demanda para que la página pública sea liviana.                         |
 
-### Bots on the booking page
+## Cuentas y acceso
 
-Anyone can reach the public booking page, so fake bookings are held back in layers, all
-self-hosted and free (`src/lib/booking-guard.ts`):
+- El **propietario** (`users.role = "owner"`) se crea en el primer arranque mediante
+  `/api/setup` en instalaciones autohospedadas, o desde el Registration en el apex SaaS. Ve
+  todos los comercios y la consola de superadministración.
+- En la modalidad SaaS, el alta de comercios es **self-service** en `nyspero.com.ar`: valida
+  slug, email, contraseña y nombre del comercio, crea el negocio en borrador con ARS,
+  `America/Argentina/Buenos_Aires` y `es`, asigna rol `admin`, abre un trial de 14 días y
+  redirige a `https://{slug}.nyspero.com.ar/admin?onboarding=1`.
+- En instalaciones autohospedadas el registro público sigue deshabilitado: las personas se
+  suman por **invitaciones** que devuelve el propietario, con link de un solo uso válido 7 días.
+  Solo se guarda el hash SHA-256 del token.
+- **Miembros** (`business_members`) solo ven los comercios a los que fueron agregados. Las
+  solicitudes de otros comercios devuelven 404 para no revelar su existencia.
+- **Aislamiento multi-tenant**: `businessId` se resuelve del `Host` (subdominio activo o
+  dominio propio verificado) o de la sesión/API key validada contra ese host; nunca se acepta
+  un `businessId` proveniente de body, query o header editable. PostgreSQL refuerza el
+  aislamiento con Row Level Security y un rol de runtime `NOBYPASSRLS`.
+- Las sesiones son cookies HTTP-only administradas por Better Auth. Los intentos fallidos de
+  login se limitan por IP; la IP viene del socket o de `X-Forwarded-For` cuando
+  `TRUST_PROXY=true`, y el header interno de propagación es `x-nyspero-client-ip`
+  (ver `src/lib/client-ip.ts`).
 
-- **Proof of work** ([ALTCHA](https://altcha.org), MIT). `GET .../challenge` returns a signed
-  puzzle (PBKDF2-SHA-256) that the page solves in Web Workers while the visitor picks a
-  time; about a second on a phone. Each booking needs a proof: signed for that business,
-  valid 10 minutes, spent on use, and solved no sooner than 3 seconds after it was issued.
-- **Rate limits** per network (IPv4 address or IPv6 /64), per phone or email, and for
-  challenges and availability. Internal addresses (a proxy without `TRUST_PROXY`, the
-  Docker Desktop gateway) can't tell visitors apart, so network limits skip them rather
-  than block everyone together.
-- **Surge brake** per business: when online bookings in the last hour reach
-  `max(12, 2 × the busiest hour of the previous two weeks)`, for an hour puzzles take
-  about 20 times longer, each network gets 2 bookings per hour, admins see a warning in the
-  calendar, and at twice the threshold online bookings stop until the hour is over.
-- A honeypot field, and at most 3 upcoming bookings per customer.
+### Bots en la página de reservas
 
-No free defense stops a determined attacker completely; the aim is that filling a
-calendar is slow, costly and noticed. The owner is warned in the admin panel when a proxy
-forwards requests but `TRUST_PROXY` is off. Limits and spent proofs live in memory, which
-suits the single-process install.
+Cualquiera puede abrir la página pública, así que las reservas falsas se frenan en capas, todas
+autohospedadas y sin costo (`src/lib/booking-guard.ts`):
 
-### The booking page inside other websites
+- **Prueba de trabajo** ([ALTCHA](https://altcha.org), MIT). `GET .../challenge` devuelve un
+  puzzle firmado (PBKDF2-SHA-256) que la página resuelve en Web Workers mientras la persona
+  elige horario; alrededor de un segundo en un teléfono. Cada reserva consume una prueba
+  firmada para ese comercio, válida 10 minutos, de uso único y resuelta al menos 3 segundos
+  después de emitida.
+- **Límites** por red (IPv4 o IPv6 /64), por teléfono o email, y para desafíos y
+  disponibilidad. Las direcciones internas (un proxy sin `TRUST_PROXY`, el gateway de Docker
+  Desktop) no distinguen visitantes, así que se omiten en lugar de bloquear a todos juntos.
+- **Freno ante picos** por comercio: cuando las reservas online de la última hora llegan a
+  `max(12, 2 × la hora más cargada de las últimas dos semanas)`, durante una hora los puzzles
+  toman unas 20 veces más, cada red tiene 2 reservas por hora, los admins ven un aviso en la
+  agenda y al doble del umbral se detienen las reservas online hasta que pase la hora.
+- Un campo honeypot y un máximo de 3 turnos próximos por cliente.
 
-`apps/web/public/embed.js` turns `<div data-openturnly="<slug>">` elements on a business's
-own website into an iframe of `/<slug>?embed=1`, or a floating button that opens
-`/<slug>?embed=popup` over the page. In embed mode the page drops its background and header
-and posts `openturnly:height` (on every resize), `openturnly:step` and `openturnly:close`
-to the website, which sizes the frame, scrolls to its top or closes the popup; the script
-only listens to messages from the install's origin and from its own frames. Every response
-gets `X-Frame-Options: SAMEORIGIN` from Hono's secure headers, except a booking page path
-(one segment that is a valid, unreserved slug) with `?embed`, which gets
-`Content-Security-Policy: frame-ancestors *` instead (`src/app.ts`). `embed.js` is served
-with `Cross-Origin-Resource-Policy: cross-origin` so other sites can load it.
+Ninguna defensa gratuita detiene por completo a un atacante decidido; el objetivo es que
+llenar una agenda sea lento, caro y visible. Los límites y pruebas consumidas viven en memoria,
+lo que adecua a la instalación de un solo proceso.
+
+### La página de reservas dentro de otros sitios
+
+`apps/web/public/embed.js` convierte los elementos `<div data-nyspero="<slug>">` en un iframe
+de `/<slug>?embed=1`, o en un botón flotante que abre `/<slug>?embed=popup` sobre la página.
+En modo embed la página quita fondo y encabezado y publica `nyspero:height` (en cada cambio
+de tamaño), `nyspero:step` y `nyspero:close` al sitio, que ajusta el alto, vuelve arriba o
+cierra el popup; el script solo escucha mensajes del origen de la instalación y de sus
+propios frames. Las respuestas reciben `X-Frame-Options: SAMEORIGIN` de los secure headers de
+Hono, salvo la ruta pública con `?embed`, que recibe
+`Content-Security-Policy: frame-ancestors *` (`src/app.ts`). `embed.js` se sirve con
+`Cross-Origin-Resource-Policy: cross-origin`.
 
 ### Roles
 
-The instance owner can do everything. Each business member has a role:
+El propietario de la instancia puede hacer todo. Cada miembro de un comercio tiene un rol:
 
-- `admin`: everything about that business, including its users (but not creating or
-  deleting businesses).
-- `professional`: linked to one professional profile (`business_members.resource_id`).
-  The scoped router lets them reach only their agenda routes; the appointment routes then
-  narrow lists, free times and changes to their own profile. They can book and move their
-  own appointments but not cancel them.
+- `admin`: todo sobre ese comercio, incluidos sus usuarios (pero no crear ni borrar comercios).
+- `professional`: vinculado a un perfil de profesional (`business_members.resource_id`).
+  El router acotado solo permite rutas de agenda; las rutas de turnos limitan listados,
+  horarios libres y cambios a su propio perfil. Pueden cargar y mover sus turnos, pero no
+  cancelarlos.
 
-Admins create accounts with a password (`POST /members`) instead of sending an invitation
-link; resetting a password signs the person out everywhere. An admin can only reset the
-password of someone who works exclusively in businesses they manage.
+Los admins crean cuentas con contraseña (`POST /members`); resetear una contraseña cierra la
+sesión en todos los dispositivos. Un admin solo puede resetear la contraseña de alguien que
+trabaje exclusivamente en comercios que administra.
 
-Each business has its own sign-in page, `/<slug>/login`, with its name, logo and colours.
-Accounts are the same as on `/login` (one per email for the whole install); the business
-page only signs out anyone without access to that business and takes members straight to
-it. The browser remembers which page was used, so signing out returns there.
+Cada comercio tiene su propia página de login en `/<slug>/login`, con nombre, logo y colores.
+Las cuentas son las mismas que en `/login` (una por email en toda la instalación); la página
+del comercio cierra la sesión a quien no tiene acceso y lleva a los miembros directo a su
+agenda. El navegador recuerda qué página usó para volver al salir.
 
-### AI agents (MCP)
+### Agentes de IA (MCP)
 
-Each business has an MCP server at `/<slug>/mcp` (Streamable HTTP, stateless, official SDK
-v2; `src/routes/mcp.ts`). Requests need an access key of that business
-(`Authorization: Bearer ot_…`), created in Settings → Integrations (MCP); only its SHA-256 hash
-is stored (`api_keys`). The key's kind picks the tools (`src/mcp/`):
+Cada comercio tiene un servidor MCP en `/<slug>/mcp` (Streamable HTTP, stateless, SDK oficial
+v2; `src/routes/mcp.ts`). Las pedidos exigen una clave de ese comercio
+(`Authorization: Bearer ny_…`), creada en Configuración → Integraciones (MCP); solo se guarda
+su hash SHA-256 (`api_keys`). El prefijo `ny_` identifica las claves de Nyspero. El tipo de
+clave define las herramientas (`src/mcp/`):
 
-- `agent`, for bots that talk to customers: business info, services, professionals, free
-  times, booking, and finding, moving or cancelling an appointment with its booking code
-  plus the customer's phone or email (any mismatch reads as "not found"), within the
-  business's `customer_change_notice_min`.
-- `admin`: the same with the business's own rules, plus calendar, customers, services,
-  professionals, hours, closures, holidays, booking rules and a summary.
+- `agent`, para bots que atienden a clientes: info del comercio, servicios, profesionales,
+  horarios libres, reserva y búsqueda, reprogramación o cancelación por código de turno más
+  teléfono o email del cliente (cualquier diferencia se lee como "no encontrado"), dentro de
+  `customer_change_notice_min`.
+- `admin`: lo anterior más las reglas del comercio, agenda, clientes, servicios,
+  profesionales, horarios, cierres, feriados, reglas de reserva y un resumen.
 
-Tools call OpenTurnly's own HTTP API with the key (admin keys act as an admin on
-`/api/businesses/:id/…`; any key of the business skips the booking page's puzzle and
-network limits), so they follow the same validation and rules. Appointments they create are
-marked `source = agent` with the key's name. A key can't manage keys, and keys of another
-business get 401.
+Las herramientas llaman a la propia API HTTP de Nyspero con la clave (las `admin` actúan como
+admin en `/api/businesses/:id/…`; cualquier clave del comercio salta el puzzle y los límites de
+red de la página pública), así que siguen la misma validación y reglas. Los turnos creados se
+marcan `source = agent` con el nombre de la clave. Una clave no puede gestionar claves y las
+claves de otro comercio reciben 401.
 
-### Automations (outgoing webhooks)
+### Automatizaciones (webhooks salientes)
 
-A business's automations (`automations`) are a trigger (an appointment is created, moved
-or cancelled, or some time before or after it) plus an ordered list of steps (`actions`,
-jsonb): up to five webhook steps, each POSTing appointment data to a URL, and wait steps
-that delay the webhook steps after them (`sendingSteps` in `src/lib/automations.ts` adds
-the waits up). Each webhook step gets its own delivery, so one failing receiver doesn't
-hold back the others. Every send is a row in `automation_deliveries`, which is both
-the queue and the history: changes queue a row right away; a loop inside the server
-process (every 15 seconds, no extra service) finds reminders and follow-ups that came due
-(a `dedupe_key` of automation, appointment and time keeps each from going out twice) and
-sends what's pending, retrying after 1, 5 and 30 minutes. Deliveries are signed with the
-automation's secret (`X-OpenTurnly-Signature`, HMAC-SHA256 of `<timestamp>.<body>`), and
-destinations inside the server's network are refused unless `WEBHOOKS_ALLOW_PRIVATE=true`.
+Las automatizaciones (`automations`) de un comercio combinan un disparador (turno creado,
+reprogramado o cancelado, o cierto tiempo antes o después) con una lista ordenada de pasos
+(`actions`, jsonb): hasta 5 pasos de webhook que postean datos del turno a una URL, y pasos
+de espera que retrasan los pasos siguientes (`sendingSteps` en `src/lib/automations.ts` suma
+las esperas). Cada paso tiene su propia entrega, así que un receptor que falla no detiene a
+los demás. Cada envío es una fila en `automation_deliveries`, que es a la vez cola e
+historial: los cambios encolan al instante; un loop dentro del proceso (cada 15 segundos, sin
+servicio extra) encuentra recordatorios y seguimientos que vencieron (una `dedupe_key` de
+automatización, turno y momento evita duplicados) y envía lo pendiente, reintentando a los
+1, 5 y 30 minutos.
 
-A step can also message the customer, by WhatsApp (`src/lib/whatsapp.ts`) or email
-(`src/lib/email.ts`), through the same queue and history. Both are set once per install in
-**Channels** (`src/routes/channels.ts`, owner only), with the environment as a fallback.
-Credentials are encrypted with `SECRET` (`src/lib/secrets.ts`), and WhatsApp's delivery updates
-arrive at `/api/public/whatsapp` signed with the app secret.
+Cada entrega incluye las cabeceras `x-nyspero-event`, `x-nyspero-delivery`,
+`x-nyspero-timestamp`, `x-nyspero-test` (en pruebas) y `x-nyspero-client-ip` cuando aplica, y
+se firma con `X-Nyspero-Signature` (HMAC-SHA256 de `<timestamp>.<body>` con el secreto de la
+automatización). El JWT opcional de autenticación lleva `iss: "nyspero"`. Los destinos dentro
+de la red del servidor se rechazan salvo `WEBHOOKS_ALLOW_PRIVATE=true`.
 
-Online payments (`src/lib/payments.ts`, [payments.md](payments.md)) belong to each business, not
-to the install. Booking holds the time as `pending_payment`; the order's state at Mercado Pago is
-what counts, read when the customer comes back, on a notification and on every sweep, so a lost
-notification changes nothing.
+Un paso también puede mensajear al cliente por `wa.me`, WhatsApp Cloud API
+(`src/lib/whatsapp.ts`) o email con Resend/SMTP (`src/lib/email.ts`), por la misma cola e
+historial. Las credenciales se cifran con `SECRET` (`src/lib/secrets.ts`).
 
-## Validation and errors
+Los pagos online (`src/lib/payments.ts`, [payments.md](payments.md)) pertenecen a cada
+comercio, no a la instalación: seña opcional en ARS con Mercado Pago Argentina. La reserva
+retiene el horario como `pending_payment`; el estado de la orden en Mercado Pago manda, se
+lee al volver el cliente, en la notificación y en cada barrido.
 
-The same Zod schemas from `@openturnly/core` validate forms in the browser and requests on
-the server. Errors are returned as stable codes (`{ error: { code, fields } }`) and
-translated by the web app, so the API stays language-neutral.
+## Validación y errores
 
-The schemas also clean what people type, so the same value is never stored two ways:
-names are trimmed with single spaces, emails trimmed and lowercased, and phone numbers
-parsed with `libphonenumber-js` and stored in E.164 (`+573001234567`). The web app shows
-them back with `formatPhone` (`+57 300 1234567`).
+Los mismos esquemas Zod de `@nyspero/core` validan formularios en el navegador y pedidos en
+el servidor. Los errores se devuelven con códigos estables (`{ error: { code, fields } }`) y
+la app web los traduce al `es-AR` del comercio.
 
-## Data
+Los esquemas normalizan lo que escribe la persona: nombres sin espacios repetidos, emails en
+minúsculas y teléfonos parseados con `libphonenumber-js` y guardados en E.164
+(`+5491123456789`). La app web los muestra con `formatPhone` (`+54 9 11 2345-6789`).
 
-Tables: `users`, `sessions`, `accounts`, `verifications` (Better Auth), `businesses`,
-`business_members`, `invitations`, `business_images`, `services`, `resources` (staff,
-courts…), `resource_services`, `weekly_hours`, `closures`, `holiday_overrides`,
-`customers`, `appointments`. See
-[`apps/server/src/db/schema.ts`](../apps/server/src/db/schema.ts).
+## Datos
 
-Conventions:
+Tablas: `users`, `sessions`, `accounts`, `verifications` (Better Auth), `businesses`,
+`business_members`, `invitations`, `business_images`, `services`, `resources` (profesionales,
+canchas…), `resource_services`, `weekly_hours`, `closures`, `holiday_overrides`,
+`customers`, `appointments`, además de las tablas de dominios, suscripciones y métricas de
+Nyspero. Ver [`apps/server/src/db/schema.ts`](../apps/server/src/db/schema.ts).
 
-- IDs are random strings (UUIDs for OpenTurnly tables).
-- Timestamps are stored as milliseconds since epoch (UTC).
-- Each business has an IANA time zone. Opening hours are stored as wall-clock times
-  in that zone and appointments as UTC instants.
-- Prices are integers in the currency's minor unit; the currency belongs to the business.
-- Tokens sent in links are stored hashed.
-- The holiday country is not stored: it is the country of the business's time zone
-  (`countryForTimeZone`, built from date-holidays' data), so holidays and appointment
-  times always agree. Changing to another country's zone resets per-holiday exceptions.
-- Customers are matched by mobile number (E.164), then email (unique per business); either
-  may be empty, never both. A booking only fills in what the record is missing. The same
-  customer can't book two overlapping appointments (`already_booked`).
-- Each business has a `bookingForm` (JSON): phone/email rules and extra questions.
-  `bookingDetailsSchema(form)` in `@openturnly/core` validates a booking against it on both
-  sides; answers are stored on the appointment with the question text as it was asked.
-  Each appointment has a random 6-character `code` (no 0/O or 1/I), unique across the
-  install.
-- Closures are date ranges (`date`..`endDate`, inclusive); availability expands them into
-  closed days inside the requested window.
-- The booking page accent (`brandColor`) is a hex string and its background a named
-  `pageTheme` (`soft`, `aurora`, `cover`, `plain`, `dark`). The web app turns
-  the brand colour into the `--color-brand-*` CSS variables, so every `brand-*` utility
-  follows it, and picks dark or white text on it by contrast.
-- The public page's logo and cover live in `business_images` (`bytea`), so a backup of the
-  database is a backup of everything. The browser resizes them before upload (at most
-  1600×900); the server checks the file signature and serves them with immutable,
-  versioned URLs.
+Convenciones:
 
-## Availability and booking
+- IDs son strings aleatorios (UUIDs).
+- Timestamps se guardan en milisegundos desde epoch (UTC).
+- Cada comercio tiene una zona horaria IANA (`America/Argentina/Buenos_Aires` por defecto).
+  Los horarios de apertura son hora local y los turnos son instantes UTC.
+- Precios son enteros en la unidad menor de la moneda (centavos de ARS); la moneda pertenece
+  al comercio.
+- Los tokens enviados por link se guardan hasheados.
+- El país de feriados se deriva de la zona horaria (`countryForTimeZone`, con datos de
+  date-holidays), así que feriados y horarios siempre coinciden.
+- Clientes se emparejan por móvil E.164, y si no, por email (único por comercio); uno de los
+  dos puede faltar, nunca ambos. Un mismo cliente no puede tener dos turnos superpuestos
+  (`already_booked`).
+- Cada comercio tiene un `bookingForm` (JSON) con reglas de teléfono/email y preguntas extra.
+  `bookingDetailsSchema(form)` en `@nyspero/core` valida la reserva de ambos lados; las
+  respuestas se guardan en el turno con el texto de la pregunta tal como se formuló.
+  Cada turno tiene un `code` aleatorio de 6 caracteres (sin 0/O ni 1/I), único en la
+  instalación.
+- Los cierres son rangos de fechas (`date`..`endDate`, inclusive).
+- El color de marca (`brandColor`) es hex y el fondo un `pageTheme` (`soft`, `aurora`,
+  `cover`, `plain`, `dark`), convertido en variables CSS `--color-brand-*`.
+- Logo y portada viven en `business_images` (`bytea`), así que un backup de la base respalda
+  todo. El navegador redimensiona antes de subir (máx. 1600×900) y el servidor verifica la
+  firma del archivo.
 
-`packages/core/src/availability.ts` turns opening hours into free start times. It is pure
-and fully tested; `apps/server/src/lib/schedules.ts` loads what it needs from the database:
+## Disponibilidad y reservas
 
-1. For each candidate resource, its own weekly hours or else the business hours.
-2. Minus closed days (business-wide or per resource) and confirmed appointments.
-3. Start times every `slotIntervalMin` from the start of each range where the whole
-   service fits, after the minimum notice and within the booking window.
+`packages/core/src/availability.ts` convierte horarios en starts libres; es puro y está
+completamente testeado. `apps/server/src/lib/schedules.ts` carga lo necesario de la base:
 
-Public holidays are computed on the fly with `date-holidays` for the business's country
-(`apps/server/src/lib/holidays.ts`), so nothing has to be imported each year. With
-`closedOnHolidays` on, every holiday is a closed day except the dates listed in
-`holiday_overrides`; with it off, only the listed dates are closed.
+1. Horarios semanales propios de cada recurso, o los del comercio.
+2. Menos días cerrados (generales o por recurso) y turnos confirmados.
+3. Horarios de inicio cada `slotIntervalMin` desde el comienzo de cada rango donde entra el
+   servicio completo, respetando el aviso mínimo y la ventana de reserva.
 
-A business without staff has a single schedule (`resourceId: null`) on its own hours.
-"Anyone available" merges every resource offering the service and, when booking, picks the
-one with the fewest appointments that day.
+Los feriados se calculan al vuelo con `date-holidays` para el país del comercio
+(`apps/server/src/lib/holidays.ts`), así que no hay que importarlos cada año.
+Con `closedOnHolidays` activo, cada feriado es día cerrado salvo `holiday_overrides`; con
+desactivado, solo cierran las fechas listadas.
 
-Booking runs in a transaction that first takes a PostgreSQL advisory lock for the business
-(`pg_advisory_xact_lock`), then recomputes the slot and inserts the appointment. Bookings
-for the same business queue up behind each other, so two people can never take the same
-time, even with several app servers. Prices are stored
-in minor units with a fixed number of decimals per currency (`money.ts`), never taken from
-the browser's `Intl` data, which differs between versions.
+Un comercio sin profesionales usa un único horario (`resourceId: null`). "Cualquiera
+disponible" une a todos los recursos que ofrecen el servicio y al reservar elige el que
+menos turnos tiene ese día.
 
-## Coming next
+La reserva corre en una transacción que primero toma un advisory lock de PostgreSQL para el
+comercio (`pg_advisory_xact_lock`), recalcula el horario e inserta el turno. Las reservas del
+mismo comercio se encolan, así que dos personas nunca pueden tomar el mismo horario, incluso
+con varios servidores. Los precios se guardan en unidades menores con decimales fijos por
+moneda (`money.ts`), nunca desde el `Intl` del navegador.
 
-- **Outbox**: a table of pending emails processed by a loop inside the same process
-  (no Redis, no external cron), for confirmations and reminders.
-- **OAuth** for the MCP server, to connect from Claude.ai or ChatGPT with one click.
+## Próximos pasos
 
-Major decisions are recorded in [`docs/adr`](adr/).
+- **Outbox**: tabla de emails pendientes procesada por un loop dentro del mismo proceso, para
+  confirmaciones y recordatorios.
+- **OAuth** para el servidor MCP, para conectarse desde Claude.ai o ChatGPT en un clic.
+
+Las decisiones principales están en [`docs/adr`](adr/); el origen y el alcance del fork en
+[ADR 0007](adr/0007-nyspero-fork.md) y [PLAN-NYSPERO.md](../PLAN-NYSPERO.md).

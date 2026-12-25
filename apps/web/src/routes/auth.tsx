@@ -1,4 +1,4 @@
-import { loginSchema, PASSWORD_MIN_LENGTH, setupSchema } from "@openturnly/core";
+import { loginSchema, PASSWORD_MIN_LENGTH, setupSchema } from "@nyspero/core";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { type FormEvent, useState } from "react";
 import { useTranslation } from "react-i18next";

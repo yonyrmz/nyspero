@@ -5,7 +5,7 @@ import {
   slotsForDate,
   staffBookingSchema,
   zonedTimeToInstant,
-} from "@openturnly/core";
+} from "@nyspero/core";
 import { and, asc, eq, gt, inArray, isNull, lt, ne, sql } from "drizzle-orm";
 import { Hono } from "hono";
 import { z } from "zod";

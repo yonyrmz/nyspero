@@ -1,55 +1,56 @@
-# Booking links and booking rules
+# Links de reserva y reglas de reserva
 
-## Booking links
+## Links de reserva
 
-A business has one booking page, `/<business>`. **Administration → Booking links** adds more
-ways into the same agenda, each at `/<business>/<link>`, for example `/studio/clients` and
-`/studio/new-inquiries`. Each link has:
+Un comercio tiene una página de reservas principal, `/<slug>` en
+`{slug}.nyspero.com.ar` (o en su dominio propio). **Administración → Links de reserva**
+permite agregar más entradas a la misma agenda, cada una en `/<slug>/<link>`, por ejemplo
+`/la-esquina/clientes` y `/la-esquina/nuevas-consultas`. Cada link tiene:
 
-- a **name**, shown on the page and in the agenda next to every appointment booked through it;
-- a **description**, shown above its services;
-- the **services** it offers, in the order chosen.
+- un **nombre**, que se muestra en la página y en la agenda junto a cada turno reservado por ahí;
+- una **descripción**, arriba de sus servicios;
+- los **servicios** que ofrece, en el orden elegido.
 
-Links hold no availability of their own. Times come from the professionals' hours and their
-appointments, whichever page they were booked from, so a booking through any link takes that
-time everywhere. There's nothing to sync and no second calendar.
+Los links no tienen disponibilidad propia: los horarios salen de los horarios y turnos de los
+profesionales, sin importar desde qué página se reservó, así que una reserva por cualquier link
+ocupa el horario en todas partes. No hay nada que sincronizar ni una segunda agenda.
 
-A service can be left off the main page (**On your booking page**, in the service) and offered
-only through the links that include it. A link that's turned off or deleted stops working;
-appointments booked through it keep its name.
+Un servicio puede dejarse fuera de la página principal (**En tu página de reservas**, en el
+servicio) y ofrecerse solo por los links que lo incluyen. Un link desactivado o borrado deja
+de funcionar; los turnos ya reservados conservan su nombre.
 
-Where the link's name shows up:
+Dónde aparece el nombre del link:
 
-- the agenda (on the appointment and in its details) and the phone apps;
-- Google Calendar, at the start of the event's title ("New inquiries: Ana Pérez · First call"),
-  see [google-calendar.md](google-calendar.md);
-- messages and workflows, as `{{appointment.booking_link}}`;
-- AI agents, as `booking_link` on the appointment.
+- la agenda (en el turno y en su detalle) y las apps del teléfono;
+- Google Calendar, al comienzo del título del evento ("Nuevas consultas: Ana Pérez · Primer
+  corte"), ver [google-calendar.md](google-calendar.md);
+- mensajes y workflows, como `{{appointment.booking_link}}`;
+- agentes de IA, como `booking_link` en el turno.
 
-To show a link inside a website, use its path with the embed script:
-`<div data-openturnly="studio/new-inquiries"></div>` (see [embed.md](embed.md)).
+Para mostrar un link dentro de un sitio, usá su ruta con el script de embed:
+`<div data-nyspero="la-esquina/nuevas-consultas"></div>` (ver [embed.md](embed.md)).
 
-## Margins before and after
+## Márgenes antes y después
 
-Each service can keep the professional free for some minutes before and after it, to get ready
-or take notes. Nobody can book the professional during those minutes, but the appointment
-itself keeps its real times: on the booking page, in messages and in Google Calendar.
+Cada servicio puede dejar al profesional libre algunos minutos antes y después, para
+prepararse o tomar notas. Nadie puede reservarlo en esos minutos, pero el turno conserva sus
+horarios reales: en la página, en los mensajes y en Google Calendar.
 
-The margins are copied onto the appointment when it's booked, like its price: changing the
-service later doesn't move or free anything already booked. They only clash with other
-appointments, not with opening hours, so a service can still start at opening time.
+Los márgenes se copian al turno al reservar, como el precio: cambiar el servicio después no
+mueve ni libera nada ya reservado. Solo chocan con otros turnos, no con los horarios de
+apertura, así que un servicio puede empezar justo al abrir.
 
-## Most appointments a day
+## Máximo de turnos por día
 
-**Hours → Online booking → Most appointments a day** caps how many appointments each
-professional takes a day through the booking page (and AI agents). Each professional can have
-their own in their profile. A location without professionals uses the business's. The team can
-still book over it from the agenda, as with the minimum notice.
+**Horarios → Reservas online → Máximo de turnos por día** limita cuántos turnos toma cada
+profesional por día desde la página pública (y desde agentes de IA). Cada profesional puede
+tener su propio límite. Una sede sin profesionales usa el del comercio. El equipo igual puede
+cargar por encima del límite desde la agenda, como con el aviso mínimo.
 
-## Show fewer times
+## Mostrar menos horarios
 
-**Hours → Online booking → Show fewer times** hides a share of the free times on the booking
-page (up to 90 %), so the calendar doesn't look empty. The same times are hidden for a date on
-every load, a day with free times always keeps at least one, and hidden times can't be booked
-through the API either. AI agents that book for customers see the same times as the page; the
-team sees everything in the agenda.
+**Horarios → Reservas online → Mostrar menos horarios** oculta una parte de los horarios
+libres en la página (hasta 90 %), para que la agenda no parezca vacía. Los mismos horarios se
+ocultan para una fecha en cada carga, un día con horarios libres siempre conserva al menos
+uno, y los horarios ocultos tampoco se pueden reservar por la API. Los agentes de IA que
+reservan para clientes ven los mismos horarios que la página; el equipo ve todo en la agenda.

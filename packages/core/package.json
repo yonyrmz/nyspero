@@ -1,9 +1,9 @@
 {
-  "name": "@openturnly/core",
+  "name": "@nyspero/core",
   "version": "1.5.1",
   "private": true,
   "type": "module",
-  "description": "Domain rules shared by the OpenTurnly server and web app. No I/O.",
+  "description": "Domain rules shared by the Nyspero server and web app. No I/O.",
   "exports": {
     ".": "./src/index.ts"
   },

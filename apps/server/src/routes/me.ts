@@ -1,4 +1,4 @@
-import { accountUpdateSchema, passwordChangeSchema, TOURS } from "@openturnly/core";
+import { accountUpdateSchema, passwordChangeSchema, TOURS } from "@nyspero/core";
 import { and, desc, eq, inArray, isNull, ne } from "drizzle-orm";
 import { Hono } from "hono";
 import { z } from "zod";

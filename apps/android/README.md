@@ -1,7 +1,7 @@
 # Native Android app
 
 A Kotlin and Jetpack Compose app for the people who run a business on
-OpenTurnly: the owner, the admins and the professionals. It does from the
+Nyspero: the owner, the admins and the professionals. It does from the
 phone what they do in the web admin: the agenda, booking and moving
 appointments, charging them, customers, sales, and the business's settings. It
 is built with Android's own frameworks (AndroidX, Compose, Material 3,
@@ -96,7 +96,7 @@ panel; "More" opens it in the browser.
   there in a development copy.
 - Every time and date is shown in the business's time zone, not the phone's,
   and money is formatted with the business's currency using the server's own
-  table of decimals (COP has none, for example).
+  table of decimals (ARS has two decimals, for example).
 - A `401` from any call ends the session and returns to sign-in. Coming back
   to the app refreshes the shown week and the bell.
 - Push is asked for once, from the agenda after it loads, never on the sign-in

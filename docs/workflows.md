@@ -1,210 +1,211 @@
-# Workflows (outgoing webhooks)
+# Workflows (webhooks salientes)
 
-Each business can send an appointment's data to any system that takes webhooks when
-something happens: an automation platform, a CRM, a WhatsApp bot, your own API. Set them up
-in **Settings → Workflows**.
+Cada comercio puede enviar los datos de un turno a cualquier sistema que acepte webhooks cuando
+algo pasa: una plataforma de automatización, un CRM, un bot de WhatsApp o tu propia API. Se
+configuran en **Configuración → Workflows**.
 
-A workflow is built on a canvas that starts empty: add the **trigger**
-(what has to happen to an appointment), then use the **+** buttons between nodes to add
-steps:
+Un workflow se arma sobre un lienzo que empieza vacío: agregás el **disparador** (qué tiene que
+pasar con el turno) y después usás los botones **+** entre nodos para agregar pasos:
 
-- **Send WhatsApp**: messages the appointment's customer with an approved template
+- **Enviar por `wa.me`**: genera un enlace prellenado sin costo por mensaje, con nombre del
+  comercio, servicio, fecha/hora y el host activo del tenant; el cliente abre WhatsApp y envía.
+- **Enviar WhatsApp**: mensaje con plantilla aprobada por WhatsApp Cloud API
   ([docs/whatsapp.md](docs/whatsapp.md)).
-- **Send email**: emails the appointment's customer ([docs/email.md](docs/email.md)).
-- **Send SMS**: texts the appointment's customer ([docs/sms.md](docs/sms.md)).
-- **Notify another system**: sends the appointment's data to a webhook (up to 5 sending steps
-  per flow).
-- **Wait**: pauses the flow; the steps after it go out once that time has passed.
+- **Enviar email**: correo del cliente por Resend o SMTP ([docs/email.md](docs/email.md)).
+- **Enviar SMS**: mensaje de texto por Twilio ([docs/sms.md](docs/sms.md)).
+- **Avisar a otro sistema**: envía los datos del turno a un webhook (hasta 5 pasos de envío
+  por flujo).
+- **Esperar**: pausa el flujo; los pasos posteriores salen cuando pasa ese tiempo.
 
-So "booked → notify the bot → wait 1 day → notify the CRM" is one flow. Click a node to set
-it up in the side panel, or the trash icon on its corner to remove it. You can also start
-from a template (reminder 1 hour before, new booking notice, review request) and just
-paste the address of the system that receives it.
+Así, "reservado → avisar al bot → esperar 1 día → avisar al CRM" es un solo flujo. Hacés clic
+en un nodo para configurarlo en el panel lateral, o en el ícono de basura de su esquina para
+quitarlo. También podés partir de una plantilla (recordatorio 1 hora antes, aviso de nueva
+reserva, pedido de reseña) y solo pegar la dirección del sistema receptor.
 
-**Test** sends the event right away to every step (waits are skipped), using one of your
-appointments or example data (WhatsApp and email steps need a real appointment), and each node
-shows how its system answered (status, time,
-its response and the data sent). Tests work before saving too, and never change any
-appointment.
+**Probar** envía el evento de inmediato a cada paso (se saltan las esperas), usando uno de tus
+turnos reales o datos de ejemplo (los pasos de `wa.me`, WhatsApp y email necesitan un turno
+real), y cada nodo muestra cómo respondió el sistema (estado, tiempo, respuesta y datos
+enviados). Las pruebas funcionan incluso antes de guardar y nunca modifican un turno.
 
-## When they run
+## Cuándo corren
 
-| Trigger                          | Event                     | The flow starts                                             |
-| -------------------------------- | ------------------------- | ----------------------------------------------------------- |
-| When an appointment is booked    | `appointment.created`     | Right away, from the booking page, the panel or an AI agent |
-| When an appointment is moved     | `appointment.rescheduled` | Right away, with `previous_date` and `previous_time`        |
-| When an appointment is cancelled | `appointment.cancelled`   | Right away                                                  |
-| When a customer doesn't come     | `appointment.no_show`     | Right away, when the appointment is marked "No-show"        |
-| An appointment is coming up      | `appointment.reminder`    | X minutes, hours or days before it starts                   |
-| When an appointment ends         | `appointment.followup`    | When it ends (add a wait step to ask for a review later)    |
+| Disparador                    | Evento                    | Cuándo arranca el flujo                                                       |
+| ----------------------------- | ------------------------- | ----------------------------------------------------------------------------- |
+| Cuando se reserva un turno    | `appointment.created`     | Al instante, desde la página, el panel, un agente de IA o el cobro de la seña |
+| Cuando se reprograma un turno | `appointment.rescheduled` | Al instante, con `previous_date` y `previous_time`                            |
+| Cuando se cancela un turno    | `appointment.cancelled`   | Al instante                                                                   |
+| Cuando el cliente no viene    | `appointment.no_show`     | Al instante, al marcar "No-show"                                              |
+| Se acerca un turno            | `appointment.reminder`    | X minutos, horas o días antes del inicio                                      |
+| Cuando termina un turno       | `appointment.followup`    | Al terminar (agregá un paso de espera para pedir la reseña después)           |
 
-Only the reminder has a time of its own, because a wait can't go back in time; every other
-trigger starts the moment it happens, and **wait** steps send later. Waits add up: a step
-after "wait 10 minutes" and "wait 1 hour" goes out 1 hour and 10 minutes after the flow
-starts (so "appointment ends → wait 1 hour → notify" asks for the review an hour after the
-appointment). If the
-appointment is cancelled or marked as a no-show while a step waits, it isn't sent (it shows
-as skipped), unless the flow started with that very change; steps sent right away always go
-out.
+Solo el recordatorio tiene tiempo propio, porque una espera no puede ir hacia atrás; los demás
+disparadores arrancan en el momento del hecho y los pasos **Esperar** envían más tarde. Las
+esperas se acumulan: un paso después de "esperar 10 minutos" y "esperar 1 hora" sale 1 hora y
+10 minutos después de arrancar el flujo. Si el turno se cancela o se marca no-show mientras un
+paso está esperando, no se envía (se marca como omitido), salvo que el flujo haya arrancado
+justo por ese cambio; los pasos inmediatos siempre salen.
 
-Reminders go out once per confirmed appointment, and only if it was booked before that
-moment (an appointment booked 30 minutes ahead gets no "1 hour before" reminder). If an
-appointment moves, its reminder goes out again for the new time; cancelled appointments get
-none. OpenTurnly checks every 15 seconds; if the server was down when a reminder came due, it
-still goes out up to 15 minutes late.
+Los recordatorios salen una vez por turno confirmado y solo si se reservó antes de ese momento
+(un turno reservado 30 minutos antes no recibe el recordatorio "1 hora antes"). Si el turno se
+mueve, su recordatorio se reprograma para el nuevo horario; los cancelados no reciben ninguno.
+Nyspero revisa cada 15 segundos; si el servidor estuvo caído cuando vencía un recordatorio,
+igual sale hasta 15 minutos después.
 
-## What they send
+## Qué envían
 
-A **Notify another system** step is set up in four parts, so it can call each system the
-way that system asks:
+Un paso **Avisar a otro sistema** se configura en cuatro partes, para llamar a cada sistema
+como ese sistema pide:
 
-1. **Address**: the method (`POST`, `PUT` or `PATCH`) and the URL the receiving system
-   gives you. It has to be `https://`: appointments carry your customers' personal data,
-   so it only crosses the internet encrypted. Plain `http://` is accepted only for
-   addresses inside your own network (see below), where it never leaves the machine.
-2. **Authentication** (optional), the usual ways a webhook checks who's calling:
+1. **Dirección**: método (`POST`, `PUT` o `PATCH`) y URL que da el receptor. Debe ser
+   `https://`: los turnos llevan datos personales de clientes, así que solo cruzan internet
+   cifrados. `http://` se acepta únicamente para direcciones de tu propia red (ver abajo).
+2. **Autenticación** (opcional), las formas habituales de verificar quién llama:
 
-   | Option      | What OpenTurnly sends                                                                                                                                                                                                            |
-   | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-   | None        | Nothing extra.                                                                                                                                                                                                                   |
-   | Basic Auth  | `Authorization: Basic …` with the username and password you give.                                                                                                                                                                |
-   | Header Auth | One header with the name and value you give, such as `Authorization: Bearer <token>` or `X-Api-Key: <key>`.                                                                                                                      |
-   | JWT Auth    | `Authorization: Bearer <jwt>`: a JWT signed with HS256 and your secret, new on every send and valid for 5 minutes. Claims: `iss` (`openturnly`), `event`, `delivery`, `iat`, `exp`. The receiver checks it with the same secret. |
+   | Opción      | Qué envía Nyspero                                                                                                                                                                                                    |
+   | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+   | Ninguna     | Nada adicional.                                                                                                                                                                                                      |
+   | Basic Auth  | `Authorization: Basic …` con usuario y contraseña                                                                                                                                                                    |
+   | Header Auth | Un header con nombre y valor, por ejemplo `Authorization: Bearer <token>` o `X-Api-Key: <clave>`                                                                                                                     |
+   | JWT Auth    | `Authorization: Bearer <jwt>`: JWT firmado con HS256 y tu secreto, nuevo en cada envío y válido 5 minutos. Claims: `iss` (`nyspero`), `event`, `delivery`, `iat`, `exp`. El receptor lo valida con el mismo secreto. |
 
-3. **Headers** (optional): any other header the receiver needs, like an account id.
-4. **Body**: built from **fields** or written as **JSON**.
+3. **Headers** (opcional): cualquier otro header que pida el receptor, como un id de cuenta.
+4. **Cuerpo**: armado por **campos** o escrito como **JSON**.
 
-"See how it's sent", at the bottom of the panel, shows the whole request with example
-data, and **Test this step** sends it.
+"Ver cómo se envía", al pie del panel, muestra la request completa con datos de ejemplo, y
+**Probar este paso** la envía.
 
-### The appointment's data
+### Los datos del turno
 
-The data comes in three groups, and each piece is named by its group and its name:
-`{{customer.first_name}}` is the customer's first name, and in a body built from fields
-it arrives at `customer.first_name`. **Insert data**, above the message and the JSON
-boxes, lists the groups (Appointment, Customer, Business); open one to see its data with
-an example of each, or search them all.
+Los datos vienen en tres grupos y cada pieza se nombra por grupo y nombre:
+`{{customer.first_name}}` es el nombre del cliente y, en un cuerpo armado por campos, llega
+como `customer.first_name`. **Insertar datos**, arriba de los cuadros de mensaje y JSON,
+lista los grupos (Turno, Cliente, Comercio); abrí uno para ver sus datos con un ejemplo, o
+buscá en todos.
 
-| Group         | Data                                                                                                                                                                                                                                                                                                                                                                                                                       |
-| ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| —             | `event` (`appointment.created`, `appointment.reminder`…)                                                                                                                                                                                                                                                                                                                                                                   |
-| `appointment` | `code`, `status`, `date` (YYYY-MM-DD), `time`, `time_text` (10:00 a. m.), `end_time`, `weekday`, `date_text`, `starts_at` and `ends_at` (ISO, UTC), `service`, `duration_minutes`, `professional`, `price` (a number), `price_text`, `booked_via` (`online`, `admin` or the AI agent's key name), `answers`, `previous_date`, `previous_time`, `survey_link` (only when an appointment ends, see [surveys.md](surveys.md)) |
-| `customer`    | `name`, `first_name`, `last_name`, `phone` (+573001234567), `phone_digits` (573001234567, as WhatsApp APIs expect), `email`                                                                                                                                                                                                                                                                                                |
-| `business`    | `name`, `phone`, `address`, `booking_page`, `time_zone`                                                                                                                                                                                                                                                                                                                                                                    |
+| Grupo         | Datos                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| —             | `event` (`appointment.created`, `appointment.reminder`…)                                                                                                                                                                                                                                                                                                                                                                    |
+| `appointment` | `code`, `status`, `date` (YYYY-MM-DD), `time`, `time_text` (16:30), `end_time`, `weekday`, `date_text`, `starts_at` y `ends_at` (ISO, UTC), `service`, `duration_minutes`, `professional`, `price` (número, en ARS), `price_text`, `booked_via` (`online`, `admin` o el nombre de la clave `ny_…`), `answers`, `previous_date`, `previous_time`, `survey_link` (solo cuando termina el turno, ver [surveys.md](surveys.md)) |
+| `customer`    | `name`, `first_name`, `last_name`, `phone` (`+5491123456789`), `phone_digits` (`5491123456789`, como esperan las APIs de WhatsApp), `email`                                                                                                                                                                                                                                                                                 |
+| `business`    | `name`, `phone`, `address`, `booking_page` (`https://{slug}.nyspero.com.ar` o dominio propio), `time_zone` (`America/Argentina/Buenos_Aires`)                                                                                                                                                                                                                                                                               |
 
-Dates and times are in the business's time zone.
+Las fechas y horas están en la zona horaria del comercio.
 
-### Body from fields
+### Cuerpo por campos
 
-Every piece of data by default, or only the ones you pick, nested by group, plus an
-optional **message** with placeholders and any **extra fields** (under Advanced):
+Todos los datos por defecto, o solo los que elijas, anidados por grupo, más un **mensaje**
+opcional con placeholders y **campos extra** (en Avanzado):
 
 ```json
 {
   "event": "appointment.reminder",
   "appointment": { "code": "5NSQL5", "time": "16:30" },
-  "customer": { "first_name": "Laura", "phone_digits": "573125557788" },
-  "message": "Hola Laura, tu cita de Corte clásico es a las 16:30. Código 5NSQL5."
+  "customer": { "first_name": "Laura", "phone_digits": "5491123456789" },
+  "message": "Hola Laura, tu turno de Corte clásico es a las 16:30. Código 5NSQL5."
 }
 ```
 
-### Body as JSON
+### Cuerpo como JSON
 
-When the receiver expects its own format, write that JSON and add the data with **Insert
-data**: it goes where the cursor is or, if you haven't clicked in the box yet, as one more
-property at the end. Inside quotes a piece of data goes in as text, with its quotes and
-line breaks escaped; on its own it goes in as its JSON value (a number, an object or
-`null`), and a whole group (`{{customer}}`) goes in as an object. For example, a WhatsApp
-notification service that expects a phone, template variables and buttons:
+Cuando el receptor espera su propio formato, escribí ese JSON y agregá los datos con **Insertar
+datos**: van donde está el cursor o, si todavía no hiciste clic en el cuadro, como una
+propiedad más al final. Dentro de comillas un dato entra como texto, con comillas y saltos de
+línea escapados; solo entra como su valor JSON (número, objeto o `null`), y un grupo entero
+(`{{customer}}`) entra como objeto. Por ejemplo, un servicio de notificaciones de WhatsApp que
+espera teléfono, variables y botones:
 
 ```json
 {
   "phone": "{{customer.phone_digits}}",
   "variables": { "contact_name": "{{customer.first_name}}" },
-  "buttons": ["Confirmar", "Cambiar hora", ""],
-  "context": "Cita de {{appointment.service}} el {{appointment.date_text}} a las {{appointment.time}}. Código {{appointment.code}}.",
+  "buttons": ["Confirmar", "Cambiar horario", ""],
+  "context": "Turno de {{appointment.service}} el {{appointment.date_text}} a las {{appointment.time}}. Código {{appointment.code}}.",
   "price": {{appointment.price}}
 }
 ```
 
-goes out as:
+sale como:
 
 ```json
 {
-  "phone": "573125557788",
+  "phone": "5491123456789",
   "variables": { "contact_name": "Laura" },
-  "buttons": ["Confirmar", "Cambiar hora", ""],
-  "context": "Cita de Corte clásico el viernes, 23 de octubre a las 16:30. Código 5NSQL5.",
+  "buttons": ["Confirmar", "Cambiar horario", ""],
+  "context": "Turno de Corte clásico el viernes, 23 de octubre a las 16:30. Código 5NSQL5.",
   "price": 18000
 }
 ```
 
-The JSON is checked before saving: it has to be valid, be an object and use only the data
-above. Switching a step from fields to JSON starts the JSON from what it sent.
+El JSON se valida antes de guardar: debe ser válido, ser un objeto y usar solo los datos de
+arriba. Pasar un paso de campos a JSON arranca el JSON desde lo que venía enviando.
 
-### Headers OpenTurnly adds
+### Headers que agrega Nyspero
 
-Every request is sent with `Content-Type: application/json`, and with these headers,
-which your own headers and the authentication can't replace:
+Cada pedido se envía con `Content-Type: application/json` y con estas cabeceras, que tus
+headers propios y la autenticación no pueden reemplazar:
 
-- `X-OpenTurnly-Event`: the event name.
-- `X-OpenTurnly-Delivery`: a unique id, to ignore repeats.
-- `X-OpenTurnly-Timestamp`: Unix seconds.
-- `X-OpenTurnly-Signature`: `sha256=` + HMAC-SHA256 of `<timestamp>.<body>` with the
-  workflow's signing secret (shown in its settings).
+- `x-nyspero-event`: nombre del evento.
+- `x-nyspero-delivery`: id único, para ignorar repetidos.
+- `x-nyspero-timestamp`: segundos Unix.
+- `X-Nyspero-Signature`: `sha256=` + HMAC-SHA256 de `<timestamp>.<body>` con el secreto de
+  firma del workflow (mostrado en su configuración).
+- `x-nyspero-test`: `true` en las pruebas.
+- `x-nyspero-client-ip`: IP del cliente cuando se propaga desde el servidor.
 
-Checking the signature in Node.js:
+Validar la firma en Node.js:
 
 ```js
 import { createHmac, timingSafeEqual } from "node:crypto";
 
-function fromOpenTurnly(rawBody, headers, secret) {
+function fromNyspero(rawBody, headers, secret) {
   const expected = `sha256=${createHmac("sha256", secret)
-    .update(`${headers["x-openturnly-timestamp"]}.${rawBody}`)
+    .update(`${headers["x-nyspero-timestamp"]}.${rawBody}`)
     .digest("hex")}`;
-  const given = String(headers["x-openturnly-signature"] ?? "");
+  const given = String(headers["x-nyspero-signature"] ?? "");
   return (
     given.length === expected.length && timingSafeEqual(Buffer.from(given), Buffer.from(expected))
   );
 }
 ```
 
-## How it runs
+Si usás JWT Auth, verificá también que `iss` sea `"nyspero"`.
 
-There's no cron job or extra service: a small loop inside OpenTurnly's own server wakes up
-every 15 seconds. Changes to appointments queue their notices in the database right away
-(each one due after the waits before it); each pass the loop also looks for appointments whose reminder or
-follow-up time has arrived and queues those (once each), then sends whatever is due. The
-queue lives in PostgreSQL, so nothing is lost on a restart.
+## Cómo corre
 
-## Deliveries and retries
+No hay cron ni servicio extra: un loop chico dentro del servidor de Nyspero despierta cada
+15 segundos. Los cambios de turnos encolan sus avisos en la base al instante (cada uno con el
+vencimiento resultante de las esperas previas); en cada pasada el loop también busca turnos
+cuyo recordatorio o seguimiento llegó y los encola (una vez cada uno), y envía lo que está
+debido. La cola vive en PostgreSQL, así que nada se pierde al reiniciar.
 
-Any 2xx answer counts as received. Otherwise (an error, a timeout after 10 seconds, or no
-answer) OpenTurnly tries again after 1 minute, 5 minutes and 30 minutes, then marks it as
-failed. Each step is sent and retried on its own, so one system being down doesn't hold
-back the others. The workflow's settings show its latest sends, and **Sends** in the
-account menu (for whoever runs the install) shows every business's, with filters. Tests carry the
-`X-OpenTurnly-Test: true` header, and `"test": true` in bodies built from fields (a JSON
-body is sent exactly as written). The history is kept 30 days.
+## Entregas y reintentos
 
-## Addresses inside your network
+Cualquier respuesta 2xx cuenta como recibida. Si no (error, timeout de 10 segundos o sin
+respuesta), Nyspero reintenta a los 1, 5 y 30 minutos y después marca el envío como fallido.
+Cada paso se envía y reintenta por separado, así que un sistema caído no frena a los demás.
+La configuración del workflow muestra los últimos envíos, y **Envíos** en el menú de cuenta
+(para quien administra la instalación) muestra los de todos los comercios, con filtros. Las
+pruebas llevan la cabecera `x-nyspero-test: true` y `"test": true` en los cuerpos armados por
+campos (un cuerpo JSON se envía tal cual). El historial se conserva 30 días.
 
-For safety, in production workflows can't post to addresses inside the server's own
-network (localhost, private IPs, other containers), so one business can't reach your
-internal services. If your receiver runs next to OpenTurnly (for example in the same
-Docker network), set `WEBHOOKS_ALLOW_PRIVATE=true`. Those addresses (`localhost`, a private
-IP or a container's name, like `http://crm:8080/hooks`) may use plain `http://`.
+## Direcciones dentro de tu red
 
-## Metering the install's own accounts
+Por seguridad, en producción los workflows no pueden postear a direcciones dentro de la red
+del servidor (localhost, IPs privadas, otros contenedores), para que un comercio no pueda
+alcanzar servicios internos. Si tu receptor corre al lado de Nyspero (por ejemplo en la misma
+red de Docker), definí `WEBHOOKS_ALLOW_PRIVATE=true`. Esas direcciones (`localhost`, IP
+privada o nombre de contenedor, como `http://crm:8080/hooks`) pueden usar `http://`.
 
-Messages a flow sends on the install's own WhatsApp number, email account or text messages
-(the ones set in its environment, which every business shares) can be held back and
-counted by whoever deploys OpenTurnly, through `createApp({ meter })`:
+## Medición de las cuentas de la instalación
 
-- `allows(message)` is asked before each one goes out. When it says no, the step is skipped
-  with `default_account_held`, and the history says so.
-- `counts(message)` is told after it went out (a text, once Twilio says its price) and
-  returns what it counted for, which the history shows next to the provider's own cost.
+Los mensajes que un flujo envía por las cuentas propias de la instalación (el número de
+WhatsApp, email o SMS configurados en el entorno, compartidos por todos los comercios) pueden
+ser retenidos y contados por quien despliega Nyspero mediante `createApp({ meter })`:
 
-Messages on a business's own accounts never go through it. Without a meter, every message
-goes out and nothing is counted.
+- `allows(message)` se consulta antes de cada envío. Si dice que no, el paso se omite con
+  `default_account_held` y el historial lo indica.
+- `counts(message)` se llama después del envío (para SMS, una vez que Twilio informa el
+  costo) y devuelve por qué se contó, que el historial muestra junto al costo del proveedor.
+
+Los mensajes enviados con las cuentas propias de un comercio nunca pasan por el meter. Sin
+meter, todo sale y no se cuenta nada.

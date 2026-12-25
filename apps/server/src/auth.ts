@@ -1,4 +1,4 @@
-import { PASSWORD_MIN_LENGTH } from "@openturnly/core";
+import { PASSWORD_MIN_LENGTH } from "@nyspero/core";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { bearer } from "better-auth/plugins";
@@ -9,12 +9,12 @@ import { CLIENT_IP_HEADER } from "./lib/client-ip.ts";
 import { passwordResetSender, RESET_LINK_MINUTES } from "./lib/password-reset.ts";
 
 /**
- * Accounts are created only by OpenTurnly itself (first-run setup and invitations),
+ * Accounts are created only by Nyspero itself (first-run setup and invitations),
  * so the public sign-up endpoint is blocked in app.ts.
  */
 export function createAuth({ db, config }: { db: Db; config: Config }) {
   return betterAuth({
-    appName: "OpenTurnly",
+    appName: "Nyspero",
     baseURL: config.appUrl,
     secret: config.secret,
     trustedOrigins: config.trustedOrigins,

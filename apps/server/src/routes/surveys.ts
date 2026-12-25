@@ -1,4 +1,4 @@
-import { isDateString, surveyAnswerSchema, surveySettingsSchema } from "@openturnly/core";
+import { isDateString, surveyAnswerSchema, surveySettingsSchema } from "@nyspero/core";
 import { eq } from "drizzle-orm";
 import { Hono } from "hono";
 import { z } from "zod";

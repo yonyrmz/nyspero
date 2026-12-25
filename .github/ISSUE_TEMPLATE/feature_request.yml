@@ -5,7 +5,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        OpenTurnly tries to stay simple to install and use. Tell us the problem first;
+        Nyspero busca seguir simple de instalar y usar. Contanos primero el problema;
         we can find the simplest solution together.
   - type: textarea
     id: problem

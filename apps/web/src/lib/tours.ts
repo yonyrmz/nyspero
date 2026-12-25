@@ -1,4 +1,4 @@
-import type { Tour } from "@openturnly/core";
+import type { Tour } from "@nyspero/core";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "./api.ts";
 

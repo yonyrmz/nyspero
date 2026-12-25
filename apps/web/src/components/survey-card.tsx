@@ -1,4 +1,4 @@
-import { SURVEY_COMMENT_MAX } from "@openturnly/core";
+import { SURVEY_COMMENT_MAX } from "@nyspero/core";
 import type { TFunction } from "i18next";
 import { Star } from "lucide-react";
 import { useId, useState } from "react";

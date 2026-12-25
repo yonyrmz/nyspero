@@ -1,4 +1,4 @@
-import { parseTimeInput } from "@openturnly/core";
+import { parseTimeInput } from "@nyspero/core";
 import { Plus, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";

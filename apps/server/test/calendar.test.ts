@@ -1,4 +1,4 @@
-import { addDays, todayIn, weekdayOf } from "@openturnly/core";
+import { addDays, todayIn, weekdayOf } from "@nyspero/core";
 import { describe, expect, it } from "vitest";
 import { createBusiness, createTestApp, setUpOwner } from "./helpers.ts";
 
@@ -40,7 +40,7 @@ describe("calendar file", () => {
     expect(res.headers.get("content-disposition")).toBe(`inline; filename="${booked.code}.ics"`);
     const file = (await res.text()).replace(/\r\n /g, "");
     const start = new Date(booked.startsAt).toISOString().replace(/[-:]|\.\d{3}/g, "");
-    expect(file).toContain(`UID:${booked.id}@openturnly\r\n`);
+    expect(file).toContain(`UID:${booked.id}@nyspero\r\n`);
     expect(file).toContain(`DTSTART:${start}\r\n`);
     expect(file).toContain(`SUMMARY:Corte en ${business.name.replace(/,/g, "\\,")}\r\n`);
     expect(file).toContain(`Código de reserva: ${booked.code}`);

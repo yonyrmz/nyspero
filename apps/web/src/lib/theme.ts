@@ -4,7 +4,7 @@ export type Theme = "light" | "dark" | "system";
 export const THEMES: Theme[] = ["light", "dark", "system"];
 
 /** Read by the inline script in index.html too, so dark pages don't flash white on load. */
-const THEME_KEY = "openturnly.theme";
+const THEME_KEY = "nyspero.theme";
 const listeners = new Set<() => void>();
 
 function stored(): Theme {

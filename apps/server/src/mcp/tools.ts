@@ -1,5 +1,5 @@
 import type { McpServer } from "@modelcontextprotocol/server";
-import { addDays, slotsBetween, todayIn, visibleSlots } from "@openturnly/core";
+import { addDays, slotsBetween, todayIn, visibleSlots } from "@nyspero/core";
 import { and, asc, eq, gte, isNull, lte } from "drizzle-orm";
 import { z } from "zod";
 import {

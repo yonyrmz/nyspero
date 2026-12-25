@@ -30,7 +30,7 @@ export function useStartSample() {
   return { start, pending: create.isPending };
 }
 
-/** On the new business form: try OpenTurnly with made-up data before setting up a real one. */
+/** On the new business form: try Nyspero with made-up data before setting up a real one. */
 export function SampleOffer() {
   const { t } = useTranslation();
   const sample = useStartSample();

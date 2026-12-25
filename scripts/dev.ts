@@ -8,7 +8,7 @@ import { type ChildProcess, spawn } from "node:child_process";
 const env = { ...process.env, PORT: "4100", APP_URL: "http://localhost:5173" };
 const isWindows = process.platform === "win32";
 
-const children: ChildProcess[] = ["@openturnly/server", "@openturnly/web"].map((workspace) =>
+const children: ChildProcess[] = ["@nyspero/server", "@nyspero/web"].map((workspace) =>
   spawn("npm", ["run", "dev", "-w", workspace], { env, stdio: "inherit", shell: isWindows }),
 );
 

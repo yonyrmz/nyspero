@@ -1,142 +1,151 @@
-# Contributing to OpenTurnly
+# Cómo contribuir a Nyspero
 
-Thanks for helping! OpenTurnly is meant to be easy to install **and** easy to contribute to.
-If anything in this guide is unclear, that is a bug — please open an issue.
+¡Gracias por ayudar! Nyspero es un fork de OpenTurnly v1.5.1 (MIT) pensado para comercios
+argentinos. Si algo de esta guía no se entiende, es un bug: abrí un issue.
 
-## Ways to help
+**Repositorio previsto:** `https://github.com/yonyrmz/nyspero` (definir URL definitiva y permisos
+antes de publicar). **Correo de contacto:** `[PENDIENTE: definir correo de mantenimiento de Nyspero]`.
 
-- **Try it** and report what breaks or confuses you.
-- **Pick an issue** labeled [`good first issue`](https://github.com/sarrazola/openturnly/labels/good%20first%20issue)
-  or [`help wanted`](https://github.com/sarrazola/openturnly/labels/help%20wanted).
-- **Translate** the interface (see [Translations](#translations)).
-- **Improve the docs**, especially the self-hosting guide.
+## Formas de ayudar
 
-For larger changes, open an issue first so we can agree on the approach before you write code.
+- **Probarlo** y reportar lo que se rompe o confunde.
+- **Tomar un issue** etiquetado `good first issue` o `help wanted` en el repositorio previsto.
+- **Traducir** la interfaz (ver [Traducciones](#traducciones)).
+- **Mejorar la documentación**, en especial las guías de despliegue y self-hosting.
 
-## Run it locally
+Para cambios grandes, abrí un issue primero para acordar el enfoque antes de escribir código.
 
-You need **Node.js 26** (see [`.nvmrc`](.nvmrc)). No database server, Redis or Docker needed:
-without `DATABASE_URL`, development and tests use [PGlite](https://pglite.dev), the real
-PostgreSQL compiled to WebAssembly and running inside Node.
+## Correrlo en local
+
+Necesitás **Node.js >= 24** (ver `.nvmrc`) y npm. No hace falta servidor de base de datos,
+Redis ni Docker: sin `DATABASE_URL`, desarrollo y tests usan
+[PGlite](https://pglite.dev), PostgreSQL real compilado a WebAssembly dentro de Node.
 
 ```bash
-npm install
+npm ci
 npm run dev
 ```
 
-Open <http://localhost:5173>. The first visit asks you to create the owner account.
+Abrí <http://localhost:5173>. La primera visita pide crear la cuenta de propietario.
 
-- The API runs on port 4100 and reloads on save. Vite serves the web app on 5173 and
-  proxies `/api` to it.
-- Data is stored in `./data/pglite`. Delete `./data` to start over from the setup screen.
-- To develop against a real PostgreSQL server, set `DATABASE_URL` in a `.env` file at the
-  repository root, e.g. `DATABASE_URL=postgres://openturnly:openturnly@localhost:5432/openturnly`.
+- La API corre en el puerto 4100 y recarga al guardar. Vite sirve la app web en 5173 y
+  redirige `/api` a la API.
+- Los datos quedan en `./data/pglite`. Borrá `./data` para empezar de nuevo desde la pantalla
+  de configuración.
+- Para desarrollar contra PostgreSQL real, definí `DATABASE_URL` en un `.env` en la raíz, por
+  ejemplo `DATABASE_URL=postgres://nyspero:change-me@localhost:5432/nyspero`.
 
-## Project layout
+## Estructura del proyecto
 
 ```
 apps/
-  server/        Hono API, auth, database schema and migrations
-  web/           React app: setup, admin panel and public booking pages
+  server/        API Hono, autenticación, esquema y migraciones de base de datos
+  web/           App React: setup, panel de administración y páginas públicas
 packages/
-  core/          Domain rules shared by server and web (validation, slugs…). No I/O.
-docs/            Architecture, self-hosting guide, decision records (adr/)
-scripts/dev.ts   Starts the API and Vite together
+  core/          Reglas de dominio compartidas por server y web (validación, slugs…). Sin I/O.
+docs/            Arquitectura, guías de despliegue y registros de decisiones (adr/)
+scripts/dev.ts   Arranca la API y Vite juntos
 ```
 
-The server runs TypeScript directly with Node's built-in type stripping, so there is no
-server build step. Use only erasable syntax (no `enum`, no constructor parameter
-properties) and import local files with their `.ts` extension.
+El servidor ejecuta TypeScript directamente con el type stripping de Node, así que no hay paso
+de compilación del servidor. Usá solo sintaxis erasable (sin `enum` ni parámetros de constructor
+con modificadores) e importá archivos locales con extensión `.ts`.
 
-## Commands
+## Comandos
 
-| Command               | What it does                                 |
-| --------------------- | -------------------------------------------- |
-| `npm run dev`         | API + web app with auto-reload               |
-| `npm test`            | Unit and API tests (Vitest)                  |
-| `npm run typecheck`   | TypeScript checks for every package          |
-| `npm run lint`        | Lint and format check (Biome)                |
-| `npm run format`      | Fix formatting and safe lint issues          |
-| `npm run build`       | Build the web app into `apps/web/dist`       |
-| `npm start`           | Run the server, serving the built web app    |
-| `npm run db:generate` | Create a migration after changing the schema |
+| Comando               | Qué hace                                       |
+| --------------------- | ---------------------------------------------- |
+| `npm ci`              | Instala dependencias de forma reproducible     |
+| `npm run dev`         | API + app web con recarga automática           |
+| `npm test`            | Tests unitarios y de API (Vitest)              |
+| `npm run typecheck`   | Chequeos de TypeScript de todos los paquetes   |
+| `npm run lint`        | Lint y chequeo de formato (Biome)              |
+| `npm run format`      | Corrige formato y problemas seguros de lint    |
+| `npm run build`       | Compila la app web en `apps/web/dist`          |
+| `npm start`           | Ejecuta el servidor sirviendo la app compilada |
+| `npm run db:generate` | Crea una migración tras cambiar el esquema     |
 
-Before opening a pull request, run `npm run lint && npm run typecheck && npm test`.
-CI runs the same checks.
+Antes de abrir un pull request, ejecutá `npm run lint && npm run typecheck && npm test`.
+CI corre las mismas verificaciones.
 
-## Database changes
+## Cambios en la base de datos
 
-1. Edit [`apps/server/src/db/schema.ts`](apps/server/src/db/schema.ts).
-2. Run `npm run db:generate` and give the migration a clear name when asked.
-3. Commit the generated files in `apps/server/drizzle/`.
+1. Editá [`apps/server/src/db/schema.ts`](apps/server/src/db/schema.ts).
+2. Ejecutá `npm run db:generate` y nombrá la migración con claridad cuando te lo pida.
+3. Incluí los archivos generados en `apps/server/drizzle/`.
 
-Migrations run automatically when the server starts. Never edit a migration that has
-already been released; add a new one.
+Las migraciones corren automáticamente al arrancar el servidor. Nunca edites una migración ya
+publicada; agregá una nueva.
 
-## Translations
+## Traducciones
 
-UI texts live in [`apps/web/src/i18n/`](apps/web/src/i18n/). `es.ts` is the reference;
-other languages are typed against it, so TypeScript tells you about missing keys.
-To add a language, copy `en.ts`, translate it and register it in `i18n/index.ts`.
+Los textos de la interfaz viven en [`apps/web/src/i18n/`](apps/web/src/i18n/). `es.ts` es la
+referencia para `es-AR`; los demás idiomas están tipados contra él, así que TypeScript avisa
+si faltan claves. Para agregar un idioma, copiá `en.ts`, traducilo y registralo en
+`i18n/index.ts`.
 
-API errors are sent as stable codes (`slug_taken`, `invitation_invalid`…) and translated
-in the web app under `errors`.
+Los errores de la API se envían con códigos estables (`slug_taken`, `invitation_invalid`…) y se
+traducen en la app web bajo `errors`.
 
-## Conventions
+## Convenciones
 
-- **Code, names and comments in English.** Discussions can be in English or Spanish.
-- **Small pull requests** that do one thing, with tests for behavior changes.
-- **Commit messages** follow [Conventional Commits](https://www.conventionalcommits.org):
+- **Código, nombres y comentarios en inglés.** Las discusiones pueden ser en inglés o español;
+  la documentación de producto y la interfaz de Nyspero son en español `es-AR`.
+- **Pull requests chicos** que hagan una sola cosa, con tests para cambios de comportamiento.
+- **Mensajes de commit** siguen [Conventional Commits](https://www.conventionalcommits.org):
   `feat: add holiday import`, `fix(booking): handle DST gaps`.
-- **Sign off your commits** (`git commit -s`). This is the
-  [Developer Certificate of Origin](https://developercertificate.org): you confirm you have
-  the right to submit the code under the project's license.
-- **Simplicity wins.** If a feature makes installing or using OpenTurnly harder, it probably
-  does not belong in the core.
+- **Firmá tus commits** (`git commit -s`). Es el
+  [Developer Certificate of Origin](https://developercertificate.org): confirmás que tenés
+  derecho a enviar el código bajo la licencia del proyecto.
+- **Gana la simplicidad.** Si una feature hace más difícil instalar o usar Nyspero, probablemente
+  no corresponda al núcleo.
+- **Aislamiento multi-tenant**: nunca aceptes `businessId` desde body, query ni header editable;
+  el tenant se resuelve por `Host` o sesión/API key validada contra ese host.
 
-## Local notes and the pre-commit guard
+## Notas locales y guarda pre-commit
 
-Keep personal notes and drafts in `work/`, `internal/` or a `*.local.md` file: git ignores
-them. Enable the repository's pre-commit guard once per clone so they can't be committed by
-accident:
+Guardá notas y borradores personales en `work/`, `internal/` o un archivo `*.local.md`: git los
+ignora. Activá la guarda pre-commit una vez por clone para que no se suban por accidente:
 
 ```bash
 git config core.hooksPath .githooks
 ```
 
-It stops a commit that force-adds one of those paths or adds text marked as not to be
-committed (the markers are spelled out in `.githooks/pre-commit`). Terms listed in
-`work/forbidden-words.txt`, one per line, are blocked too.
+Detiene commits que fuercen esas rutas o agreguen textos marcados como no commiteables (los
+marcadores están en `.githooks/pre-commit`). También bloquea los términos listados en
+`work/forbidden-words.txt`, uno por línea.
 
-## npm install scripts
+## Scripts de instalación de npm
 
-npm blocks dependency install scripts unless they are approved in `package.json`
-(`allowScripts`). Only `esbuild` is approved. If a new dependency needs one, explain why in your pull request.
+npm bloquea los scripts de instalación de dependencias salvo que estén aprobados en
+`package.json` (`allowScripts`). Solo `esbuild` está aprobado. Si una dependencia nueva necesita
+uno, explicá por qué en el pull request.
 
-## Versions and releases
+## Versiones y releases
 
-OpenTurnly follows [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`.
+Nyspero sigue [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`, con historial
+compartido con OpenTurnly v1.5.1.
 
-- **Patch** (`1.0.1`): bug and security fixes only.
-- **Minor** (`1.1.0`): new features that keep working with existing installs, settings,
-  webhooks and MCP clients.
-- **Major** (`2.0.0`): anything that makes people change their setup: a removed or renamed
-  setting, a changed webhook payload or MCP tool, or a manual migration step.
+- **Patch** (`1.0.1`): solo correcciones de bugs y seguridad.
+- **Minor** (`1.1.0`): funcionalidades compatibles con instalaciones, ajustes, webhooks y
+  clientes MCP existentes.
+- **Major** (`2.0.0`): cualquier cambio que obligue a modificar la configuración, un payload
+  de webhook, una herramienta MCP o un paso manual de migración.
 
-Database migrations run on start, so updating within a major version is just pulling the new
-image. Every change worth mentioning goes under `## [Unreleased]` in
-[CHANGELOG.md](CHANGELOG.md) in the same pull request.
+Las migraciones corren al arrancar, así que actualizar dentro de una versión major es solo
+actualizar la imagen. Todo cambio mencionable va bajo `## [Unreleased]` en
+[CHANGELOG.md](CHANGELOG.md) en el mismo pull request.
 
-To publish a release (maintainers):
+Para publicar un release (mantenedores):
 
-1. Move the `[Unreleased]` entries under a new `## [x.y.z] - YYYY-MM-DD` heading and update
-   the links at the bottom of the changelog.
-2. Set `"version"` in the root and workspace `package.json` files, and run `npm install` so
-   `package-lock.json` matches.
-3. Commit (`chore: release vx.y.z`), tag it `vx.y.z` and push the tag. The release workflow
-   publishes the Docker image as `x.y.z`, `x.y`, `x` and `latest`.
-4. Create the GitHub release from the tag with the changelog section as its notes.
+1. Mové las entradas de `[Unreleased]` bajo un nuevo `## [x.y.z] - YYYY-MM-DD` y actualizá los
+   enlaces al pie del changelog.
+2. Actualizá `"version"` en los `package.json` raíz y de workspaces, y ejecutá `npm install`
+   para sincronizar `package-lock.json`.
+3. Hacé commit (`chore: release vx.y.z`), etiquetá `vx.y.z` y pusheá la etiqueta al repo propio
+   `https://github.com/yonyrmz/nyspero` (nunca al repositorio de origen).
+4. Creá el release de GitHub desde la etiqueta con la sección correspondiente del changelog.
 
-## Code of conduct
+## Código de conducta
 
-Everyone taking part in OpenTurnly follows the [Code of Conduct](CODE_OF_CONDUCT.md).
+Quien participa en Nyspero sigue el [Código de Conducta](CODE_OF_CONDUCT.md).

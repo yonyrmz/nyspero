@@ -1,6 +1,6 @@
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
-import { addDays, todayIn, weekdayOf } from "@openturnly/core";
+import { addDays, todayIn, weekdayOf } from "@nyspero/core";
 import { afterEach, describe, expect, it } from "vitest";
 import { createBusiness, createTestApp, setUpOwner } from "./helpers.ts";
 
@@ -304,7 +304,7 @@ describe("sms", () => {
     const { owner } = await shop();
     const { status, body } = await owner.put("/api/channels/sms", {
       ...OWN_ACCOUNT,
-      sender: "OpenTurnly",
+      sender: "Nyspero",
     });
     expect(status).toBe(400);
     expect(body.error.fields).toEqual({ sender: "invalid_sms_sender" });

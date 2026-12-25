@@ -1,4 +1,4 @@
-import { apiKeyCreateSchema } from "@openturnly/core";
+import { apiKeyCreateSchema } from "@nyspero/core";
 import { and, asc, eq } from "drizzle-orm";
 import { Hono } from "hono";
 import { apiKeys, users } from "../db/schema.ts";

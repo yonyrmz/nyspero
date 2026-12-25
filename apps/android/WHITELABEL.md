@@ -14,7 +14,7 @@ BRAND_APPLICATION_ID=com.yourcompany.salon
 BRAND_URL_SCHEME=yoursalon
 MARKETING_VERSION=1.0.0
 CURRENT_PROJECT_VERSION=1
-BRAND_PRIMARY_COLOR=0f766e
+BRAND_PRIMARY_COLOR=a8550c
 BRAND_DEFAULT_SERVER=turnos.yourcompany.com
 ```
 
@@ -54,7 +54,7 @@ With neither, it tells the person that their administrator sets passwords.
 
 While the app restores the session, and in the sign-in header while it signs
 in, it shows `brand_logo`'s tile. The example brand's logo is a clock, which the
-app draws itself from `docs/brand/openturnly-mark.svg` and animates: the long
+app draws itself from `docs/brand/nyspero-mark.svg` and animates: the long
 hand turns once every 1.6 seconds, the short one twelve times slower, and the
 square dot breathes. That needs:
 
@@ -97,7 +97,7 @@ Messages arrive as data: `title`, `body`, `badge` (unread across every
 business), `kind`, `notificationId`, `businessId`, `appointmentId` and
 `startsAt`, and a platform `notification` block's title and body are used when
 present. All of that is read in one file,
-`app/src/main/kotlin/org/openturnly/mobile/rules/NotificationData.kt`. If your
+`app/src/main/kotlin/org/nyspero/mobile/rules/NotificationData.kt`. If your
 delivery wraps the payload differently, replace that file in your copy, keeping
 its class and `parse` function; nothing else in the app reads a message's keys.
 

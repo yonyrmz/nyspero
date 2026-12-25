@@ -50,7 +50,7 @@ export function appointmentEvent(input: {
   // A location named like the business adds nothing next to its address.
   const place = input.location?.name === input.businessName ? null : input.location?.name;
   return {
-    uid: `${input.id}@openturnly`,
+    uid: `${input.id}@nyspero`,
     title: text.title(input.serviceName, input.businessName),
     description: [
       input.meetingUrl ? `${text.meeting}: ${input.meetingUrl}` : null,
@@ -146,7 +146,7 @@ export function icsFile(event: CalendarEvent, now: Date = new Date()) {
   const lines = [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
-    "PRODID:-//OpenTurnly//Booking//EN",
+    "PRODID:-//Nyspero//Booking//EN",
     "CALSCALE:GREGORIAN",
     "METHOD:PUBLISH",
     "BEGIN:VEVENT",

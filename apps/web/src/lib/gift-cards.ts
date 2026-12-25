@@ -1,4 +1,4 @@
-import type { GiftCardInput } from "@openturnly/core";
+import type { GiftCardInput } from "@nyspero/core";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, type GiftCard } from "./api.ts";
 

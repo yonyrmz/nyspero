@@ -1,4 +1,4 @@
-import { addDays, todayIn, weekdayOf } from "@openturnly/core";
+import { addDays, todayIn, weekdayOf } from "@nyspero/core";
 import { describe, expect, it } from "vitest";
 import type { PushMessage, PushProvider } from "../src/lib/push.ts";
 import { createBusiness, createTestApp, OWNER, setUpOwner, type TestApp } from "./helpers.ts";

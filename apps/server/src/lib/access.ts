@@ -1,4 +1,4 @@
-import type { BusinessRole } from "@openturnly/core";
+import type { BusinessRole } from "@nyspero/core";
 import { and, eq, or } from "drizzle-orm";
 import type { SessionUser } from "../auth.ts";
 import type { Db } from "../db/client.ts";

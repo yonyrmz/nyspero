@@ -14,7 +14,7 @@ export type AuthIdentity = {
 
 /** Who these pages present. A deployment can replace this to show its own name, line and photo. */
 export function useAuthIdentity(): AuthIdentity {
-  return { name: "OpenTurnly" };
+  return { name: "Nyspero" };
 }
 
 const FORM_SIDE = {
@@ -54,7 +54,7 @@ export function AuthLayout({
         <LanguageSwitcher className="absolute top-4 right-4" />
         <div className="w-full max-w-md">
           <div className="mb-8 flex items-center justify-center gap-3">
-            <LogoMark className="size-10 rounded-lg text-teal-700" />
+            <LogoMark className="size-10 rounded-lg text-brand-600" />
             <span className="text-xl font-semibold tracking-tight text-zinc-900">{name}</span>
           </div>
           <div className="rounded-3xl bg-white p-7 shadow-xl ring-1 shadow-zinc-950/5 ring-zinc-950/5 sm:p-10">

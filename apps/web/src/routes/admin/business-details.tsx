@@ -6,7 +6,7 @@ import {
   formatPrice,
   PAGE_THEMES,
   type PageTheme,
-} from "@openturnly/core";
+} from "@nyspero/core";
 import {
   ArrowUpRight,
   Check,
@@ -509,8 +509,8 @@ function EmbedCode({ business, brandColor }: { business: Business; brandColor: s
   const script = `<script src="${origin}/embed.js" async></script>`;
   const code =
     mode === "inline"
-      ? `<div data-openturnly="${business.slug}"></div>\n${script}`
-      : `<div data-openturnly="${business.slug}" data-mode="button" data-label="${htmlAttribute(label.trim() || t("settings.embedLabelDefault", { lng: business.locale }))}" data-color="${brandColor}"></div>\n${script}`;
+      ? `<div data-nyspero="${business.slug}"></div>\n${script}`
+      : `<div data-nyspero="${business.slug}" data-mode="button" data-label="${htmlAttribute(label.trim() || t("settings.embedLabelDefault", { lng: business.locale }))}" data-color="${brandColor}"></div>\n${script}`;
   const plain = `<iframe src="${origin}/${business.slug}?embed=1" title="${htmlAttribute(business.name)}" style="width:100%;height:760px;border:0" loading="lazy"></iframe>`;
 
   return (

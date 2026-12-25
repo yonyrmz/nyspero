@@ -1,4 +1,4 @@
-import { locationSchema } from "@openturnly/core";
+import { locationSchema } from "@nyspero/core";
 import { and, count, eq, inArray, isNull, max } from "drizzle-orm";
 import { Hono } from "hono";
 import {

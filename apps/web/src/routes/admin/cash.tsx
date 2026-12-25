@@ -10,7 +10,7 @@ import {
   type PaymentMethod,
   todayIn,
   zonedTimeToInstant,
-} from "@openturnly/core";
+} from "@nyspero/core";
 import {
   ArrowLeftRight,
   Banknote,

@@ -1,9 +1,4 @@
-import {
-  addDays,
-  type BookingRules,
-  instantToZoned,
-  type ResourceSchedule,
-} from "@openturnly/core";
+import { addDays, type BookingRules, instantToZoned, type ResourceSchedule } from "@nyspero/core";
 import { and, eq, gt, gte, inArray, lt, lte, ne } from "drizzle-orm";
 import type { Db } from "../db/client.ts";
 import {

@@ -1,4 +1,4 @@
-import { customerAdminSchema, customerImportSchema, customerPatchSchema } from "@openturnly/core";
+import { customerAdminSchema, customerImportSchema, customerPatchSchema } from "@nyspero/core";
 import { and, asc, desc, eq, ilike, ne, or, sql } from "drizzle-orm";
 import { Hono } from "hono";
 import { z } from "zod";

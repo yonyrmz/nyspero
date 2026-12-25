@@ -7,7 +7,7 @@ import {
   memberUpdateSchema,
   passwordResetSchema,
   sampleBusinessSchema,
-} from "@openturnly/core";
+} from "@nyspero/core";
 import { and, asc, eq, gt, isNull, ne } from "drizzle-orm";
 import { Hono } from "hono";
 import type { Db } from "../db/client.ts";
@@ -33,6 +33,7 @@ import {
   requireUser,
 } from "../lib/http.ts";
 import { logoUrls } from "../lib/images.ts";
+import { businessOrigin } from "../lib/origin.ts";
 import { createSampleBusiness } from "../lib/sample-business.ts";
 import { createToken, hashToken } from "../lib/tokens.ts";
 
@@ -100,7 +101,7 @@ export function businessRoutes({ db, config, auth, guard, calendar }: Deps) {
         );
       })
 
-      /** A business full of made-up data to try OpenTurnly with, deleted like any other. */
+      /** A business full of made-up data to try Nyspero with, deleted like any other. */
       .post("/sample", async (c) => {
         requireOwner(c);
         const input = await parseBody(c, sampleBusinessSchema);
@@ -267,7 +268,7 @@ export function businessRoutes({ db, config, auth, guard, calendar }: Deps) {
             status: "invited" as const,
             invitation,
             // Shown once: only the hash is stored. Emailed too once SMTP is supported.
-            inviteUrl: `${config.appUrl}/invite/${token}`,
+            inviteUrl: `${businessOrigin(config, business)}/invite/${token}`,
           },
           201,
         );

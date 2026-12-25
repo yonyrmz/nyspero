@@ -1,4 +1,4 @@
-import { addDays } from "@openturnly/core";
+import { addDays } from "@nyspero/core";
 import Holidays from "date-holidays";
 import type { Business } from "../db/schema.ts";
 
@@ -9,7 +9,7 @@ import type { Business } from "../db/schema.ts";
 
 let countryByTimeZone: Map<string, string> | null = null;
 
-/** "America/Bogota" → "CO". Built once from the library's own time zone data. */
+/** "America/Argentina/Buenos_Aires" → "AR". Built once from the library's own time zone data. */
 export function countryForTimeZone(timeZone: string): string | null {
   if (!countryByTimeZone) {
     countryByTimeZone = new Map();
@@ -72,7 +72,7 @@ export function closedHolidayDates(
 ): string[] {
   const country = businessCountry(business);
   if (!country) return [];
-  return holidaysBetween(country, from, to)
+  return holidaysBetween(country, from, to, business.locale)
     .map((holiday) => holiday.date)
     .filter((date) => business.closedOnHolidays !== overrides.has(date));
 }

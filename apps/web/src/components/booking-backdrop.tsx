@@ -1,4 +1,4 @@
-import type { PageTheme } from "@openturnly/core";
+import type { PageTheme } from "@nyspero/core";
 import type { CSSProperties } from "react";
 import { cn } from "../lib/cn.ts";
 

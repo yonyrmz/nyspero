@@ -4,7 +4,7 @@ import {
   isDateString,
   todayIn,
   weeklyHoursSchema,
-} from "@openturnly/core";
+} from "@nyspero/core";
 import { and, asc, eq, gte, isNull, lte } from "drizzle-orm";
 import { Hono } from "hono";
 import {

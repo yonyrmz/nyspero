@@ -1,4 +1,4 @@
-import { addDays, todayIn, weekdayOf } from "@openturnly/core";
+import { addDays, todayIn, weekdayOf } from "@nyspero/core";
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { appointments } from "../src/db/schema.ts";

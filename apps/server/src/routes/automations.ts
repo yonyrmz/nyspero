@@ -1,4 +1,4 @@
-import { automationSchema, automationTestSchema } from "@openturnly/core";
+import { automationSchema, automationTestSchema } from "@nyspero/core";
 import { and, desc, eq } from "drizzle-orm";
 import { Hono } from "hono";
 import { type Automation, automationDeliveries, automations } from "../db/schema.ts";

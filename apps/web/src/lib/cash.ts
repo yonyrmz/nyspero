@@ -3,7 +3,7 @@ import type {
   CashMovementKind,
   MoneyMethod,
   PaymentMethod,
-} from "@openturnly/core";
+} from "@nyspero/core";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "./api.ts";
 

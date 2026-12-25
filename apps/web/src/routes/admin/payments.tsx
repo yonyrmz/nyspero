@@ -1,4 +1,4 @@
-import { formatPrice, paymentConnectionSchema } from "@openturnly/core";
+import { formatPrice, paymentConnectionSchema } from "@nyspero/core";
 import { CreditCard } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import { useTranslation } from "react-i18next";

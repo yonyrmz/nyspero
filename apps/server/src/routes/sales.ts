@@ -1,4 +1,4 @@
-import { saleSchema } from "@openturnly/core";
+import { saleSchema } from "@nyspero/core";
 import { Hono } from "hono";
 import { z } from "zod";
 import { apiError, type BusinessEnv, type Deps, parseBody } from "../lib/http.ts";

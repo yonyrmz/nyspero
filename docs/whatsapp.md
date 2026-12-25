@@ -1,91 +1,113 @@
-# WhatsApp messages
+# Mensajes de WhatsApp
 
-A workflow can message the appointment's customer on WhatsApp: a reminder the day before, a
-confirmation when they book. Messages go through
-[WhatsApp's Cloud API](https://developers.facebook.com/docs/whatsapp/cloud-api), straight from
-your server, with no service in between.
+Un workflow puede mensajear al cliente de un turno por WhatsApp: un recordatorio el día antes
+o una confirmación al reservar. Nyspero ofrece dos caminos:
 
-## Who sets it up
+- **`wa.me` (canal por defecto, sin costo por mensaje)**: genera un enlace prellenado con el
+  nombre del comercio, el servicio, la fecha y hora y el host activo del tenant
+  (`{slug}.nyspero.com.ar` o dominio propio). El cliente abre WhatsApp y envía el mensaje;
+  el enlace queda registrado en `deliveries`. No requiere aprobación de plantillas ni cuenta
+  de Meta.
+- **WhatsApp Cloud API** (opcional): envío automático desde el servidor, para comercios que
+  conectan su propio número de Meta y quieren mensajes automáticos pagos.
 
-WhatsApp belongs to whoever runs the install, not to one business: it's set in **Channels**,
-in the account menu, and every business sends through it. There are two ways:
+## Canal `wa.me` por defecto
 
-- **A number in the panel.** Paste the details of your app in **Channels → WhatsApp**. Once
-  WhatsApp accepts them, messages go out from that number.
-- **A number in the environment.** Set it in `.env` and it's used from the first day, with
-  nothing to configure. A number connected in the panel takes over from it, and removing that
-  one goes back.
+Cuando el comercio no conectó Cloud API, los pasos de WhatsApp de un workflow entregan un
+enlace `https://wa.me/5491123456789?text=...` con el número del comercio y el texto ya
+armado en español `es-AR`, con el código del turno y el link de la página activa del comercio.
+Ese enlace se muestra en el historial de entregas y se puede copiar o abrir para completar el
+envío desde el teléfono del comercio. No hay costo por mensaje de Nyspero y no se necesitan
+plantillas aprobadas.
 
-Saved details only take over after **Save and connect** verifies them with WhatsApp, so a
-wrong token never stops messages that were already going out.
+## WhatsApp Cloud API (opcional)
 
-## Connect a number
+Si el comercio quiere envío automático, los mensajes salen desde
+[WhatsApp Cloud API](https://developers.facebook.com/docs/whatsapp/cloud-api), directo desde
+tu servidor, sin servicio intermedio.
 
-In [Meta for Developers](https://developers.facebook.com/apps), with an app that has the
-WhatsApp use case and a number registered on it, you need:
+### Quién lo configura
 
-| Field                        | Where it is                                                                                                                                                                       |
-| ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Phone number ID              | WhatsApp → API setup, or the number's page in WhatsApp Manager                                                                                                                    |
-| WhatsApp Business Account ID | The same page. Needed to see and create templates                                                                                                                                 |
-| Permanent access token       | Business settings → System users. Give it `whatsapp_business_messaging` and `whatsapp_business_management`, and access to the app, the WhatsApp account and the messaging account |
-| App secret                   | App settings → Basic                                                                                                                                                              |
+WhatsApp pertenece a quien corre la instalación, no a un solo comercio: se configura en
+**Canales**, en el menú de cuenta, y todos los comercios envían por ahí. Hay dos formas:
 
-The token and the app secret are stored encrypted with the install's `SECRET` and never come
-back to the browser. If you change `SECRET` they can't be read anymore and have to be pasted
-again.
+- **Un número en el panel**: pegá los datos de tu app en **Canales → WhatsApp**. Cuando
+  WhatsApp acepta las credenciales, los mensajes salen de ese número.
+- **Un número en el entorno**: definilo en `.env` y se usa desde el primer día. Un número
+  conectado en el panel toma el control y, al quitarlo, se vuelve al del entorno.
 
-## Webhook
+Los datos guardados solo toman efecto después de **Guardar y conectar**, que verifica las
+credenciales con WhatsApp, así que un token equivocado nunca detiene los mensajes que ya
+estaban saliendo.
 
-Sending works without it. With it, the workflow's history shows whether each message was
-delivered or read, and a message WhatsApp couldn't deliver shows as failed with the reason.
+### Conectar un número
 
-**Channels → WhatsApp** shows the callback URL and the verify token of the connected number.
-Paste them into the app, under WhatsApp → Configuration, and subscribe to the `messages`
-field. Each call is checked against the app secret, and anything about another number is
-ignored. Meta only sends real events once the app is published.
+En [Meta for Developers](https://developers.facebook.com/apps), con una app que tenga el caso
+de uso de WhatsApp y un número registrado, necesitás:
 
-The number in the environment has its own address, `/api/public/whatsapp/webhook`, with the
-`WHATSAPP_VERIFY_TOKEN` you chose.
+| Campo                        | Dónde está                                                                                                                                                                |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Phone number ID              | WhatsApp → API setup, o la página del número en WhatsApp Manager                                                                                                          |
+| WhatsApp Business Account ID | La misma página. Hace falta para listar y crear plantillas                                                                                                                |
+| Permanent access token       | Business settings → System users. Dale `whatsapp_business_messaging` y `whatsapp_business_management`, y acceso a la app, la cuenta de WhatsApp y la cuenta de mensajería |
+| App secret                   | App settings → Basic                                                                                                                                                      |
 
-## Templates
+El token y el app secret se guardan cifrados con `SECRET` y nunca vuelven al navegador. Si
+cambiás `SECRET` dejan de poder leerse y hay que pegarlos de nuevo.
 
-WhatsApp only delivers a message a business starts if it uses a template it has approved. A
-step picks one, and fills each variable with the appointment's data, using the same
-placeholders as webhooks (`{{customer.first_name}}`). Named variables and numbered ones both
-work, as long as they're in the text alone.
+### Webhook
 
-**Create appointment templates** in **Channels → WhatsApp** sends a confirmation, a reminder,
-a rescheduling notice, a cancellation notice and a survey (`encuesta_cita`, with the
-[survey](surveys.md) link) for review, in Spanish and English. Templates the account already
-has are left alone, so pressing it again adds only the new ones. Approval usually takes minutes. On a number from the
-environment, templates are managed outside the panel.
+Enviar funciona sin él. Con él, el historial del workflow muestra si cada mensaje fue
+entregado o leído, y por qué falló uno que WhatsApp no pudo entregar.
 
-Empty values are sent as `-`, because WhatsApp refuses them, and line breaks become spaces.
+**Canales → WhatsApp** muestra la URL de callback y el verify token del número conectado.
+Pegalos en la app, bajo WhatsApp → Configuración, y suscribí el campo `messages`. Cada llamada
+se valida contra el app secret y se ignora todo lo que sea de otro número. Meta solo envía
+eventos reales cuando la app está publicada.
 
-## Testing
+El número del entorno tiene su propia dirección, `/api/public/whatsapp/webhook`, con el
+`WHATSAPP_VERIFY_TOKEN` que elijas.
 
-A test in a workflow only goes to a real appointment you choose, never to the example data:
-the message is real, and that example number could be somebody's. To try a number without an
-appointment, use **Send test** in **Channels → WhatsApp**.
+### Plantillas
 
-## How sending behaves
+WhatsApp solo entrega un mensaje iniciado por el comercio si usa una plantilla aprobada. Un
+paso elige una y rellena cada variable con datos del turno, usando los mismos placeholders que
+los webhooks (`{{customer.first_name}}`). Sirven tanto variables nombradas como numeradas,
+mientras estén solas en el texto.
 
-Messages go through the same queue as webhooks, with the same history. WhatsApp's limits and
-temporary failures are retried after 1, 5 and 30 minutes. Anything retrying can't fix, like a
-template that doesn't exist or a number that isn't on WhatsApp, fails at once. A customer
-without a phone number, or an install without a connected number, shows as failed with the
-reason.
+**Crear plantillas de turnos** en **Canales → WhatsApp** envía a revisión una confirmación, un
+recordatorio, un aviso de reprogramación, uno de cancelación y una encuesta (`encuesta_cita`,
+con el link de [surveys.md](surveys.md)), en español e inglés. Las plantillas que la cuenta ya
+tiene se respetan, así que volver a presionar solo agrega las nuevas. La aprobación suele
+tardar minutos. En un número del entorno las plantillas se gestionan fuera del panel.
 
-## Settings
+Los valores vacíos se envían como `-`, porque WhatsApp los rechaza, y los saltos de línea se
+convierten en espacios.
 
-Set these in `.env` for a number in the environment:
+## Pruebas
 
-| Variable                   | What it is                                                                                                               |
-| -------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| `WHATSAPP_PHONE_NUMBER_ID` | The number's ID. With the token, it turns this number on                                                                 |
-| `WHATSAPP_ACCESS_TOKEN`    | The permanent token                                                                                                      |
-| `WHATSAPP_WABA_ID`         | The WhatsApp Business Account ID, to list its templates                                                                  |
-| `WHATSAPP_APP_SECRET`      | The app secret, to check the webhook's calls                                                                             |
-| `WHATSAPP_VERIFY_TOKEN`    | Any text you choose, to paste in the app next to the callback URL                                                        |
-| `WHATSAPP_CALLBACK_TAG`    | Optional. Sent with each message and returned in its updates, so several installs sharing a number can tell theirs apart |
+Una prueba en un workflow solo va a un turno real que elijas, nunca a datos de ejemplo: el
+mensaje es real y ese número de ejemplo podría ser de alguien. Para probar la cuenta sin un
+turno, usá **Enviar prueba** en **Canales → WhatsApp**, o probá el paso `wa.me` con datos de
+ejemplo.
+
+## Cómo se envía
+
+Los mensajes pasan por la misma cola e historial que los webhooks. Los límites y fallos
+temporarios de WhatsApp se reintentan a los 1, 5 y 30 minutos. Lo que no se arregla
+reintentando, como una plantilla inexistente o un número que no usa WhatsApp, falla de una vez.
+Un cliente sin teléfono o una instalación sin número conectado aparece como fallido con el
+motivo.
+
+## Configuración
+
+Definí estas variables en `.env` para un número del entorno:
+
+| Variable                   | Qué es                                                                                                                  |
+| -------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `WHATSAPP_PHONE_NUMBER_ID` | ID del número. Junto con el token, habilita este número                                                                 |
+| `WHATSAPP_ACCESS_TOKEN`    | Token permanente                                                                                                        |
+| `WHATSAPP_WABA_ID`         | WhatsApp Business Account ID, para listar sus plantillas                                                                |
+| `WHATSAPP_APP_SECRET`      | App secret, para validar las llamadas del webhook                                                                       |
+| `WHATSAPP_VERIFY_TOKEN`    | Texto cualquiera que elijas, para pegar en la app junto a la URL de callback                                            |
+| `WHATSAPP_CALLBACK_TAG`    | Opcional. Se envía con cada mensaje y vuelve en las actualizaciones, para distinguir instalaciones que comparten número |

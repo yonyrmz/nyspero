@@ -2,7 +2,7 @@ import { useTranslation } from "react-i18next";
 import { cn } from "../lib/cn.ts";
 
 /**
- * OpenTurnly's mark: an open clock face with the booked slot in its gap. Drawn in
+ * Nyspero's mark: an open clock face with the booked slot in its gap. Drawn in
  * `currentColor`; the source artwork is in docs/brand. `animated` draws the face in, then
  * lets the hands tick and the slot breathe, gently (see .logo-animated in styles.css).
  */
@@ -31,7 +31,7 @@ export function LogoMark({ className, animated }: { className?: string; animated
   );
 }
 
-/** Mark and name. Always in OpenTurnly's petrol, whatever a business's own colour is. */
+/** Mark and name. Always in Nyspero's orange, whatever a business's own colour is. */
 export function Logo({ className }: { className?: string }) {
   return (
     <span
@@ -40,8 +40,8 @@ export function Logo({ className }: { className?: string }) {
         className,
       )}
     >
-      <LogoMark className="size-7 text-teal-700" />
-      OpenTurnly
+      <LogoMark className="size-7 text-brand-600" />
+      Nyspero
     </span>
   );
 }

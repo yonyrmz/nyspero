@@ -1,4 +1,4 @@
-import { addDays, businessUpdateSchema, toMinorUnits, zonedTimeToInstant } from "@openturnly/core";
+import { addDays, businessUpdateSchema, toMinorUnits, zonedTimeToInstant } from "@nyspero/core";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { businesses } from "../db/schema.ts";

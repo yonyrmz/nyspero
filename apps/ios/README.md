@@ -1,6 +1,6 @@
 # Native iOS app
 
-A SwiftUI app for the people who run a business on OpenTurnly: the owner, the
+A SwiftUI app for the people who run a business on Nyspero: the owner, the
 admins and the staff. It signs in with `/api/mobile/sign-in`, keeps the bearer
 token in the Keychain and calls the same API the web admin uses. The server
 enforces every role and rule; the app mirrors them only to offer the actions
@@ -12,16 +12,16 @@ There are no third-party dependencies.
 
 ```bash
 cd apps/ios
-xcodegen generate            # writes OpenTurnly.xcodeproj, which is never committed
-open OpenTurnly.xcodeproj    # pick a simulator and run
+xcodegen generate            # writes Nyspero.xcodeproj, which is never committed
+open Nyspero.xcodeproj    # pick a simulator and run
 ```
 
 From the command line:
 
 ```bash
-xcodebuild -project OpenTurnly.xcodeproj -scheme OpenTurnly \
+xcodebuild -project Nyspero.xcodeproj -scheme Nyspero \
   -destination 'platform=iOS Simulator,name=iPhone 17 Pro' CODE_SIGNING_ALLOWED=NO build
-xcodebuild -project OpenTurnly.xcodeproj -scheme OpenTurnly \
+xcodebuild -project Nyspero.xcodeproj -scheme Nyspero \
   -destination 'platform=iOS Simulator,name=iPhone 17 Pro' CODE_SIGNING_ALLOWED=NO test
 ```
 
@@ -51,17 +51,17 @@ panel; "More" opens it in the browser.
 | --- | --- |
 | `project.yml` | XcodeGen specification; identity settings reference `$(BRAND_*)` variables |
 | `Brand/Brand.xcconfig` | The identity this build compiles with (see `WHITELABEL.md`) |
-| `OpenTurnly/Info.plist` | Reads the brand variables into a `Brand` dictionary the app loads at launch |
-| `OpenTurnly/OpenTurnly.entitlements` | The push entitlement, attached only when the brand turns push on |
-| `OpenTurnly/Sources/App` | Entry point and application delegate, brand values, the session and the open business |
-| `OpenTurnly/Sources/API` | Models and the client; one function per route |
-| `OpenTurnly/Sources/Push` | Permission, the phone's push token, and handing notifications to the screens |
-| `OpenTurnly/Sources/Storage` | Keychain-backed session and small preferences |
-| `OpenTurnly/Sources/Rules` | Money, business time, server addresses, phones, what each appointment allows, checkout arithmetic, reading a push's payload (`NotificationData.swift`) |
-| `OpenTurnly/Sources/Localization` | English and Spanish copy, chosen by the phone's language, and server errors in plain words |
-| `OpenTurnly/Sources/Theme` | Colours, cards, chips, skeletons, toasts and inputs |
-| `OpenTurnly/Sources/Views` | Sign-in, agenda, booking, customers, sales and the "More" screens |
-| `OpenTurnlyTests` | Unit tests for the rules that do not need a server |
+| `Nyspero/Info.plist` | Reads the brand variables into a `Brand` dictionary the app loads at launch |
+| `Nyspero/Nyspero.entitlements` | The push entitlement, attached only when the brand turns push on |
+| `Nyspero/Sources/App` | Entry point and application delegate, brand values, the session and the open business |
+| `Nyspero/Sources/API` | Models and the client; one function per route |
+| `Nyspero/Sources/Push` | Permission, the phone's push token, and handing notifications to the screens |
+| `Nyspero/Sources/Storage` | Keychain-backed session and small preferences |
+| `Nyspero/Sources/Rules` | Money, business time, server addresses, phones, what each appointment allows, checkout arithmetic, reading a push's payload (`NotificationData.swift`) |
+| `Nyspero/Sources/Localization` | English and Spanish copy, chosen by the phone's language, and server errors in plain words |
+| `Nyspero/Sources/Theme` | Colours, cards, chips, skeletons, toasts and inputs |
+| `Nyspero/Sources/Views` | Sign-in, agenda, booking, customers, sales and the "More" screens |
+| `NysperoTests` | Unit tests for the rules that do not need a server |
 
 ## Behaviour worth knowing
 
@@ -73,7 +73,7 @@ panel; "More" opens it in the browser.
 - Any `401` ends the session: the token is forgotten and the sign-in screen says
   why. Signing out also ends the session on the server.
 - Amounts are integers in the currency's minor unit and are formatted with the
-  same fixed table as the server (COP has no decimals). Dates and times are
+  same fixed table as the server (ARS has two decimals). Dates and times are
   always the business's, in its own time zone, never the phone's.
 - The agenda loads a week at a time, so moving between days is instant and the
   strip marks the busy ones. After any change (a booking, a sale) the screens

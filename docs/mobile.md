@@ -1,73 +1,74 @@
-# Phone apps
+# Apps del teléfono
 
-OpenTurnly has two native apps for the people who run a business: the owner, the admins and
-the staff. One is for iPhone (SwiftUI), the other for Android (Kotlin and Jetpack Compose).
-They cover the day at the business: the agenda, booking and moving appointments, charging,
-customers and the day's sales. Setting the business up stays in the web admin, which the apps open
-from "More". Customers keep booking from the booking page; the apps are not for them.
+Nyspero tiene dos apps nativas para quienes administran un comercio: el propietario, los
+admins y el equipo. Una es para iPhone (SwiftUI), otra para Android (Kotlin y Jetpack Compose).
+Cubren el día a día del comercio: agenda, carga y reprogramación de turnos, cobro, clientes y
+ventas del día. La configuración inicial queda en el panel web, que las apps abren desde
+**Más**. Los clientes siguen reservando desde la página pública; las apps no son para ellos.
 
-Both apps talk to your own server with the same API the web admin uses. They hold no data of
-their own and send nothing anywhere else: no analytics, no trackers.
+Ambas apps hablan con tu propio servidor usando la misma API del panel web. No guardan datos
+propios ni envían nada a otro lado: sin analytics ni trackers.
 
-## What each person sees
+## Qué ve cada persona
 
-| Tab       | Admins                                                                                                                                                          | Professionals                                                         |
-| --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
-| Agenda    | Every professional's appointments; the filter button narrows them to one professional or location. Book, move, cancel, mark no-shows, take deposits and charge. | Their own appointments. They book with themselves and move their own. |
-| Customers | Search, history, create and edit.                                                                                                                               | Only when booking.                                                    |
-| Sales     | The day's sales and deposits, totals by payment method, void, counter sales.                                                                                    | —                                                                     |
-| More      | The booking link and its QR code, reports, a shortcut to the web admin and their account.                                                                       | The booking link and their account.                                   |
+| Pestaña  | Admins                                                                                                                                                  | Profesionales                                                   |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| Agenda   | Turnos de todos los profesionales; el filtro permite achicar a un profesional o una sede. Cargar, mover, cancelar, marcar no-show, tomar seña y cobrar. | Sus propios turnos. Cargan con ellos mismos y mueven los suyos. |
+| Clientes | Buscar, historial, crear y editar.                                                                                                                      | Solo al cargar un turno.                                        |
+| Ventas   | Ventas y señas del día, totales por medio de pago, anular, venta en mostrador.                                                                          | —                                                               |
+| Más      | Link de reservas y su QR, reportes, acceso directo al panel web y su cuenta.                                                                            | Link de reservas y su cuenta.                                   |
 
-The server decides what each role may do. The apps only hide what the server would refuse.
+El servidor decide qué puede hacer cada rol. Las apps solo ocultan lo que el servidor
+rechazaría.
 
-Everything else is done in the web admin: opening hours, closures and holidays, services, staff
-and team access, the cash register, inventory, gift cards, the business's details and booking
-rules, and deleting or merging customers.
+Todo lo demás se hace en el panel web: horarios, cierres y feriados, servicios, equipo y
+permisos, caja, inventario, tarjetas de regalo, datos del comercio y reglas de reserva, y
+eliminar o fusionar clientes.
 
-## Signing in
+## Iniciar sesión
 
-The first screen asks for the server's address, such as `bookings.example.com`. The app adds
-`https://` and checks `/api/health`. Then it asks for the email and password of an account on
-that server. Plain HTTP is only accepted for local addresses, for trying the apps against a
-development server.
+La primera pantalla pide la dirección del servidor, por ejemplo
+`la-esquina.nyspero.com.ar`. La app agrega `https://` y verifica `/api/health`. Después pide
+email y contraseña de una cuenta de ese servidor. HTTP plano solo se acepta en direcciones
+locales, para probar las apps contra un servidor de desarrollo.
 
-The apps sign in with `POST /api/mobile/sign-in` and keep the session token in the phone's
-secure storage: the Keychain on iPhone, an encrypted file with a hardware-backed key on Android.
-Every request sends it as `Authorization: Bearer <token>`. Signing out calls
-`POST /api/mobile/sign-out`, which ends the session on the server too. If the server ever
-answers `401`, the app goes back to the sign-in screen and says why.
+Las apps inician sesión con `POST /api/mobile/sign-in` y guardan el token en el almacenamiento
+seguro del teléfono: Keychain en iPhone, archivo cifrado con clave de hardware en Android.
+Cada pedido lo envía como `Authorization: Bearer <token>`. Al salir llaman a
+`POST /api/mobile/sign-out`, que cierra la sesión también en el servidor. Si el servidor
+responde `401`, la app vuelve a la pantalla de login y explica el motivo.
 
-The server needs nothing new for this: the routes are part of every install.
+El servidor no necesita nada extra: las rutas ya vienen en cada instalación.
 
-## Notifications
+## Notificaciones
 
-A bell in the agenda lists appointments booked, moved and cancelled, and counts the unread ones;
-the app's icon shows the same number. A build with its own push credentials can also receive them
-as push notifications, with a switch in "My account" to turn them off on that phone. See
-[push-notifications.md](push-notifications.md).
+Una campana en la agenda lista turnos cargados, movidos y cancelados, y cuenta los no leídos;
+el ícono de la app muestra el mismo número. Un build con credenciales push propias también
+puede recibirlos como notificaciones push, con un interruptor en **Mi cuenta** para
+desactivarlas en ese teléfono. Ver [push-notifications.md](push-notifications.md).
 
-## Building them
+## Compilarlas
 
-Each app has its own README with the details:
+Cada app tiene su propio README con los detalles:
 
-- iPhone: [apps/ios/README.md](../apps/ios/README.md). Needs Xcode 16 and
+- iPhone: [apps/ios/README.md](../apps/ios/README.md). Necesita Xcode 16 y
   [XcodeGen](https://github.com/yonaskolb/XcodeGen).
-- Android: [apps/android/README.md](../apps/android/README.md). Needs Android Studio with the
+- Android: [apps/android/README.md](../apps/android/README.md). Necesita Android Studio con
   Android 16 SDK (API 36).
 
-To try them against a development server on your computer, start it with `npm run dev` and type
-its API's address on the first screen: `localhost:4100` from the iOS Simulator, `10.0.2.2:4100`
-from the Android emulator.
+Para probarlas contra un servidor de desarrollo en tu computadora, arrancá `npm run dev` y
+escribí la dirección de la API en la primera pantalla: `localhost:4100` desde el simulador de
+iOS, `10.0.2.2:4100` desde el emulador de Android.
 
-## Publishing your own
+## Publicarlas con tu propia marca
 
-The source carries a neutral example identity. To publish the apps under your own name, replace
-the identity files, the icons and the signing. Nothing in the code needs to change. Each app's
-`WHITELABEL.md` lists every value:
+El código trae una identidad neutra de ejemplo. Para publicarlas bajo tu nombre, reemplazá
+los archivos de identidad, los íconos y la firma. Nada del código necesita cambiar. Cada app
+lista todos los valores en su `WHITELABEL.md`:
 
-- iPhone: [apps/ios/WHITELABEL.md](../apps/ios/WHITELABEL.md), with `Brand/Brand.xcconfig`.
-- Android: [apps/android/WHITELABEL.md](../apps/android/WHITELABEL.md), with
-  `brand/brand.properties` and `brand/res`.
+- iPhone: [apps/ios/WHITELABEL.md](../apps/ios/WHITELABEL.md), con `Brand/Brand.xcconfig`.
+- Android: [apps/android/WHITELABEL.md](../apps/android/WHITELABEL.md), con
+  `brand/brand.properties` y `brand/res`.
 
-There, a build can also come with a server already filled in, so people only type their email
-and password.
+Ahí también se puede incluir un servidor precargado, para que la gente solo escriba email y
+contraseña.

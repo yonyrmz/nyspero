@@ -5,7 +5,7 @@ import {
   parseContent,
   type productImportSchema,
   toMinorUnits,
-} from "@openturnly/core";
+} from "@nyspero/core";
 import { and, eq, inArray } from "drizzle-orm";
 import type { z } from "zod";
 import type { Db } from "../db/client.ts";

@@ -8,7 +8,7 @@ import {
   servicePaymentProblem,
   serviceSchema,
   toMinorUnits,
-} from "@openturnly/core";
+} from "@nyspero/core";
 import { Pencil, Plus, Scissors } from "lucide-react";
 import { type FormEvent, type InputHTMLAttributes, useState } from "react";
 import { useTranslation } from "react-i18next";

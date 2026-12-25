@@ -5,7 +5,7 @@ import {
   slotsForDate,
   todayIn,
   visibleSlots,
-} from "@openturnly/core";
+} from "@nyspero/core";
 import { CalendarOff, Trash2 } from "lucide-react";
 import { type ReactNode, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";

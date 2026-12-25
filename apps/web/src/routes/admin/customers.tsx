@@ -5,7 +5,7 @@ import {
   GENDERS,
   type Gender,
   instantToZoned,
-} from "@openturnly/core";
+} from "@nyspero/core";
 import { CalendarDays, ChevronDown, Contact, Merge } from "lucide-react";
 import { type FormEvent, useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";

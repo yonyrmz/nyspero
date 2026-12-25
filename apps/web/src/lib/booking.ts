@@ -1,4 +1,4 @@
-import type { BookingInput } from "@openturnly/core";
+import type { BookingInput } from "@nyspero/core";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ApiError, api, type BookingResult, type PaymentState, type PublicCatalog } from "./api.ts";
 

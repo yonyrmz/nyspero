@@ -1,4 +1,4 @@
-import { type BusinessRole, memberCreateSchema, PASSWORD_MIN_LENGTH } from "@openturnly/core";
+import { type BusinessRole, memberCreateSchema, PASSWORD_MIN_LENGTH } from "@nyspero/core";
 import { Check, Copy, UserPlus } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import { useTranslation } from "react-i18next";

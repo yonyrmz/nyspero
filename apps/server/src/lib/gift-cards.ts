@@ -1,4 +1,4 @@
-import { todayIn } from "@openturnly/core";
+import { todayIn } from "@nyspero/core";
 import { and, count, eq, inArray, sql } from "drizzle-orm";
 import {
   appointments,

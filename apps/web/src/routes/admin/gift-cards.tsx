@@ -4,7 +4,7 @@ import {
   giftCardSchema,
   PAYMENT_METHODS,
   todayIn,
-} from "@openturnly/core";
+} from "@nyspero/core";
 import { Gift, Plus, Shuffle } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";

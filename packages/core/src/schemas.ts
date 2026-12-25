@@ -238,12 +238,18 @@ export type SetupInput = z.infer<typeof setupSchema>;
 export const loginSchema = z.object({ email, password: z.string().min(1) });
 export type LoginInput = z.infer<typeof loginSchema>;
 
-export const businessCreateSchema = z.object({
+const businessCoreSchema = z.object({
   name: z.string().trim().min(1).max(120),
   slug: slugSchema,
   timezone: z.string().refine(isValidTimeZone, "invalid_timezone"),
   currency: z.enum(CURRENCIES),
   locale: z.enum(LOCALES),
+});
+
+export const businessCreateSchema = businessCoreSchema.extend({
+  timezone: businessCoreSchema.shape.timezone.default("America/Argentina/Buenos_Aires"),
+  currency: businessCoreSchema.shape.currency.default("ARS"),
+  locale: businessCoreSchema.shape.locale.default("es"),
 });
 export type BusinessCreateInput = z.infer<typeof businessCreateSchema>;
 
@@ -324,7 +330,7 @@ export const DEFAULT_BOOKING_FORM: BookingForm = {
   questions: [],
 };
 
-export const businessUpdateSchema = businessCreateSchema.partial().extend({
+export const businessUpdateSchema = businessCoreSchema.partial().extend({
   description: optionalText(1000),
   phone: optionalText(40),
   email: z
@@ -358,7 +364,7 @@ export const businessUpdateSchema = businessCreateSchema.partial().extend({
     .max(60 * 24 * 14)
     .nullable()
     .optional(),
-  /** Booking page accent; null goes back to OpenTurnly's. */
+  /** Booking page accent; null goes back to Nyspero's. */
   brandColor: hexColor.nullable().optional(),
   pageTheme: z.enum(PAGE_THEMES).optional(),
   bookingForm: bookingFormSchema.optional(),
@@ -499,7 +505,7 @@ export type ClosureInput = z.infer<typeof closureSchema>;
 // --- Public booking ---------------------------------------------------------
 
 /**
- * A phone number written any common way, stored as E.164 ("+573001234567"); empty is null.
+ * A phone number written any common way, stored as E.164 ("+541123456789"); empty is null.
  * `defaultCountry` reads numbers typed without a country code.
  */
 const phoneField = (defaultCountry?: string | null) =>
@@ -791,7 +797,7 @@ export const AUTOMATION_TRIGGERS = [
 ] as const;
 export type AutomationTrigger = (typeof AUTOMATION_TRIGGERS)[number];
 
-/** The event name each trigger sends (also in the X-OpenTurnly-Event header). */
+/** The event name each trigger sends (also in the X-Nyspero-Event header). */
 export const AUTOMATION_EVENTS: Record<AutomationTrigger, string> = {
   created: "appointment.created",
   rescheduled: "appointment.rescheduled",
@@ -946,7 +952,7 @@ export function nestFields(
   const data: Record<string, unknown> = {};
   for (const field of fields) {
     const [group = "", key] = field.split(".");
-    // Fields are OpenTurnly's own names, never typed by anyone; still, no name may reach
+    // Fields are Nyspero's own names, never typed by anyone; still, no name may reach
     // an object's prototype.
     if (group === "__proto__" || group === "constructor" || key === "__proto__") continue;
     if (!key) {
@@ -1416,7 +1422,7 @@ export type CalendarTargetInput = z.input<typeof calendarTargetSchema>;
  */
 // --- Sales ----------------------------------------------------------------
 
-/** How customers pay at the counter: OpenTurnly records it. */
+/** How customers pay at the counter: Nyspero records it. */
 export const PAYMENT_METHODS = ["cash", "card", "transfer", "other"] as const;
 export type PaymentMethod = (typeof PAYMENT_METHODS)[number];
 /** Plus money paid on the booking page, which nobody picks by hand. */

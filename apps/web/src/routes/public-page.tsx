@@ -12,7 +12,7 @@ import {
   outlookCalendarUrl,
   paymentDueNow,
   todayIn,
-} from "@openturnly/core";
+} from "@nyspero/core";
 import type { TFunction } from "i18next";
 import {
   ArrowRight,
@@ -84,14 +84,14 @@ function useEmbedded(embedded: boolean) {
     document.documentElement.classList.add("embedded");
     const report = () =>
       window.parent.postMessage(
-        { type: "openturnly:height", height: element.getBoundingClientRect().height },
+        { type: "nyspero:height", height: element.getBoundingClientRect().height },
         "*",
       );
     const observer = new ResizeObserver(report);
     observer.observe(element);
     // Escape pressed in here never reaches the website: it closes the popup through this.
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") window.parent.postMessage({ type: "openturnly:close" }, "*");
+      if (event.key === "Escape") window.parent.postMessage({ type: "nyspero:close" }, "*");
     };
     document.addEventListener("keydown", onKey);
     return () => {
@@ -219,7 +219,7 @@ function formatBirthDate(date: string, locale: string) {
  * never reveal their name.
  */
 function savedCustomerKey(slug: string) {
-  return `openturnly:customer:${slug}`;
+  return `nyspero:customer:${slug}`;
 }
 
 function readSavedCustomer(slug: string): DraftCustomer | null {
@@ -375,7 +375,7 @@ function BookingWizard({
     window.scrollTo({ top: 0, behavior: "smooth" });
     // Inside another website, that website scrolls back to the top of the booking page.
     if (searchParams.has("embed") && window.parent !== window) {
-      window.parent.postMessage({ type: "openturnly:step" }, "*");
+      window.parent.postMessage({ type: "nyspero:step" }, "*");
     }
   };
   const next = () => goTo(stepIndex + 1);

@@ -1,12 +1,12 @@
 import { createHash, randomBytes } from "node:crypto";
-import type { ApiKeyKind } from "@openturnly/core";
+import type { ApiKeyKind } from "@nyspero/core";
 import { eq } from "drizzle-orm";
 import type { Context } from "hono";
 import type { Db } from "../db/client.ts";
 import { type ApiKey, apiKeys } from "../db/schema.ts";
 
-/** Keys look like "ot_" + 32 random characters; the prefix makes them easy to spot. */
-const PREFIX = "ot_";
+/** Keys look like "ny_" + 32 random characters; the prefix makes them easy to spot. */
+const PREFIX = "ny_";
 
 const hashToken = (token: string) => createHash("sha256").update(token).digest("hex");
 
@@ -23,7 +23,7 @@ export async function createApiKey(
   return { key, token };
 }
 
-/** The key in an `Authorization: Bearer ot_…` header, if any. */
+/** The key in an `Authorization: Bearer ny_…` header, if any. */
 export function bearerToken(c: Context): string | null {
   const header = c.req.header("authorization") ?? "";
   const token = /^Bearer\s+(\S+)$/i.exec(header)?.[1];

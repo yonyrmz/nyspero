@@ -1,4 +1,4 @@
-import { depositSchema } from "@openturnly/core";
+import { depositSchema } from "@nyspero/core";
 import { and, desc, eq, gte, lt } from "drizzle-orm";
 import { Hono } from "hono";
 import { z } from "zod";

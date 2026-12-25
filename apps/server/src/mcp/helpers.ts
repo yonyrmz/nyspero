@@ -1,4 +1,4 @@
-import { formatPrice, fromMinorUnits, instantToZoned, normalizePhone } from "@openturnly/core";
+import { formatPrice, fromMinorUnits, instantToZoned, normalizePhone } from "@nyspero/core";
 import { HTTPException } from "hono/http-exception";
 import type { ApiKey, Business } from "../db/schema.ts";
 import { businessCountry } from "../lib/holidays.ts";
@@ -8,7 +8,7 @@ import type { Deps } from "../lib/http.ts";
 export type ToolContext = Deps & {
   business: Business;
   key: ApiKey;
-  /** Calls OpenTurnly's own HTTP API as this key, so tools follow exactly the same rules. */
+  /** Calls Nyspero's own HTTP API as this key, so tools follow exactly the same rules. */
   call: <T = unknown>(method: string, path: string, body?: unknown) => Promise<T>;
 };
 

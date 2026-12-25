@@ -1,4 +1,4 @@
-import { bookingLinkSchema } from "@openturnly/core";
+import { bookingLinkSchema } from "@nyspero/core";
 import { and, asc, eq, inArray } from "drizzle-orm";
 import { Hono } from "hono";
 import { bookingLinks, services } from "../db/schema.ts";

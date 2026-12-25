@@ -1,4 +1,4 @@
-import { addDays, weekdayOf } from "@openturnly/core";
+import { addDays, weekdayOf } from "@nyspero/core";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { cn } from "../lib/cn.ts";
 import { weekdayName } from "./weekly-hours.tsx";

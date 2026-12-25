@@ -1,4 +1,4 @@
-import { acceptInvitationSchema } from "@openturnly/core";
+import { acceptInvitationSchema } from "@nyspero/core";
 import { and, eq, gt, isNull } from "drizzle-orm";
 import { Hono } from "hono";
 import { businesses, businessMembers, invitations, users } from "../db/schema.ts";

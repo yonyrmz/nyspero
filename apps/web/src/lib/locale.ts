@@ -1,4 +1,4 @@
-import { CURRENCIES } from "@openturnly/core";
+import { CURRENCIES } from "@nyspero/core";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
 import type { ComboboxOption } from "../components/combobox.tsx";

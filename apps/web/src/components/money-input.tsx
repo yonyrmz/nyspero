@@ -1,4 +1,4 @@
-import { fromMinorUnits, toMinorUnits } from "@openturnly/core";
+import { fromMinorUnits, toMinorUnits } from "@nyspero/core";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { cn } from "../lib/cn.ts";

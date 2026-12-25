@@ -50,8 +50,10 @@ export type GoogleSettings = {
 export type Config = {
   isProduction: boolean;
   port: number;
-  /** Public URL without trailing slash, e.g. https://reservas.example.com */
+  /** Public URL without trailing slash, e.g. https://nyspero.com.ar */
   appUrl: string;
+  /** Dominio base de la instalacion (para links/emails). */
+  appDomain: string;
   dataDir: string;
   /** PostgreSQL connection URL. Without it, development uses embedded PGlite in dataDir. */
   databaseUrl: string | undefined;
@@ -70,7 +72,7 @@ export type Config = {
   allowPrivateWebhooks: boolean;
   /** Set with WHATSAPP_PHONE_NUMBER_ID and WHATSAPP_ACCESS_TOKEN; null without them. */
   whatsapp: WhatsappDefaults | null;
-  /** Set with SMTP_HOST, SMTP_USER, SMTP_PASSWORD and EMAIL_FROM; null without them. */
+  /** Set with SMTP_HOST, SMTP_USER and SMTP_PASSWORD; EMAIL_FROM defaults to nyspero@send.nyspero.com.ar. */
   email: EmailDefaults | null;
   /**
    * Set with TWILIO_ACCOUNT_SID, TWILIO_API_KEY_SID, TWILIO_API_KEY_SECRET and
@@ -96,6 +98,11 @@ export type Config = {
    * sharing one number can tell theirs apart.
    */
   whatsappCallbackTag: string | null;
+  /** Integraciones opcionales (infra las configura; el server solo las lee si existen). */
+  cloudflareApiToken: string | null;
+  cloudflareZoneId: string | null;
+  cfFallbackHostname: string | null;
+  resendApiKey: string | null;
 };
 
 const DEFAULT_DATA_DIR = fileURLToPath(new URL("../../../data", import.meta.url));
@@ -111,19 +118,19 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   const isProduction = env.NODE_ENV === "production";
   const port = Number(env.PORT ?? 3000);
   const appUrl = (env.APP_URL || `http://localhost:${port}`).replace(/\/+$/, "");
+  const appDomain = (env.APP_DOMAIN || "nyspero.com.ar").trim() || "nyspero.com.ar";
   const dataDir = path.resolve(env.DATA_DIR || DEFAULT_DATA_DIR);
   mkdirSync(dataDir, { recursive: true });
   const databaseUrl = env.DATABASE_URL || undefined;
   if (isProduction && !databaseUrl) {
-    throw new Error(
-      "DATABASE_URL is required, e.g. postgres://openturnly:password@db:5432/openturnly",
-    );
+    throw new Error("DATABASE_URL is required, e.g. postgres://nyspero:password@db:5432/nyspero");
   }
 
   return {
     isProduction,
     port,
     appUrl,
+    appDomain,
     dataDir,
     databaseUrl,
     secret: env.SECRET || readOrCreateSecret(dataDir),
@@ -145,6 +152,10 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     googleOauthUrl: (env.GOOGLE_OAUTH_URL || GOOGLE_OAUTH_URL).replace(/\/+$/, ""),
     googleApiUrl: (env.GOOGLE_API_URL || GOOGLE_API_URL).replace(/\/+$/, ""),
     push: loadPushSettings(env),
+    cloudflareApiToken: env.CLOUDFLARE_API_TOKEN || null,
+    cloudflareZoneId: env.CLOUDFLARE_ZONE_ID || null,
+    cfFallbackHostname: env.CF_FALLBACK_HOSTNAME || null,
+    resendApiKey: env.RESEND_API_KEY || null,
   };
 }
 
@@ -159,15 +170,15 @@ function loadGoogleSettings(env: NodeJS.ProcessEnv, appUrl: string): GoogleSetti
 }
 
 function loadEmailDefaults(env: NodeJS.ProcessEnv): EmailDefaults | null {
-  const { SMTP_HOST: host, SMTP_USER: username, SMTP_PASSWORD: password, EMAIL_FROM } = env;
-  if (!host || !username || !password || !EMAIL_FROM) return null;
+  const { SMTP_HOST: host, SMTP_USER: username, SMTP_PASSWORD: password } = env;
+  if (!host || !username || !password) return null;
   return {
     host,
     port: Number(env.SMTP_PORT || 587),
     username,
     password,
-    fromEmail: EMAIL_FROM,
-    footer: env.EMAIL_FOOTER || null,
+    fromEmail: env.EMAIL_FROM || "nyspero@send.nyspero.com.ar",
+    footer: env.EMAIL_FOOTER || "Enviado con Nyspero",
   };
 }
 

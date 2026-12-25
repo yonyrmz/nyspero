@@ -4,7 +4,7 @@ import {
   WHATSAPP_TEMPLATES,
   whatsappTemplateComponents,
   whatsappVariableNames,
-} from "@openturnly/core";
+} from "@nyspero/core";
 import type { Config } from "../config.ts";
 import type { Db } from "../db/client.ts";
 import { type WhatsappConnection, whatsappConnections } from "../db/schema.ts";

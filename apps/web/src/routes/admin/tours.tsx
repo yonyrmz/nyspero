@@ -1,4 +1,4 @@
-import type { Tour as TourName } from "@openturnly/core";
+import type { Tour as TourName } from "@nyspero/core";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { useLocation } from "react-router";
@@ -31,7 +31,7 @@ function stepsOf(
     case "welcome":
       return [
         {
-          icon: <LogoMark className="size-10 text-teal-700" />,
+          icon: <LogoMark className="size-10 text-brand-600" />,
           title: t("tour.welcome.intro.title"),
           body: t(professional ? "tour.welcome.intro.bodyProfessional" : "tour.welcome.intro.body"),
           next: t("tour.start"),

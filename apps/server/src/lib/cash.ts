@@ -1,4 +1,4 @@
-import type { MoneyMethod, PaymentMethod } from "@openturnly/core";
+import type { MoneyMethod, PaymentMethod } from "@nyspero/core";
 import { and, desc, eq, gte, inArray, lt, sql } from "drizzle-orm";
 import {
   cashMovements,

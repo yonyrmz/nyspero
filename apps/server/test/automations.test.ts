@@ -1,7 +1,7 @@
 import { createHmac } from "node:crypto";
 import { createServer, type IncomingHttpHeaders } from "node:http";
 import type { AddressInfo } from "node:net";
-import { addDays, todayIn, weekdayOf, zonedTimeToInstant } from "@openturnly/core";
+import { addDays, todayIn, weekdayOf, zonedTimeToInstant } from "@nyspero/core";
 import { eq } from "drizzle-orm";
 import { afterEach, describe, expect, it } from "vitest";
 import { appointments } from "../src/db/schema.ts";
@@ -190,10 +190,10 @@ describe("automations", () => {
       template: "confirmacion",
     });
     expect(first?.headers.authorization).toBe("Bearer abc");
-    expect(first?.headers["x-openturnly-event"]).toBe("appointment.created");
+    expect(first?.headers["x-nyspero-event"]).toBe("appointment.created");
     // Receivers can check the signature with the automation's secret.
-    const timestamp = Number(first?.headers["x-openturnly-timestamp"]);
-    expect(first?.headers["x-openturnly-signature"]).toBe(
+    const timestamp = Number(first?.headers["x-nyspero-timestamp"]);
+    expect(first?.headers["x-nyspero-signature"]).toBe(
       `sha256=${signDelivery(created.body.automation.secret, timestamp, first?.body ?? "")}`,
     );
 
@@ -325,7 +325,7 @@ describe("automations", () => {
       signature,
     );
     const decoded = JSON.parse(Buffer.from(String(claims), "base64url").toString());
-    expect(decoded).toMatchObject({ iss: "openturnly", event: "appointment.created" });
+    expect(decoded).toMatchObject({ iss: "nyspero", event: "appointment.created" });
     expect(decoded.exp - decoded.iat).toBe(300);
     // The body exactly in the receiver's own format.
     const json = at("json");
@@ -337,8 +337,8 @@ describe("automations", () => {
       context: `Cita ${booking.code} a las 10:00`,
       business: expect.objectContaining({ name: "FTE Barber Studio", time_zone: "America/Bogota" }),
     });
-    // Every call still carries OpenTurnly's signature.
-    expect(hook.received.every((r) => r.headers["x-openturnly-signature"])).toBe(true);
+    // Every call still carries Nyspero's signature.
+    expect(hook.received.every((r) => r.headers["x-nyspero-signature"])).toBe(true);
 
     const invalid = await owner.post(`${base}/automations`, {
       name: "Roto",
@@ -429,7 +429,7 @@ describe("automations", () => {
 
     expect(await engine.deliverDue(Date.now() + 11 * 60_000)).toBe(2);
     expect(reminders.received).toHaveLength(0);
-    expect(noShows.received.map((r) => r.headers["x-openturnly-event"])).toEqual([
+    expect(noShows.received.map((r) => r.headers["x-nyspero-event"])).toEqual([
       "appointment.no_show",
     ]);
   });
@@ -525,8 +525,8 @@ describe("automations", () => {
     });
     expect(saved.body.results[0].payload).toMatchObject({ customer: { name: "Ana Pérez" } });
     const sent = hook.received.at(-1);
-    expect(sent?.headers["x-openturnly-signature"]).toBe(
-      `sha256=${signDelivery(automation.secret, Number(sent?.headers["x-openturnly-timestamp"]), sent?.body ?? "")}`,
+    expect(sent?.headers["x-nyspero-signature"]).toBe(
+      `sha256=${signDelivery(automation.secret, Number(sent?.headers["x-nyspero-timestamp"]), sent?.body ?? "")}`,
     );
     const history = await allowed.owner.get(
       `${allowed.base}/automations/${automation.id}/deliveries`,

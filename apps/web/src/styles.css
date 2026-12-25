@@ -1,23 +1,23 @@
 @import "tailwindcss";
 
-/* `dark:` follows the theme class OpenTurnly puts on <html>, not only the OS setting. */
+/* `dark:` follows the theme class Nyspero puts on <html>, not only the OS setting. */
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
   --font-sans:
     "Inter Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  /* Petrol, OpenTurnly's own colour. A business's booking page repaints these (brandStyle). */
-  --color-brand-50: #f0fdfa;
-  --color-brand-100: #ccfbf1;
-  --color-brand-200: #99f6e4;
-  --color-brand-300: #5eead4;
-  --color-brand-400: #14b8a6;
-  --color-brand-500: #0d9488;
-  --color-brand-600: #0f766e;
-  --color-brand-700: #115e59;
-  --color-brand-800: #134e4a;
-  --color-brand-900: #042f2e;
-  /* Text on top of brand-600; a business with a light brand colour switches it to dark. */
+  /* Nyspero's orange (#a8550c). A business's booking page repaints these (brandStyle). */
+  --color-brand-50: #fff7ed;
+  --color-brand-100: #ffedd5;
+  --color-brand-200: #fed7aa;
+  --color-brand-300: #fdba74;
+  --color-brand-400: #fb923c;
+  --color-brand-500: #ea7a1e;
+  --color-brand-600: #a8550c;
+  --color-brand-700: #8a450a;
+  --color-brand-800: #6b3608;
+  --color-brand-900: #4a2506;
+  /* White on brand-600 is 5.29:1; a business with a light brand colour switches it to dark. */
   --color-on-brand: #fff;
   /* Categories in charts, in this order (a validated colour-blind-safe set). */
   --color-chart-1: #2a78d6;
@@ -27,13 +27,13 @@
 
 /*
  * Dark mode: the admin repaints itself by redefining the colour variables every utility
- * reads (generated from Tailwind's palette; greys and petrol tuned by hand). Surfaces get
+ * reads (generated from Tailwind's palette; greys and Nyspero's orange tuned by hand). Surfaces get
  * darker, text lighter, and tinted badges use the deep end of each colour.
  */
 .dark {
   color-scheme: dark;
   --color-white: #161619;
-  --color-on-brand: #06201d;
+  --color-on-brand: #2a1608;
   --color-chart-1: #3987e5;
   --color-chart-2: #d95926;
   --color-chart-3: #199e70;
@@ -48,16 +48,16 @@
   --color-zinc-800: #e2e2e7;
   --color-zinc-900: #f2f2f5;
   --color-zinc-950: #fafafa;
-  --color-brand-50: #0b2622;
-  --color-brand-100: #0f332e;
-  --color-brand-200: #134e4a;
-  --color-brand-300: #115e59;
-  --color-brand-400: #0f766e;
-  --color-brand-500: #0d9488;
-  --color-brand-600: #14b8a6;
-  --color-brand-700: #2dd4bf;
-  --color-brand-800: #5eead4;
-  --color-brand-900: #99f6e4;
+  --color-brand-50: #2a1608;
+  --color-brand-100: #3f210b;
+  --color-brand-200: #5c2f0e;
+  --color-brand-300: #854411;
+  --color-brand-400: #b86216;
+  --color-brand-500: #d9771c;
+  --color-brand-600: #f59a3c;
+  --color-brand-700: #fbb66b;
+  --color-brand-800: #fdd29d;
+  --color-brand-900: #fee9cd;
   --color-red-50: oklch(25.8% 0.092 26.042);
   --color-red-100: oklch(39.6% 0.141 25.723);
   --color-red-200: oklch(44.4% 0.177 26.899);
@@ -135,16 +135,16 @@ html.dark body {
   --color-zinc-800: oklch(27.4% 0.006 286.033);
   --color-zinc-900: oklch(21% 0.006 285.885);
   --color-zinc-950: oklch(14.1% 0.005 285.823);
-  --color-brand-50: #f0fdfa;
-  --color-brand-100: #ccfbf1;
-  --color-brand-200: #99f6e4;
-  --color-brand-300: #5eead4;
-  --color-brand-400: #14b8a6;
-  --color-brand-500: #0d9488;
-  --color-brand-600: #0f766e;
-  --color-brand-700: #115e59;
-  --color-brand-800: #134e4a;
-  --color-brand-900: #042f2e;
+  --color-brand-50: #fff7ed;
+  --color-brand-100: #ffedd5;
+  --color-brand-200: #fed7aa;
+  --color-brand-300: #fdba74;
+  --color-brand-400: #fb923c;
+  --color-brand-500: #ea7a1e;
+  --color-brand-600: #a8550c;
+  --color-brand-700: #8a450a;
+  --color-brand-800: #6b3608;
+  --color-brand-900: #4a2506;
   --color-red-50: oklch(97.1% 0.013 17.38);
   --color-red-100: oklch(93.6% 0.032 17.717);
   --color-red-200: oklch(88.5% 0.062 18.334);
@@ -219,7 +219,7 @@ html.embedded body {
 }
 
 /* FullCalendar, softened to match the app: hairline grid, no outer border, quiet labels. */
-.openturnly-calendar {
+.nyspero-calendar {
   --fc-border-color: var(--color-zinc-100);
   --fc-today-bg-color: color-mix(in srgb, var(--color-brand-50) 55%, transparent);
   --fc-now-indicator-color: var(--color-red-500);
@@ -229,35 +229,35 @@ html.embedded body {
   font-size: 0.8125rem;
 }
 
-.openturnly-calendar .fc-theme-standard .fc-scrollgrid {
+.nyspero-calendar .fc-theme-standard .fc-scrollgrid {
   border: none;
 }
 
-.openturnly-calendar .fc-theme-standard td,
-.openturnly-calendar .fc-theme-standard th {
+.nyspero-calendar .fc-theme-standard td,
+.nyspero-calendar .fc-theme-standard th {
   border-color: var(--color-zinc-100);
 }
 
 /* Day headers: no vertical lines, muted weekday, darker number. */
-.openturnly-calendar .fc .fc-col-header-cell {
+.nyspero-calendar .fc .fc-col-header-cell {
   border-left-color: transparent;
   border-right-color: transparent;
   padding: 0.5rem 0;
 }
 
-.openturnly-calendar .fc .fc-col-header-cell-cushion {
+.nyspero-calendar .fc .fc-col-header-cell-cushion {
   color: var(--color-zinc-500);
   font-weight: 500;
   text-transform: capitalize;
 }
 
-.openturnly-calendar .fc .fc-day-today .fc-col-header-cell-cushion {
+.nyspero-calendar .fc .fc-day-today .fc-col-header-cell-cushion {
   color: var(--color-brand-700);
   font-weight: 600;
 }
 
 /* Hour labels: small and grey; only full hours get a line. */
-.openturnly-calendar .fc .fc-timegrid-slot-label-cushion {
+.nyspero-calendar .fc .fc-timegrid-slot-label-cushion {
   color: var(--color-zinc-400);
   font-size: 0.6875rem;
   font-variant-numeric: tabular-nums;
@@ -265,22 +265,22 @@ html.embedded body {
 }
 
 /* Half-hour rows tall enough for a name and a service on two lines. */
-.openturnly-calendar .fc .fc-timegrid-slot {
+.nyspero-calendar .fc .fc-timegrid-slot {
   height: 2.75rem;
 }
 
-.openturnly-calendar .fc .fc-timegrid-slot-minor {
+.nyspero-calendar .fc .fc-timegrid-slot-minor {
   border-top-color: transparent;
 }
 
-.openturnly-calendar .fc .fc-timegrid-axis,
-.openturnly-calendar .fc .fc-timegrid-slot-label {
+.nyspero-calendar .fc .fc-timegrid-axis,
+.nyspero-calendar .fc .fc-timegrid-slot-label {
   border-color: transparent;
 }
 
 /* Appointments: soft tinted cards with a coloured left edge. */
-.openturnly-calendar .fc-v-event,
-.openturnly-calendar .fc-h-event {
+.nyspero-calendar .fc-v-event,
+.nyspero-calendar .fc-h-event {
   border-width: 0 0 0 3px;
   border-radius: 0.375rem;
   box-shadow: none;
@@ -288,27 +288,27 @@ html.embedded body {
   transition: filter 120ms;
 }
 
-.openturnly-calendar .fc-v-event:hover,
-.openturnly-calendar .fc-h-event:hover {
+.nyspero-calendar .fc-v-event:hover,
+.nyspero-calendar .fc-h-event:hover {
   filter: brightness(0.97);
 }
 
-.openturnly-calendar .fc-timegrid-event-harness-inset .fc-timegrid-event {
+.nyspero-calendar .fc-timegrid-event-harness-inset .fc-timegrid-event {
   box-shadow: 0 0 0 2px var(--color-white);
 }
 
-.openturnly-calendar .fc .fc-daygrid-day-number {
+.nyspero-calendar .fc .fc-daygrid-day-number {
   color: var(--color-zinc-500);
   font-size: 0.75rem;
   padding: 0.375rem 0.5rem;
 }
 
-.openturnly-calendar .fc .fc-daygrid-day.fc-day-today .fc-daygrid-day-number {
+.nyspero-calendar .fc .fc-daygrid-day.fc-day-today .fc-daygrid-day-number {
   color: var(--color-brand-700);
   font-weight: 600;
 }
 
-.openturnly-calendar .fc .fc-timegrid-now-indicator-line {
+.nyspero-calendar .fc .fc-timegrid-now-indicator-line {
   border-width: 1.5px 0 0;
 }
 

@@ -1,27 +1,29 @@
-# Deploying on an Azure VM, step by step
+# Desplegar Nyspero en una VM de Azure, paso a paso
 
-This guide puts OpenTurnly on a small Azure virtual machine with your own domain and HTTPS:
-Ubuntu, Docker, OpenTurnly with its PostgreSQL, and [Caddy](https://caddyserver.com) in
-front for the certificates. It takes about 20 minutes. The same steps work on any Ubuntu
-server (DigitalOcean, Hetzner, AWS…) from [step 3](#3-connect-over-ssh) on.
+Esta guía pone Nyspero en una máquina virtual chica de Azure con dominio propio y HTTPS:
+Ubuntu, Docker, el servicio `nyspero` con su `nyspero-db` (PostgreSQL 18) y
+[Caddy](https://caddyserver.com) adelante para los certificados. Toma unos 20 minutos.
+Los mismos pasos sirven en cualquier servidor Ubuntu (DigitalOcean, Hetzner, AWS…) desde
+el [paso 3](#3-conectar-por-ssh) en adelante.
 
-You need:
+Necesitás:
 
-- An Azure subscription and the [Azure CLI](https://learn.microsoft.com/cli/azure/install-azure-cli)
-  signed in (`az login`).
-- A domain whose DNS you manage. This guide uses Cloudflare; any DNS provider works the
-  same way.
+- Una suscripción de Azure y la [Azure CLI](https://learn.microsoft.com/cli/azure/install-azure-cli)
+  iniciada (`az login`).
+- Un dominio cuyo DNS administres. Esta guía usa Cloudflare; cualquier proveedor de DNS
+  funciona igual.
 
-## 1. Create the virtual machine
+## 1. Crear la máquina virtual
 
-Two vCPUs and 4 GB of RAM are plenty: OpenTurnly and PostgreSQL use about 200 MB, and the
-rest leaves room to build the image and host many businesses. Good sizes are
-`Standard_B2als_v2` (burstable, cheapest) or `Standard_D2als_v6` / `Standard_D2als_v7`
-(steady performance). Pick a region close to your customers.
+Dos vCPUs y 4 GB de RAM alcanzan: Nyspero y PostgreSQL usan unos 200 MB, y el resto da
+margen para compilar la imagen y alojar varios comercios. Tamaños convenientes:
+`Standard_B2als_v2` (burstable, más barato) o `Standard_D2als_v6` / `Standard_D2als_v7`
+(rendimiento estable). Elegí una región cercana a tus clientes.
 
-Save this as `cloud-init.yaml`. It installs Docker from Docker's own repository, turns on
-automatic security updates, adds 2 GB of swap for image builds, blocks SSH passwords and
-root logins, and bans addresses that keep failing to sign in over SSH (fail2ban):
+Guardá esto como `cloud-init.yaml`. Instala Docker desde el repositorio oficial de Docker,
+activa actualizaciones automáticas de seguridad, agrega 2 GB de swap para compilar la imagen,
+bloquea contraseñas SSH y login de root, y banea direcciones que fallan al iniciar sesión
+(fail2ban):
 
 ```yaml
 #cloud-config
@@ -30,7 +32,7 @@ package_upgrade: true
 packages: [ca-certificates, curl, git, fail2ban, unattended-upgrades]
 
 write_files:
-  - path: /etc/ssh/sshd_config.d/10-openturnly.conf
+  - path: /etc/ssh/sshd_config.d/10-nyspero.conf
     content: |
       PasswordAuthentication no
       KbdInteractiveAuthentication no
@@ -45,112 +47,110 @@ runcmd:
   - echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu $(. /etc/os-release && echo $VERSION_CODENAME) stable" > /etc/apt/sources.list.d/docker.list
   - apt-get update
   - apt-get install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
-  - usermod -aG docker openturnly
+  - usermod -aG docker nyspero
   - systemctl enable --now docker fail2ban
   - systemctl reload ssh
 ```
 
-Create an SSH key for this server, then the VM, then open the web ports:
+Creá una clave SSH para este servidor, después la VM y por último abrí los puertos web:
 
 ```bash
-ssh-keygen -t ed25519 -f ~/.ssh/openturnly_azure -C openturnly-azure
+ssh-keygen -t ed25519 -f ~/.ssh/nyspero_azure -C nyspero-azure
 
-az group create --name openturnly --location eastus2
+az group create --name nyspero --location eastus2
 
-az vm create --resource-group openturnly --name openturnly --location eastus2 \
+az vm create --resource-group nyspero --name nyspero --location eastus2 \
   --image Canonical:ubuntu-24_04-lts:server:latest --size Standard_B2als_v2 \
-  --admin-username openturnly --authentication-type ssh \
-  --ssh-key-values ~/.ssh/openturnly_azure.pub \
-  --public-ip-sku Standard --public-ip-address-dns-name openturnly-<something-unique> \
+  --admin-username nyspero --authentication-type ssh \
+  --ssh-key-values ~/.ssh/nyspero_azure.pub \
+  --public-ip-sku Standard --public-ip-address-dns-name nyspero-<algo-unico> \
   --storage-sku StandardSSD_LRS --os-disk-size-gb 32 \
   --nsg-rule SSH --custom-data cloud-init.yaml
 
-az vm open-port --resource-group openturnly --name openturnly --port 80,443 --priority 1010
+az vm open-port --resource-group nyspero --name nyspero --port 80,443 --priority 1010
 ```
 
-The output shows the `publicIpAddress` (fixed, it won't change) and a name like
-`openturnly-<something-unique>.eastus2.cloudapp.azure.com`. Note both.
+La salida muestra la `publicIpAddress` (fija) y un nombre como
+`nyspero-<algo-unico>.eastus2.cloudapp.azure.com`. Anotá ambos.
 
-If Azure answers `SkuNotAvailable`, that size has no free capacity in that region right
-now: try another size from the list above or a nearby region. Nothing is created or
-charged when it fails.
+Si Azure responde `SkuNotAvailable`, ese tamaño no tiene capacidad en esa región ahora:
+probá otro tamaño de la lista o una región cercana. Si falla, no se crea ni se cobra nada.
 
-## 2. Point your domain at the server (Cloudflare)
+## 2. Apuntar tu dominio al servidor (Cloudflare)
 
-Choose the address your customers will use, for example `citas.yourbusiness.com`.
+Elegí la dirección que usarán los clientes, por ejemplo `reservas.tucomercio.com.ar`.
 
-1. In Cloudflare, open your domain and go to **DNS → Records → Add record**.
-2. Fill it in:
+1. En Cloudflare abrí tu dominio y andá a **DNS → Records → Add record**.
+2. Completá:
    - **Type**: `A`
-   - **Name**: `citas` (only the part before your domain; use `@` for the bare domain)
-   - **IPv4 address**: the VM's public IP
-   - **Proxy status**: **DNS only** (grey cloud)
+   - **Name**: `reservas` (solo la parte antes del dominio; usá `@` para el dominio pelado)
+   - **IPv4 address**: la IP pública de la VM
+   - **Proxy status**: **DNS only** (nube gris)
    - **TTL**: Auto
-3. Save.
+3. Guardá.
 
-Keep it on **DNS only**. With Cloudflare's proxy (orange cloud) in front, every visitor
-would reach OpenTurnly from a Cloudflare address, so its sign-in and anti-bot limits would
-treat them all as one person, and the certificate setup below needs to reach the server
-directly.
+Mantenelo en **DNS only**. Con el proxy de Cloudflare (nube naranja) adelante, todos los
+visitantes llegan a Nyspero desde una IP de Cloudflare y los límites de login y antibot los
+tratan como una sola persona; además la configuración de certificados necesita llegar al
+servidor directamente.
 
-Check it from your computer after a minute; it should print the VM's IP:
-
-```bash
-dig +short citas.yourbusiness.com
-```
-
-No domain yet? You can use the Azure name from step 1
-(`openturnly-<something-unique>.eastus2.cloudapp.azure.com`) everywhere below, and switch
-later.
-
-## 3. Connect over SSH
+Verificá desde tu computadora después de un minuto; debe imprimir la IP de la VM:
 
 ```bash
-ssh -i ~/.ssh/openturnly_azure openturnly@<public IP or Azure name>
+dig +short reservas.tucomercio.com.ar
 ```
 
-Check that the setup finished and Docker works:
+¿Todavía no tenés dominio? Podés usar el nombre de Azure del paso 1
+(`nyspero-<algo-unico>.eastus2.cloudapp.azure.com`) en todos los pasos y cambiarlo después.
+
+## 3. Conectar por SSH
+
+```bash
+ssh -i ~/.ssh/nyspero_azure nyspero@<IP pública o nombre de Azure>
+```
+
+Revisá que `cloud-init` terminó y Docker funciona:
 
 ```bash
 cloud-init status --wait
 docker run --rm hello-world
 ```
 
-## 4. Install OpenTurnly
+## 4. Instalar Nyspero
 
 ```bash
-git clone https://github.com/sarrazola/openturnly.git
-cd openturnly
+git clone https://github.com/yonyrmz/nyspero.git
+cd nyspero
 ```
 
-Create `.env` with your address and a strong database password (set it now: it only takes
-effect the first time PostgreSQL starts):
+Creá `.env` con tu dirección y una contraseña fuerte de base (definila ahora: solo se aplica
+la primera vez que arranca PostgreSQL):
 
 ```bash
 cat > .env <<EOF
-APP_URL=https://citas.yourbusiness.com
+APP_URL=https://reservas.tucomercio.com.ar
 POSTGRES_PASSWORD=$(openssl rand -base64 30 | tr -d '/+=')
 TRUST_PROXY=true
 EOF
 ```
 
-Create the `Caddyfile`, which gets and renews the HTTPS certificate on its own:
+Creá el `Caddyfile`, que obtiene y renueva el certificado HTTPS solo:
 
 ```bash
 cat > Caddyfile <<EOF
-citas.yourbusiness.com {
-  reverse_proxy openturnly:3000
+reservas.tucomercio.com.ar {
+  reverse_proxy nyspero:3000
 }
 EOF
 ```
 
-And `compose.override.yml`, which adds Caddy on ports 80 and 443 and keeps OpenTurnly
-reachable only through it:
+Y `compose.override.yml`, que agrega Caddy en los puertos 80 y 443 y deja `nyspero`
+alcanzable solo a través de él:
 
 ```bash
 cat > compose.override.yml <<'EOF'
 services:
-  openturnly:
+  nyspero:
     ports: !reset []
   caddy:
     image: caddy:2
@@ -159,59 +159,65 @@ services:
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy-data:/data
-    depends_on: [openturnly]
+    depends_on: [nyspero]
 volumes:
   caddy-data:
 EOF
 ```
 
-Build and start everything (the first build takes a few minutes):
+Compilá y arrancá todo (la primera compilación tarda unos minutos):
 
 ```bash
 docker compose up -d --build
 docker compose ps
 ```
 
-Open `https://citas.yourbusiness.com` and **create the owner account right away**: until
-an owner exists, whoever opens the page first can create it.
+Abrí `https://reservas.tucomercio.com.ar` y **creá la cuenta de propietario enseguida**:
+hasta que existe un propietario, quien abra la página primero puede crearlo.
+
+Si vas a servir `{slug}.nyspero.com.ar` y dominios propios de comercios, además definí
+`APP_DOMAIN=nyspero.com.ar`, `NYSPERO_PORT` si hace falta y el ingress comodín de tu túnel
+hacia `http://nyspero:3000` con `TRUST_PROXY=true` (ver [PLAN-NYSPERO.md](../PLAN-NYSPERO.md)).
 
 ## 5. Backups
 
-Bookings live in PostgreSQL. This saves a copy every night at 3:00 and keeps the last 14:
+Los turnos viven en PostgreSQL (volumen `nyspero-db-data`). Esto guarda una copia cada noche
+a las 3:00 y conserva las últimas 14:
 
 ```bash
 mkdir -p ~/backups
-( crontab -l 2>/dev/null; echo '0 3 * * * cd ~/openturnly && docker compose exec -T db pg_dump -U openturnly -Fc openturnly > ~/backups/openturnly-$(date +\%F).dump && ls -t ~/backups/*.dump | tail -n +15 | xargs -r rm' ) | crontab -
+( crontab -l 2>/dev/null; echo '0 3 * * * cd ~/nyspero && docker compose exec -T nyspero-db pg_dump -U nyspero -Fc nyspero > ~/backups/nyspero-$(date +\%F).dump && ls -t ~/backups/*.dump | tail -n +15 | xargs -r rm' ) | crontab -
 ```
 
-Copies on the same VM don't survive losing the VM: download them now and then
-(`scp -i ~/.ssh/openturnly_azure openturnly@<server>:backups/*.dump .`) or send them to
-storage such as Azure Blob, Backblaze B2 or Cloudflare R2. Restoring is in the
-[self-hosting guide](self-hosting.md#backups).
+Las copias en la misma VM no sobreviven si se pierde la VM: bajalas de vez en cuando
+(`scp -i ~/.ssh/nyspero_azure nyspero@<servidor>:backups/*.dump .`) o mandalas a almacenamiento
+como Azure Blob, Backblaze B2 o Cloudflare R2. La restauración está en
+[self-hosting.md](self-hosting.md#backups).
 
-## 6. Updates
+## 6. Actualizaciones
 
 ```bash
-cd ~/openturnly
-docker compose exec -T db pg_dump -U openturnly -Fc openturnly > ~/backups/before-update.dump
+cd ~/nyspero
+docker compose exec -T nyspero-db pg_dump -U nyspero -Fc nyspero > ~/backups/antes-de-actualizar.dump
 git pull
 docker compose up -d --build
 ```
 
-Database migrations run on their own when OpenTurnly starts. Ubuntu's security updates
-install themselves; reboot now and then with `sudo reboot` when `/var/run/reboot-required`
-exists. The containers start again by themselves.
+Las migraciones corren solas cuando arranca Nyspero. Ubuntu instala sus actualizaciones de
+seguridad automáticamente; reiniciá de vez en cuando con `sudo reboot` cuando exista
+`/var/run/reboot-required`. Los contenedores vuelven a arrancar solos.
 
-## Troubleshooting
+## Resolución de problemas
 
-- **The browser says the certificate isn't valid**: the DNS record isn't pointing at the
-  server yet, or it's proxied (orange cloud). Fix it, then `docker compose restart caddy`.
-  `docker compose logs caddy` shows what Let's Encrypt answered.
-- **502 Bad Gateway**: OpenTurnly is still starting or failed to. See
-  `docker compose logs -f openturnly`.
-- **Invitation or booking links show the wrong address**: fix `APP_URL` in `.env`, then
-  `docker compose up -d`.
-- **Moving to another domain**: add the new DNS record, change `APP_URL` and the
-  `Caddyfile`, then `docker compose up -d` and `docker compose restart caddy`.
-- **Your IP changed and SSH stopped working**: only if you limited SSH to your IP. Update
-  the `default-allow-ssh` rule of the VM's network security group in the Azure portal.
+- **El navegador dice que el certificado no es válido**: el registro DNS todavía no apunta
+  al servidor o está proxied (nube naranja). Corregilo y después
+  `docker compose restart caddy`. `docker compose logs caddy` muestra qué respondió
+  Let's Encrypt.
+- **502 Bad Gateway**: `nyspero` todavía está arrancando o falló. Mirá
+  `docker compose logs -f nyspero`.
+- **Los links de invitación o reserva muestran la dirección equivocada**: corregí `APP_URL`
+  en `.env` y ejecutá `docker compose up -d`.
+- **Cambio a otro dominio**: agregá el registro DNS nuevo, cambiá `APP_URL` y el
+  `Caddyfile`, después `docker compose up -d` y `docker compose restart caddy`.
+- **Cambió tu IP y SSH dejó de funcionar**: solo si habías limitado SSH a tu IP. Actualizá
+  la regla `default-allow-ssh` del grupo de seguridad de red de la VM en el portal de Azure.

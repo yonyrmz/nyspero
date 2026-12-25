@@ -1,57 +1,61 @@
-# The booking page on your own website
+# La página de reservas en tu propio sitio
 
-A business that already has a website can take bookings there, without sending customers
-to another page. **Settings → Booking page → Share your page → Add to your website** writes
-the code for each business, ready to copy; paste it where you want it. In WordPress it goes
-in a "Custom HTML" block; in Wix, Squarespace or Shopify, in their "Embed code" element.
+Un comercio que ya tiene sitio web puede tomar turnos ahí, sin mandar a los clientes a otra
+página. **Configuración → Página de reservas → Compartir tu página → Agregar a tu sitio**
+escribe el código listo para copiar para cada comercio; pegalo donde quieras. En WordPress va
+en un bloque "HTML personalizado"; en Wix, Squarespace o Shopify, en su elemento "Embed code".
 
-## In the page
+## Dentro de la página
 
 ```html
-<div data-openturnly="your-business"></div>
-<script src="https://your-openturnly-address/embed.js" async></script>
+<div data-nyspero="la-esquina"></div>
+<script src="https://la-esquina.nyspero.com.ar/embed.js" async></script>
 ```
 
-The booking steps appear where the `div` is, as wide as the space around them (up to
-768 px). The frame grows and shrinks with each step, so there is no inner scrollbar, and
-each new step scrolls back to its top. The business's logo, cover and description are left
-out: the website around it already shows who the business is.
+Los pasos de reserva aparecen donde está el `div`, tan anchos como el espacio disponible (hasta
+768 px). El frame crece y achica en cada paso, así que no hay scrollbar interna, y cada paso
+nuevo vuelve al principio. El logo, la portada y la descripción del comercio se omiten: el
+sitio que lo rodea ya muestra quién es.
 
-## A floating button
+## Botón flotante
 
 ```html
-<div data-openturnly="your-business" data-mode="button" data-label="Book now" data-color="#0f766e"></div>
-<script src="https://your-openturnly-address/embed.js" async></script>
+<div data-nyspero="la-esquina" data-mode="button" data-label="Reservar turno" data-color="#0f766e"></div>
+<script src="https://la-esquina.nyspero.com.ar/embed.js" async></script>
 ```
 
-A button in the bottom-right corner that opens the booking page on top of the website; on a
-phone it takes the whole screen. `data-label` and `data-color` (a `#rrggbb` colour) are
-optional. Escape, the × or a click outside close it.
+Un botón abajo a la derecha que abre la página de reservas sobre el sitio; en el teléfono
+ocupa toda la pantalla. `data-label` y `data-color` (color `#rrggbb`) son opcionales. Escape,
+la × o un clic afuera lo cierran.
 
-One of the business's booking links goes the same way, with its path:
-`data-openturnly="your-business/your-link"` (see [booking-links.md](booking-links.md)).
+Uno de los links de reserva del comercio va igual, con su ruta:
+`data-nyspero="la-esquina/nuevas-consultas"` (ver [booking-links.md](booking-links.md)).
 
-Several `data-openturnly` elements, of several businesses, can share one `embed.js`. Sites
-that add content after loading (single-page apps) can call `window.OpenTurnly.mount()` once
-the element is on the page.
+Varios elementos `data-nyspero`, de varios comercios, pueden compartir un mismo `embed.js`.
+Los sitios que agregan contenido después de cargar (SPAs) pueden llamar
+`window.Nyspero.mount()` una vez que el elemento esté en la página.
 
-## Without scripts
+Los eventos que la página emite al sitio anfitrión son `nyspero:height`, `nyspero:step` y
+`nyspero:close`; el script solo acepta mensajes del origen de la instalación y de sus
+propios frames.
 
-Some site builders only take an iframe:
+## Sin script
+
+Algunos constructores de sitios solo aceptan un iframe:
 
 ```html
-<iframe src="https://your-openturnly-address/your-business?embed=1" title="Book an appointment"
+<iframe src="https://la-esquina.nyspero.com.ar?embed=1" title="Reservar turno"
   style="width:100%;height:760px;border:0" loading="lazy"></iframe>
 ```
 
-Its height is fixed: raise it if a scrollbar shows.
+El alto es fijo: subilo si aparece una barra de desplazamiento.
 
-## Good to know
+## Para tener en cuenta
 
-- OpenTurnly must be served over HTTPS when the website is: browsers block an `http://`
-  page inside an `https://` one.
-- Only booking pages opened with `?embed` can be shown inside other websites. The admin and
-  the sign-in pages refuse to be framed, so nobody can trick a signed-in user into clicking
-  through someone else's page.
-- Bookings made there are the same as on the booking page: same rules, same protection
-  against fake bookings, same workflows.
+- Nyspero debe servirse por HTTPS cuando el sitio lo hace: los navegadores bloquean una
+  página `http://` dentro de una `https://`.
+- Solo las páginas públicas abiertas con `?embed` pueden incrustarse en otros sitios. El panel
+  y el login rechazan ser enmarcados, para que nadie pueda hacer clic por un usuario logueado
+  desde una página ajena.
+- Los turnos tomados ahí son iguales a los de la página de reservas: mismas reglas, misma
+  protección contra reservas falsas y mismos workflows.

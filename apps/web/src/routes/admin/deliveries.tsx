@@ -1,4 +1,4 @@
-import { todayIn } from "@openturnly/core";
+import { todayIn } from "@nyspero/core";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { History } from "lucide-react";
 import { useState } from "react";
