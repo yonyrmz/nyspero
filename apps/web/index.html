@@ -9,7 +9,7 @@
     <link rel="manifest" href="/manifest.webmanifest" />
     <title>Nyspero</title>
     <script>
-      // Dark theme before the first paint, on the admin and sign-in pages only (see lib/theme.ts).
+      // Dark theme before the first paint, on the landing, admin and sign-in pages only (see lib/theme.ts).
       (() => {
         let theme = null;
         try {
@@ -18,7 +18,7 @@
         const dark =
           theme === "dark" ||
           (theme !== "light" && matchMedia("(prefers-color-scheme: dark)").matches);
-        if (dark && /^\/(admin|login|setup|invite)(\/|$)/.test(location.pathname)) {
+        if (dark && /^(\/$|\/(admin|login|setup|invite)(\/|$))/.test(location.pathname)) {
           document.documentElement.classList.add("dark");
         }
       })();

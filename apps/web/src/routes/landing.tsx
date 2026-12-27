@@ -17,6 +17,7 @@ import { LanguageSwitcher, Logo } from "../components/brand.tsx";
 import { buttonClass } from "../components/ui.tsx";
 import { cn } from "../lib/cn.ts";
 import { usePlanes } from "../lib/saas.ts";
+import { useAppTheme } from "../lib/theme.ts";
 
 const STEPS = [
   { icon: CalendarDays, title: "oneTitle", body: "oneBody" },
@@ -54,6 +55,7 @@ function splitList(value: string, separator: string) {
 /** Landing in the sign-in pages' look: brand/zinc, Inter, floating card and dark panel. */
 export function LandingPage() {
   const { t } = useTranslation();
+  useAppTheme();
   const planes = usePlanes();
   const [menuOpen, setMenuOpen] = useState(false);
 
@@ -79,7 +81,7 @@ export function LandingPage() {
   const closeMenu = () => setMenuOpen(false);
 
   return (
-    <div className="nyspero-landing light min-h-dvh">
+    <div className="nyspero-landing min-h-dvh">
       <header className="nl-header">
         <div className="nl-container nl-header-inner">
           <div className="nl-header-side">
@@ -173,7 +175,8 @@ export function LandingPage() {
               </p>
             </div>
 
-            <aside className="nl-panel nl-enter nl-delay-2" aria-label="Nyspero">
+            {/* `light` keeps the panel's brand-900/800 tones when the page is in the dark theme. */}
+            <aside className="nl-panel light nl-enter nl-delay-2" aria-label="Nyspero">
               <div className="panel-drift nl-panel-blob nl-panel-blob--one" aria-hidden />
               <div className="panel-drift-slow nl-panel-blob nl-panel-blob--two" aria-hidden />
               <div className="nl-panel-copy">
