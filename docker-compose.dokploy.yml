@@ -61,9 +61,8 @@ services:
       - dokploy-network
       - default
     # Labels de Traefik v3 (sintaxis de reglas v3, regla por router, sin TLS).
-    # El ruteo vigente lo da el file provider de Dokploy en
-    # /etc/dokploy/traefik/dynamic/nyspero-saas.yml; estas labels quedan como respaldo
-    # documentado por si el provider docker de Traefik llega a tomarlas.
+    # Son la unica definicion de ruteo: el provider docker de Traefik las toma del
+    # contenedor en dokploy-network. No agregar un archivo dinamico con las mismas reglas.
     labels:
       - 'traefik.enable=true'
       # El contenedor esta en dos redes: fijar la que comparte con dokploy-traefik.
