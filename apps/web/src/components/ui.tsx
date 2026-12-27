@@ -13,7 +13,7 @@ import { cn } from "../lib/cn.ts";
 
 type ButtonProps = ComponentProps<"button"> & {
   variant?: "primary" | "secondary" | "ghost" | "danger";
-  size?: "sm" | "md" | "icon";
+  size?: "sm" | "md" | "icon" | "lg";
   loading?: boolean;
 };
 
@@ -29,6 +29,7 @@ const buttonSizes = {
   sm: "h-8 gap-1.5 px-2.5 text-[13px]",
   md: "h-9 gap-2 px-3.5 text-sm",
   icon: "size-8",
+  lg: "min-h-11 h-11 gap-2 px-5 text-[15px]",
 };
 
 export function buttonClass({

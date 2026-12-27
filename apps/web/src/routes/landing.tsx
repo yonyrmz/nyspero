@@ -3,14 +3,18 @@ import {
   ArrowRight,
   CalendarDays,
   Check,
+  Menu,
   MessageCircle,
   ShieldCheck,
   Smartphone,
+  X,
 } from "lucide-react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { LanguageSwitcher, Logo } from "../components/brand.tsx";
 import { buttonClass } from "../components/ui.tsx";
+import { cn } from "../lib/cn.ts";
 import { usePlanes } from "../lib/saas.ts";
 
 const STEPS = [
@@ -19,192 +23,360 @@ const STEPS = [
   { icon: MessageCircle, title: "threeTitle", body: "threeBody" },
 ] as const;
 
-/** Apex landing: what Nyspero does, in three steps, with real ARS plans from the server. */
+/** The frame is a real product view, so its states come from existing translated strings. */
+const AGENDA_STATUS = [
+  "landing.heroNote1Title",
+  "landing.heroNote1Body",
+  "landing.agendaToday",
+] as const;
+const AGENDA_TONES = ["nl-status-menta", "nl-status-info", "nl-status-nispero"] as const;
+
+const LEGAL_LINKS = [
+  { to: "/privacidad", label: "legal.nav.privacy" },
+  { to: "/terminos", label: "legal.nav.terms" },
+  { to: "/data-deletion", label: "legal.nav.dataDeletion" },
+] as const;
+
+const MENU_LINKS = [
+  { href: "#agenda", label: "landing.agendaTitle" },
+  { href: "#pasos", label: "landing.stepsTitle" },
+  { href: "#planes", label: "landing.pricingTitle" },
+] as const;
+
+function splitList(value: string, separator: string) {
+  return value
+    .split(separator)
+    .map((part) => part.trim())
+    .filter(Boolean);
+}
+
+/** Apex landing: Papel & Tinta, one section per screen, real ARS plans from the server. */
 export function LandingPage() {
   const { t } = useTranslation();
   const planes = usePlanes();
+  const [menuOpen, setMenuOpen] = useState(false);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setMenuOpen(false);
+    };
+    document.addEventListener("keydown", closeOnEscape);
+    return () => document.removeEventListener("keydown", closeOnEscape);
+  }, [menuOpen]);
+
   const activePlans = (planes.data ?? []).filter((plan) => plan.activo !== false);
+  const ticker = splitList(t("landing.ticker"), "·");
+  const slots = splitList(t("landing.agendaSlots"), "|")
+    .map((entry) => {
+      const [time = "", ...service] = entry.split("·");
+      return { time: time.trim(), service: service.join("·").trim() };
+    })
+    .filter((slot) => slot.time || slot.service)
+    .slice(0, 3);
+  const [headlineFirst = "Nyspero", ...headlineRest] = t("landing.headline").split(" ");
+  const closeMenu = () => setMenuOpen(false);
 
   return (
-    <div className="light min-h-dvh bg-zinc-50 text-zinc-900">
-      <header className="sticky top-0 z-20 border-b border-zinc-200/70 bg-white/85 backdrop-blur">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
-          <Link to="/" aria-label="Nyspero">
-            <Logo />
+    <div className="nyspero-landing light min-h-dvh">
+      <header className="nl-header">
+        <div className="nl-container nl-header-inner">
+          <div className="nl-header-side">
+            <button
+              type="button"
+              className="nl-menu-btn min-h-11"
+              aria-label={menuOpen ? t("common.close") : t("common.open")}
+              aria-expanded={menuOpen}
+              aria-controls="nyspero-menu"
+              onClick={() => setMenuOpen((open) => !open)}
+            >
+              {menuOpen ? (
+                <X className="size-5" aria-hidden />
+              ) : (
+                <Menu className="size-5" aria-hidden />
+              )}
+            </button>
+          </div>
+          <Link
+            to="/"
+            aria-label="Nyspero"
+            onClick={closeMenu}
+            className="nl-wordmark inline-flex min-h-11 min-w-0 items-center"
+          >
+            <Logo className="nl-wordmark-inner" />
           </Link>
-          <div className="flex items-center gap-2 sm:gap-3">
-            <LanguageSwitcher />
-            <Link to="/login" className={buttonClass({ variant: "ghost", size: "sm" })}>
-              {t("landing.login")}
+          <div className="nl-header-side nl-header-side--end">
+            <Link
+              to="/login"
+              onClick={closeMenu}
+              className={buttonClass({
+                variant: "ghost",
+                size: "sm",
+                className: "nl-pill nl-pill-outline h-auto min-h-11",
+              })}
+            >
+              <span className="truncate">{t("landing.login")}</span>
             </Link>
-            <Link to="/registro" className={buttonClass({ size: "sm" })}>
-              {t("landing.cta")}
+          </div>
+        </div>
+        <div id="nyspero-menu" className="nl-menu-panel" hidden={!menuOpen}>
+          <div className="nl-container nl-menu-inner">
+            <LanguageSwitcher className="nyspero-lang min-h-11" />
+            <Link
+              to="/registro"
+              onClick={closeMenu}
+              className={buttonClass({
+                variant: "secondary",
+                className: "nl-pill nl-pill-nispero h-auto min-h-11 w-full",
+              })}
+            >
+              <span className="truncate">{t("landing.cta")}</span>
+              <ArrowRight className="size-4 shrink-0" aria-hidden />
             </Link>
+            {MENU_LINKS.map(({ href, label }) => (
+              <a key={href} href={href} onClick={closeMenu} className="nl-menu-link min-h-11">
+                <span className="truncate">{t(label)}</span>
+              </a>
+            ))}
           </div>
         </div>
       </header>
 
       <main>
-        <section className="relative overflow-hidden border-b border-zinc-200/70 bg-white">
-          <div className="pointer-events-none absolute -top-40 -left-32 size-[34rem] rounded-full bg-brand-100/70 blur-3xl" />
-          <div className="pointer-events-none absolute -right-24 -bottom-40 size-[32rem] rounded-full bg-brand-200/40 blur-3xl" />
-          <div className="relative mx-auto grid max-w-6xl items-center gap-10 px-4 py-14 sm:px-6 lg:grid-cols-[1.05fr_0.95fr] lg:py-24">
-            <div>
-              <span className="inline-flex items-center rounded-full bg-brand-50 px-3.5 py-1.5 text-xs font-semibold tracking-wide text-brand-800 ring-1 ring-brand-200">
-                {t("landing.badge")}
-              </span>
-              <h1 className="mt-6 max-w-2xl text-4xl leading-[1.08] font-bold tracking-tight text-zinc-900 sm:text-5xl lg:text-6xl">
-                {t("landing.headline")}
+        {/* 1. Hero: one screen, the character as the owner of the system. */}
+        <section className="nl-hero overflow-x-hidden">
+          <div className="nl-container nl-hero-grid">
+            <div className="nl-hero-copy min-w-0">
+              <p className="nl-eyebrow nl-enter">{t("landing.eyebrow")}</p>
+              <h1 className="nl-h1 nl-enter nl-delay-1 mt-5">
+                <span className="nl-black">{headlineFirst}</span> {headlineRest.join(" ")}
               </h1>
-              <p className="mt-6 max-w-xl text-base leading-relaxed text-zinc-600 sm:text-lg">
-                {t("landing.subtitle")}
-              </p>
-              <div className="mt-8 flex flex-wrap items-center gap-3">
+              <p className="nl-body nl-enter nl-delay-2 mt-6">{t("landing.subtitle")}</p>
+              <div className="nl-hero-actions nl-enter nl-delay-3 mt-8 flex flex-wrap items-center gap-3">
                 <Link
                   to="/registro"
-                  className={buttonClass({ className: "h-12 rounded-xl px-6 text-[15px]" })}
-                >
-                  {t("landing.cta")}
-                  <ArrowRight className="size-4" aria-hidden />
-                </Link>
-                <Link
-                  to="/login"
                   className={buttonClass({
-                    variant: "secondary",
-                    className: "h-12 rounded-xl px-6 text-[15px]",
+                    className: "nl-pill nl-pill-ink h-auto min-h-11 px-6 text-[15px]",
                   })}
                 >
+                  <span className="truncate">{t("landing.cta")}</span>
+                  <ArrowRight className="size-4 shrink-0" aria-hidden />
+                </Link>
+                <Link to="/login" className="nl-text-link inline-flex min-h-11 items-center">
                   {t("landing.login")}
                 </Link>
               </div>
-              <p className="mt-4 text-sm text-zinc-500">{t("landing.trial")}</p>
+              <p className="nl-fineprint nl-enter nl-delay-4 mt-5 break-words">
+                {t("landing.trial")} · {t("landing.badge")}
+              </p>
             </div>
 
-            {/* Nyspero's character, with the same identity as in the access panel. */}
-            <div className="relative flex min-h-[320px] items-end justify-center sm:min-h-[420px]">
-              <div className="pointer-events-none absolute inset-x-8 bottom-0 top-8 rounded-[2.5rem] bg-gradient-to-b from-brand-50/80 to-brand-100/40 blur-2xl" />
-              <img
-                src="/nyspero-personaje.png"
-                alt=""
-                className="nyspero-personaje relative z-10 h-[48vh] max-h-[520px] min-h-[300px] w-auto max-w-full object-contain object-bottom"
-              />
+            <div className="nl-character-stage min-w-0">
+              <div className="nl-character-inner nl-enter nl-delay-3">
+                <div className="nl-halo" aria-hidden />
+                <img
+                  src="/nyspero-personaje.png"
+                  alt=""
+                  className="nyspero-personaje nl-character-img relative z-10 w-[78%] max-h-[38vh] object-contain object-bottom sm:w-[80%] sm:max-h-[52vh] lg:w-[92%] lg:max-h-[68vh]"
+                />
+              </div>
+              <div className="nl-note nl-note--one nl-enter nl-delay-4">
+                <span className="nl-note-title">
+                  <span className="nl-note-dot nl-note-dot--menta" aria-hidden />
+                  {t("landing.heroNote1Title")}
+                </span>
+                <span className="nl-note-body truncate">{t("landing.heroNote1Body")}</span>
+              </div>
+              <div className="nl-note nl-note--two nl-enter nl-delay-4">
+                <span className="nl-note-title nl-note-title--time">
+                  <span className="nl-note-dot nl-note-dot--nispero" aria-hidden />
+                  {t("landing.heroNote2Title")}
+                </span>
+                <span className="nl-note-body truncate">{t("landing.heroNote2Body")}</span>
+              </div>
             </div>
           </div>
         </section>
 
-        <section className="mx-auto max-w-6xl px-4 py-16 sm:px-6 lg:py-20">
-          <h2 className="text-2xl font-bold tracking-tight text-zinc-900 sm:text-3xl">
-            {t("landing.stepsTitle")}
-          </h2>
-          <p className="mt-2 text-sm text-zinc-500 sm:text-base">{t("landing.stepsSubtitle")}</p>
-          <div className="mt-10 grid gap-5 md:grid-cols-3">
-            {STEPS.map(({ icon: Icon, title, body }, index) => (
-              <article
-                key={title}
-                className="rounded-2xl border border-zinc-200 bg-white p-6 shadow-xs"
-              >
-                <div className="flex items-center justify-between">
-                  <span className="grid size-11 place-items-center rounded-xl bg-brand-50 text-brand-700">
-                    <Icon className="size-5" aria-hidden />
+        {/* 2. Integrations, in a slow paper marquee. */}
+        <section className="nl-ticker" aria-label={ticker.join(" · ")}>
+          <p className="sr-only">{ticker.join(" · ")}</p>
+          <div className="nl-ticker-track" aria-hidden>
+            {[0, 1].map((copy) => (
+              <div className="nl-ticker-copy" key={copy}>
+                {ticker.map((item, index) => (
+                  <span className="nl-ticker-group" key={`${copy}-${item}`}>
+                    <span className="nl-ticker-item">{item}</span>
+                    {index < ticker.length - 1 && <span className="nl-ticker-sep">·</span>}
                   </span>
-                  <span className="text-sm font-semibold text-zinc-300 tabular-nums">
-                    0{index + 1}
-                  </span>
-                </div>
-                <h3 className="mt-5 text-lg font-semibold text-zinc-900">
-                  {t(`landing.steps.${title}`)}
-                </h3>
-                <p className="mt-2 text-sm leading-relaxed text-zinc-600">
-                  {t(`landing.steps.${body}`)}
-                </p>
-              </article>
+                ))}
+                <span className="nl-ticker-sep" aria-hidden>
+                  ·
+                </span>
+              </div>
             ))}
           </div>
         </section>
 
-        <section className="border-y border-zinc-200 bg-white">
-          <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 lg:py-20">
-            <h2 className="text-2xl font-bold tracking-tight text-zinc-900 sm:text-3xl">
-              {t("landing.pricingTitle")}
-            </h2>
-            <p className="mt-2 text-sm text-zinc-500 sm:text-base">
-              {t("landing.pricingSubtitle")}
-            </p>
+        {/* 3. The product, drawn in HTML/CSS instead of a screenshot. */}
+        <section id="agenda" className="nl-section nl-section--muted overflow-x-hidden">
+          <div className="nl-container nl-agenda-grid">
+            <div className="nl-agenda-copy min-w-0">
+              <p className="nl-kicker">{t("landing.agendaEyebrow")}</p>
+              <h2 className="nl-section-title mt-4">{t("landing.agendaTitle")}</h2>
+              <p className="nl-body mt-5">{t("landing.agendaBody")}</p>
+              <p className="nl-fineprint mt-8 flex items-start gap-2 break-words">
+                <ShieldCheck className="mt-0.5 size-4 shrink-0" aria-hidden />
+                {t("landing.madeIn")}
+              </p>
+            </div>
+            <div className="nl-app-frame min-w-0">
+              <div className="nl-frame-bar">
+                <span className="nl-frame-dots" aria-hidden>
+                  <span className="nl-frame-dot nl-frame-dot--coral" />
+                  <span className="nl-frame-dot nl-frame-dot--nispero" />
+                  <span className="nl-frame-dot nl-frame-dot--menta" />
+                </span>
+                <span className="nl-frame-url truncate">nyspero.com.ar / agenda</span>
+              </div>
+              <div className="nl-frame-body">
+                <div className="nl-frame-head">
+                  <h3 className="nl-frame-day">{t("landing.agendaToday")}</h3>
+                  <span className="nl-frame-chip">{t("landing.eyebrow")}</span>
+                </div>
+                <div className="nl-slot-list mt-5">
+                  {slots.map((slot, index) => (
+                    <div className="nl-slot" key={`${slot.time}-${slot.service}`}>
+                      <span className="nl-slot-time">{slot.time}</span>
+                      <span className="nl-slot-service truncate">{slot.service}</span>
+                      <span
+                        className={cn("nl-slot-status", AGENDA_TONES[index] ?? AGENDA_TONES[0])}
+                      >
+                        <span className="nl-status-dot" aria-hidden />
+                        <span className="truncate">
+                          {t(AGENDA_STATUS[index] ?? AGENDA_STATUS[0])}
+                        </span>
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* 4. Three steps on paper cards. */}
+        <section id="pasos" className="nl-section overflow-x-hidden">
+          <div className="nl-container">
+            <p className="nl-kicker">{t("landing.eyebrow")}</p>
+            <h2 className="nl-section-title mt-4">{t("landing.stepsTitle")}</h2>
+            <p className="nl-body mt-4">{t("landing.stepsSubtitle")}</p>
+            <div className="mt-10 grid gap-5 md:grid-cols-3">
+              {STEPS.map(({ icon: Icon, title, body }, index) => (
+                <article key={title} className="nl-card flex flex-col">
+                  <div className="flex items-start justify-between gap-3">
+                    <span className="nl-step-icon">
+                      <Icon className="size-5" aria-hidden />
+                    </span>
+                    <span className="nl-step-num">0{index + 1}</span>
+                  </div>
+                  <h3 className="nl-card-title mt-6">{t(`landing.steps.${title}`)}</h3>
+                  <p className="nl-body nl-body--small mt-2">{t(`landing.steps.${body}`)}</p>
+                </article>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* 5. Real plans, four across on wide screens, never an orphan card. */}
+        <section id="planes" className="nl-section nl-section--muted overflow-x-hidden">
+          <div className="nl-container">
+            <p className="nl-kicker">{t("landing.badge")}</p>
+            <h2 className="nl-section-title mt-4">{t("landing.pricingTitle")}</h2>
+            <p className="nl-body mt-4">{t("landing.pricingSubtitle")}</p>
             {activePlans.length > 0 ? (
-              <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+              <div className="mt-10 grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
                 {activePlans.map((plan) => (
                   <article
                     key={plan.id}
-                    className="flex flex-col rounded-2xl border border-zinc-200 bg-white p-6 shadow-xs"
+                    className={cn(
+                      "nl-card flex flex-col",
+                      plan.codigo === "pro" && "nl-card--accent",
+                    )}
                   >
-                    <h3 className="text-base font-semibold text-zinc-900">{plan.nombre}</h3>
-                    <p className="mt-3 text-2xl font-bold tracking-tight text-zinc-900 tabular-nums">
+                    <h3 className="nl-card-title">{plan.nombre}</h3>
+                    <p className="nl-price mt-4">
                       {formatPrice(plan.precioMensualARS, "ARS")}
-                      <span className="ml-1 text-xs font-normal text-zinc-500">
-                        {t("landing.month")}
-                      </span>
+                      <span className="nl-price-month">{t("landing.month")}</span>
                     </p>
-                    <ul className="mt-5 flex-1 space-y-2 text-sm text-zinc-600">
-                      <li className="flex items-center gap-2">
-                        <Check className="size-4 shrink-0 text-brand-600" aria-hidden />
-                        {t("billing.maxProfessionals")}:{" "}
-                        {plan.maxProfesionales === null
-                          ? t("billing.unlimited")
-                          : plan.maxProfesionales}
+                    <ul className="nl-features mt-5 flex-1">
+                      <li>
+                        <Check className="size-4 shrink-0" aria-hidden />
+                        <span className="min-w-0 break-words">
+                          {t("billing.maxProfessionals")}:{" "}
+                          {plan.maxProfesionales === null
+                            ? t("billing.unlimited")
+                            : plan.maxProfesionales}
+                        </span>
                       </li>
-                      <li className="flex items-center gap-2">
-                        <Check className="size-4 shrink-0 text-brand-600" aria-hidden />
-                        {t("billing.maxTurnosMes")}:{" "}
-                        {plan.maxTurnosMes === null ? t("billing.unlimited") : plan.maxTurnosMes}
+                      <li>
+                        <Check className="size-4 shrink-0" aria-hidden />
+                        <span className="min-w-0 break-words">
+                          {t("billing.maxTurnosMes")}:{" "}
+                          {plan.maxTurnosMes === null ? t("billing.unlimited") : plan.maxTurnosMes}
+                        </span>
                       </li>
                       {plan.dominioPropio && (
-                        <li className="flex items-center gap-2">
-                          <Check className="size-4 shrink-0 text-brand-600" aria-hidden />
-                          {t("billing.featureDomain")}
+                        <li>
+                          <Check className="size-4 shrink-0" aria-hidden />
+                          <span className="min-w-0 break-words">{t("billing.featureDomain")}</span>
                         </li>
                       )}
                       {plan.googleCalendar && (
-                        <li className="flex items-center gap-2">
-                          <Check className="size-4 shrink-0 text-brand-600" aria-hidden />
-                          {t("billing.featureCalendar")}
+                        <li>
+                          <Check className="size-4 shrink-0" aria-hidden />
+                          <span className="min-w-0 break-words">
+                            {t("billing.featureCalendar")}
+                          </span>
                         </li>
                       )}
                     </ul>
                     <Link
                       to="/registro"
-                      className={buttonClass({ variant: "secondary", className: "mt-6 w-full" })}
+                      className={buttonClass({
+                        variant: "secondary",
+                        className: "nl-pill nl-pill-outline mt-6 h-auto min-h-11 w-full",
+                      })}
                     >
-                      {t("landing.cta")}
+                      <span className="truncate">{t("landing.cta")}</span>
                     </Link>
                   </article>
                 ))}
               </div>
             ) : (
-              <p className="mt-6 text-sm text-zinc-500">{t("landing.pricingFallback")}</p>
+              <p className="nl-body mt-6">{t("landing.pricingFallback")}</p>
             )}
-            <p className="mt-8 flex items-center gap-2 text-sm text-zinc-500">
-              <ShieldCheck className="size-4 text-brand-600" aria-hidden />
+            <p className="nl-fineprint mt-8 flex items-center gap-2 break-words">
+              <ShieldCheck className="size-4 shrink-0" aria-hidden />
               {t("landing.madeIn")}
             </p>
           </div>
         </section>
       </main>
 
-      <footer className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-8 text-xs text-zinc-500 sm:px-6">
-        <span>
-          © {new Date().getFullYear()} Nyspero · {t("landing.madeIn")}
-        </span>
-        <nav className="flex flex-wrap gap-4">
-          <Link to="/privacidad" className="hover:text-zinc-900">
-            {t("legal.nav.privacy")}
-          </Link>
-          <Link to="/terminos" className="hover:text-zinc-900">
-            {t("legal.nav.terms")}
-          </Link>
-          <Link to="/data-deletion" className="hover:text-zinc-900">
-            {t("legal.nav.dataDeletion")}
-          </Link>
-        </nav>
+      <footer className="nl-footer">
+        <div className="nl-container nl-footer-inner">
+          <span className="nl-footer-copy break-words">
+            © {new Date().getFullYear()} Nyspero · {t("landing.madeIn")}
+          </span>
+          <nav className="nl-footer-nav flex flex-wrap" aria-label={t("landing.legalLink")}>
+            {LEGAL_LINKS.map(({ to, label }) => (
+              <Link key={to} to={to} className="nl-footer-link min-h-11 break-words">
+                {t(label)}
+              </Link>
+            ))}
+          </nav>
+        </div>
       </footer>
     </div>
   );

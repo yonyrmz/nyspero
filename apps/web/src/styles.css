@@ -514,3 +514,924 @@ dialog[open]::backdrop {
     animation: none;
   }
 }
+
+/* ==========================================================================
+   Apex landing: "Papel & Tinta". Everything below is scoped to .nyspero-landing
+   so .dark, .light and the admin's brandStyle() keep their own variables.
+   ========================================================================== */
+
+@font-face {
+  font-family: "Calistoga";
+  src: url("/fonts/Calistoga-latin.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Outfit";
+  src: url("/fonts/Outfit-latin.woff2") format("woff2");
+  font-weight: 400 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+.nyspero-landing {
+  --nl-papel: #fbf7f0;
+  --nl-tinta: #1b2540;
+  --nl-ink-soft: #44506b;
+  --nl-muted: #6b6558;
+  --nl-line: #e6dccb;
+  --nl-line-strong: #c9bca6;
+  --nl-surface: #ffffff;
+  --nl-surface-muted: #f4eee3;
+  --nl-nispero: #f2a03d;
+  --nl-nispero-profundo: #d9751b;
+  --nl-nispero-legible: #9a4e12;
+  --nl-menta: #2fb39a;
+  --nl-coral: #c0553b;
+  --nl-info: #3c6e9e;
+  --nl-radius-card: 12px;
+  --nl-radius-field: 10px;
+  --nl-radius-pill: 999px;
+  --nl-shadow: 0 10px 30px rgba(27, 37, 64, 0.08);
+  --nl-font-display: "Calistoga", Georgia, serif;
+  --nl-font-black: "Outfit", var(--font-sans);
+  --nl-font-ui: var(--font-sans);
+  --nl-font-mono: ui-monospace, "SFMono-Regular", "Cascadia Mono", Menlo, monospace;
+  --nl-header-h: 72px;
+  --nl-gutter: clamp(16px, 5vw, 40px);
+
+  color-scheme: light;
+  background-color: var(--nl-papel);
+  color: var(--nl-tinta);
+  font-family: var(--nl-font-ui);
+  min-height: 100dvh;
+  /* clip, not hidden: hidden would make this a scroll container and break the sticky header. */
+  overflow-x: clip;
+  padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
+  touch-action: manipulation;
+}
+
+.nyspero-landing :where(h1, h2, h3) {
+  text-wrap: balance;
+}
+
+.nyspero-landing :where(img, svg) {
+  max-width: 100%;
+}
+
+.nyspero-landing :where(a, button) {
+  -webkit-tap-highlight-color: transparent;
+}
+
+.nl-container {
+  width: 100%;
+  max-width: 1160px;
+  min-width: 0;
+  margin-inline: auto;
+  padding-inline: var(--nl-gutter);
+}
+
+.nl-section {
+  padding-block: clamp(56px, 9vw, 112px);
+}
+
+.nl-section--muted {
+  border-top: 1px solid var(--nl-line);
+  border-bottom: 1px solid var(--nl-line);
+  background-color: var(--nl-surface-muted);
+}
+
+/* Header: wordmark dead centre, one pill on the right, everything else in the menu. */
+.nl-header {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  padding-top: env(safe-area-inset-top);
+  border-bottom: 1px solid var(--nl-line);
+  background-color: var(--nl-papel);
+}
+
+.nl-header-inner {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  min-height: var(--nl-header-h);
+}
+
+.nl-header-side {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: flex-start;
+}
+
+.nl-header-side--end {
+  justify-content: flex-end;
+}
+
+.nl-menu-btn {
+  display: inline-flex;
+  min-width: 44px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--nl-line-strong);
+  border-radius: var(--nl-radius-pill);
+  background-color: var(--nl-surface);
+  color: var(--nl-tinta);
+  transition: border-color 160ms, background-color 160ms;
+}
+
+.nl-menu-btn:hover,
+.nl-menu-btn[aria-expanded="true"] {
+  border-color: var(--nl-tinta);
+  background-color: var(--nl-surface-muted);
+}
+
+.nl-wordmark {
+  justify-self: center;
+  min-width: 0;
+  gap: 8px;
+  color: var(--nl-tinta);
+}
+
+.nl-wordmark .nl-wordmark-inner {
+  font-family: var(--nl-font-black);
+  font-size: clamp(1.25rem, 5.4vw, 1.65rem);
+  font-weight: 900;
+  letter-spacing: -0.045em;
+  color: var(--nl-tinta);
+  white-space: nowrap;
+}
+
+.nl-wordmark svg {
+  width: clamp(22px, 6vw, 30px);
+  height: clamp(22px, 6vw, 30px);
+  flex-shrink: 0;
+  color: var(--nl-nispero-profundo);
+}
+
+.nl-menu-panel {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  left: 0;
+  z-index: 40;
+  max-height: min(70dvh, 520px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-block: 16px max(20px, env(safe-area-inset-bottom));
+  border-bottom: 1px solid var(--nl-line-strong);
+  background-color: var(--nl-papel);
+  box-shadow: var(--nl-shadow);
+}
+
+.nl-menu-panel[hidden] {
+  display: none;
+}
+
+.nl-menu-inner {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.nyspero-landing .nyspero-lang {
+  width: fit-content;
+  max-width: 100%;
+  border-radius: var(--nl-radius-pill);
+  border: 1px solid var(--nl-line-strong);
+  background-color: var(--nl-surface);
+}
+
+.nyspero-landing .nyspero-lang button {
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: var(--nl-radius-pill);
+  font-family: var(--nl-font-black);
+  font-weight: 700;
+}
+
+.nl-menu-link {
+  display: inline-flex;
+  min-width: 0;
+  align-items: center;
+  padding-inline: 6px;
+  border-bottom: 1px solid var(--nl-line);
+  color: var(--nl-ink-soft);
+  font-size: 0.9rem;
+}
+
+.nl-menu-link:hover {
+  color: var(--nl-tinta);
+}
+
+/* Solid pills: text over níspero or menta is always Tinta, never white. */
+.nl-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding-inline: clamp(14px, 4vw, 24px);
+  border: 1px solid transparent;
+  border-radius: var(--nl-radius-pill);
+  font-family: var(--nl-font-black);
+  font-weight: 600;
+  white-space: nowrap;
+  transition: background-color 160ms, border-color 160ms, transform 160ms;
+}
+
+.nl-pill:hover {
+  transform: translateY(-1px);
+}
+
+.nl-pill-ink {
+  border-color: var(--nl-tinta);
+  background-color: var(--nl-tinta);
+  color: var(--nl-papel);
+}
+
+.nl-pill-ink:hover {
+  background-color: var(--nl-ink-soft);
+}
+
+.nl-pill-outline {
+  border-color: var(--nl-line-strong);
+  background-color: var(--nl-surface);
+  color: var(--nl-tinta);
+}
+
+.nl-pill-outline:hover {
+  border-color: var(--nl-tinta);
+}
+
+.nl-pill-nispero {
+  border-color: var(--nl-nispero-profundo);
+  background-color: var(--nl-nispero);
+  color: var(--nl-tinta);
+}
+
+.nl-pill-nispero:hover {
+  background-color: var(--nl-nispero-profundo);
+  color: var(--nl-tinta);
+}
+
+.nl-text-link {
+  min-width: 0;
+  padding-inline: 6px;
+  color: var(--nl-tinta);
+  font-family: var(--nl-font-black);
+  font-weight: 600;
+  font-size: 0.95rem;
+  text-decoration: underline;
+  text-decoration-color: var(--nl-nispero);
+  text-underline-offset: 5px;
+}
+
+.nl-text-link:hover {
+  text-decoration-color: var(--nl-tinta);
+}
+
+/* Hero */
+.nl-hero {
+  border-bottom: 1px solid var(--nl-line);
+  background-color: var(--nl-papel);
+}
+
+.nl-hero-grid {
+  display: grid;
+  align-items: center;
+  gap: clamp(24px, 5vw, 56px);
+  padding-block: clamp(40px, 7vw, 80px);
+}
+
+.nl-hero-copy {
+  min-width: 0;
+}
+
+.nl-eyebrow,
+.nl-kicker {
+  font-family: var(--nl-font-mono);
+  font-size: 0.72rem;
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  overflow-wrap: break-word;
+}
+
+.nl-eyebrow {
+  color: var(--nl-muted);
+}
+
+.nl-kicker {
+  color: var(--nl-nispero-legible);
+}
+
+.nl-h1 {
+  font-family: var(--nl-font-display);
+  font-size: clamp(2.4rem, 8.2vw, 5rem);
+  font-weight: 400;
+  line-height: 1.04;
+  letter-spacing: -0.02em;
+  color: var(--nl-tinta);
+  overflow-wrap: break-word;
+  text-wrap: balance;
+}
+
+.nl-black {
+  font-family: var(--nl-font-black);
+  font-weight: 900;
+  letter-spacing: -0.045em;
+}
+
+.nl-body {
+  max-width: 54ch;
+  color: var(--nl-ink-soft);
+  font-size: clamp(0.95rem, 2.2vw, 1.05rem);
+  line-height: 1.65;
+  overflow-wrap: break-word;
+}
+
+.nl-body--small {
+  font-size: 0.9rem;
+  line-height: 1.6;
+}
+
+.nl-fineprint {
+  color: var(--nl-muted);
+  font-size: 0.8rem;
+  line-height: 1.5;
+}
+
+.nl-section-title {
+  font-family: var(--nl-font-display);
+  font-size: clamp(2rem, 5.5vw, 3.25rem);
+  font-weight: 400;
+  line-height: 1.08;
+  color: var(--nl-tinta);
+  text-wrap: balance;
+  overflow-wrap: break-word;
+}
+
+.nl-character-stage {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  min-height: clamp(300px, 52vh, 520px);
+  align-items: flex-end;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.nl-character-inner {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  width: 100%;
+  min-height: inherit;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.nl-halo {
+  position: absolute;
+  inset: 6% 2% 0;
+  border-radius: 50%;
+  background: radial-gradient(
+    ellipse at center,
+    var(--nl-surface) 0%,
+    color-mix(in srgb, var(--nl-nispero) 14%, var(--nl-papel)) 52%,
+    transparent 74%
+  );
+  filter: blur(20px);
+}
+
+.nl-character-img {
+  display: block;
+  height: auto;
+  object-fit: contain;
+  object-position: bottom;
+}
+
+.nl-note {
+  position: absolute;
+  z-index: 2;
+  min-width: 0;
+  max-width: 46%;
+  padding: 10px 12px;
+  border: 1px solid var(--nl-line-strong);
+  border-radius: var(--nl-radius-card);
+  background-color: var(--nl-surface);
+  box-shadow: var(--nl-shadow);
+}
+
+.nl-note--one {
+  top: 6%;
+  left: 0;
+}
+
+.nl-note--two {
+  right: 0;
+  bottom: 12%;
+}
+
+.nl-note-title {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 6px;
+  overflow: hidden;
+  color: var(--nl-tinta);
+  font-family: var(--nl-font-black);
+  font-size: clamp(0.72rem, 2.6vw, 0.95rem);
+  font-weight: 800;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nl-note-title--time {
+  font-variant-numeric: tabular-nums;
+}
+
+.nl-note-dot {
+  width: 8px;
+  height: 8px;
+  flex-shrink: 0;
+  border-radius: var(--nl-radius-pill);
+  background-color: var(--nl-info);
+}
+
+.nl-note-dot--menta,
+.nl-frame-dot--menta {
+  background-color: var(--nl-menta);
+}
+
+.nl-note-dot--nispero,
+.nl-frame-dot--nispero {
+  background-color: var(--nl-nispero);
+}
+
+.nl-frame-dot--coral {
+  background-color: var(--nl-coral);
+}
+
+.nl-note-body {
+  display: block;
+  margin-top: 3px;
+  overflow: hidden;
+  color: var(--nl-muted);
+  font-size: clamp(0.62rem, 2.3vw, 0.8rem);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 360px) {
+  .nl-note {
+    max-width: 52%;
+    padding: 8px 10px;
+  }
+
+  .nl-note-title {
+    font-size: 0.7rem;
+  }
+
+  .nl-note-body {
+    font-size: 0.6rem;
+  }
+}
+
+@media (min-width: 640px) {
+  .nl-note {
+    max-width: 44%;
+    padding: 14px 16px;
+  }
+
+  .nl-note--one {
+    top: 12%;
+  }
+
+  .nl-note--two {
+    bottom: 18%;
+  }
+}
+
+@media (min-width: 1024px) {
+  .nl-hero-grid {
+    grid-template-columns: 1.02fr 0.98fr;
+    min-height: calc(100dvh - var(--nl-header-h));
+  }
+
+  .nl-character-stage {
+    min-height: 0;
+    align-self: stretch;
+  }
+
+  .nl-character-inner {
+    height: 100%;
+    min-height: 0;
+  }
+}
+
+/* Marquee, duplicated copies so the loop is seamless. */
+.nl-ticker {
+  overflow: hidden;
+  border-top: 1px solid var(--nl-line);
+  border-bottom: 1px solid var(--nl-line);
+  background-color: var(--nl-surface-muted);
+}
+
+.nl-ticker-track {
+  display: flex;
+  width: max-content;
+  align-items: center;
+  padding-block: 14px;
+  white-space: nowrap;
+  animation: nl-marquee 38s linear infinite;
+}
+
+.nl-ticker-copy,
+.nl-ticker-group {
+  display: flex;
+  align-items: center;
+  gap: clamp(18px, 4vw, 36px);
+}
+
+.nl-ticker-copy {
+  padding-right: clamp(18px, 4vw, 36px);
+}
+
+.nl-ticker-item {
+  color: var(--nl-ink-soft);
+  font-family: var(--nl-font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.nl-ticker-sep {
+  color: var(--nl-nispero-legible);
+  font-size: 0.9rem;
+}
+
+@keyframes nl-marquee {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+/* Product frame: a real agenda, in HTML and CSS. */
+.nl-agenda-grid {
+  display: grid;
+  align-items: center;
+  gap: clamp(28px, 5vw, 64px);
+}
+
+.nl-agenda-copy {
+  min-width: 0;
+}
+
+.nl-app-frame {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--nl-line-strong);
+  border-radius: var(--nl-radius-card);
+  background-color: var(--nl-surface);
+  box-shadow: var(--nl-shadow);
+}
+
+.nl-frame-bar {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--nl-line);
+  background-color: var(--nl-surface-muted);
+}
+
+.nl-frame-dots {
+  display: inline-flex;
+  flex-shrink: 0;
+  gap: 6px;
+}
+
+.nl-frame-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: var(--nl-radius-pill);
+}
+
+.nl-frame-url {
+  min-width: 0;
+  flex: 1;
+  padding: 4px 10px;
+  border: 1px solid var(--nl-line);
+  border-radius: var(--nl-radius-pill);
+  background-color: var(--nl-surface);
+  color: var(--nl-muted);
+  font-family: var(--nl-font-mono);
+  font-size: 0.68rem;
+  text-align: center;
+}
+
+.nl-frame-body {
+  padding: clamp(14px, 3vw, 26px);
+}
+
+.nl-frame-head {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.nl-frame-day {
+  font-family: var(--nl-font-display);
+  font-size: 1.5rem;
+  font-weight: 400;
+  color: var(--nl-tinta);
+}
+
+.nl-frame-chip {
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  padding: 5px 12px;
+  border-radius: var(--nl-radius-pill);
+  background-color: color-mix(in srgb, var(--nl-menta) 24%, var(--nl-surface));
+  color: var(--nl-tinta);
+  font-family: var(--nl-font-black);
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nl-slot {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding-block: 12px;
+  border-top: 1px solid var(--nl-line);
+}
+
+.nl-slot-time {
+  color: var(--nl-tinta);
+  font-family: var(--nl-font-black);
+  font-size: 0.95rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.nl-slot-service {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--nl-ink-soft);
+  font-size: 0.9rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nl-slot-status {
+  display: inline-flex;
+  min-width: 0;
+  max-width: 100%;
+  align-items: center;
+  gap: 6px;
+  overflow: hidden;
+  padding: 5px 10px;
+  border-radius: var(--nl-radius-pill);
+  color: var(--nl-tinta);
+  font-size: 0.68rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.nl-status-menta {
+  background-color: color-mix(in srgb, var(--nl-menta) 24%, var(--nl-surface));
+}
+
+.nl-status-info {
+  background-color: color-mix(in srgb, var(--nl-info) 20%, var(--nl-surface));
+}
+
+.nl-status-nispero {
+  background-color: color-mix(in srgb, var(--nl-nispero) 40%, var(--nl-surface));
+}
+
+.nl-status-dot {
+  width: 7px;
+  height: 7px;
+  flex-shrink: 0;
+  border-radius: var(--nl-radius-pill);
+  background-color: var(--nl-tinta);
+}
+
+@media (max-width: 520px) {
+  .nl-slot {
+    grid-template-columns: 56px minmax(0, 1fr);
+  }
+
+  .nl-slot-status {
+    grid-column: 1 / -1;
+    width: fit-content;
+    max-width: 100%;
+  }
+}
+
+@media (min-width: 1024px) {
+  .nl-agenda-grid {
+    grid-template-columns: 0.85fr 1.15fr;
+  }
+}
+
+/* Cards, prices and footer */
+.nl-card {
+  min-width: 0;
+  padding: clamp(20px, 3vw, 28px);
+  border: 1px solid var(--nl-line-strong);
+  border-radius: var(--nl-radius-card);
+  background-color: var(--nl-surface);
+  box-shadow: var(--nl-shadow);
+}
+
+.nl-card--accent {
+  border-color: var(--nl-nispero);
+  box-shadow: var(--nl-shadow), inset 0 3px 0 var(--nl-nispero);
+}
+
+.nl-card-title {
+  font-family: var(--nl-font-black);
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--nl-tinta);
+  text-wrap: balance;
+  overflow-wrap: break-word;
+}
+
+.nl-step-icon {
+  display: grid;
+  width: 48px;
+  height: 48px;
+  flex-shrink: 0;
+  place-items: center;
+  border: 1px solid var(--nl-line);
+  border-radius: var(--nl-radius-field);
+  background-color: var(--nl-surface-muted);
+  color: var(--nl-nispero-legible);
+}
+
+.nl-step-num {
+  color: var(--nl-line-strong);
+  font-family: var(--nl-font-black);
+  font-size: 1.5rem;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+}
+
+.nl-price {
+  color: var(--nl-tinta);
+  font-family: var(--nl-font-black);
+  font-size: clamp(1.7rem, 4vw, 2.1rem);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.03em;
+  overflow-wrap: break-word;
+}
+
+.nl-price-month {
+  margin-left: 6px;
+  color: var(--nl-muted);
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
+.nl-features {
+  color: var(--nl-ink-soft);
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.nl-features li {
+  display: flex;
+  min-width: 0;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.nl-features li + li {
+  margin-top: 10px;
+}
+
+.nl-features svg {
+  margin-top: 2px;
+  color: var(--nl-nispero-legible);
+}
+
+.nl-footer {
+  border-top: 1px solid var(--nl-line-strong);
+  background-color: var(--nl-papel);
+  padding-bottom: max(2rem, env(safe-area-inset-bottom));
+}
+
+.nl-footer-inner {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 24px;
+  padding-block: 16px;
+}
+
+.nl-footer-copy {
+  min-width: 0;
+  color: var(--nl-muted);
+  font-size: 0.78rem;
+  line-height: 1.5;
+}
+
+.nl-footer-nav {
+  min-width: 0;
+  gap: 4px clamp(12px, 3vw, 24px);
+}
+
+.nl-footer-link {
+  display: inline-flex;
+  min-width: 0;
+  align-items: center;
+  padding-inline: 4px;
+  color: var(--nl-ink-soft);
+  font-size: 0.78rem;
+}
+
+.nl-footer-link:hover {
+  color: var(--nl-tinta);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+/* One entrance, then the mascot's existing nyspero-breathe. */
+@media (prefers-reduced-motion: no-preference) {
+  .nl-enter {
+    animation: nl-rise 700ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .nl-delay-1 {
+    animation-delay: 90ms;
+  }
+
+  .nl-delay-2 {
+    animation-delay: 180ms;
+  }
+
+  .nl-delay-3 {
+    animation-delay: 270ms;
+  }
+
+  .nl-delay-4 {
+    animation-delay: 360ms;
+  }
+}
+
+@keyframes nl-rise {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nl-ticker-track {
+    animation: none;
+  }
+
+  .nl-pill:hover {
+    transform: none;
+  }
+}

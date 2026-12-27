@@ -61,7 +61,7 @@ export function LanguageSwitcher({ className }: { className?: string }) {
           onClick={() => i18n.changeLanguage(language)}
           aria-pressed={current === language}
           className={cn(
-            "rounded-md px-2 py-1 uppercase transition-colors",
+            "min-h-11 min-w-11 rounded-md px-3 uppercase transition-colors",
             current === language
               ? "bg-white text-zinc-900 shadow-sm"
               : "text-zinc-500 hover:text-zinc-900",
