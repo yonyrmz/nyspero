@@ -1,0 +1,179 @@
+# Compose de produccion para Dokploy v0.31.4 (Docker 28.5 / Docker Compose v5.8).
+# En Dokploy: aplicacion de tipo Docker Compose, sourceType=git, customGitUrl
+# https://github.com/yonyrmz/nyspero.git, rama main, composePath=./docker-compose.dokploy.yml.
+# Las variables se cargan en la pestaña Environment de Dokploy (escribe un .env junto al
+# compose, o las inyecta en el entorno de `docker compose`): aca solo hay referencias
+# ${VAR:-...} con defaults seguros, sin credenciales reales.
+#
+# Ruta del trafico: Cloudflare (termina SSL) -> tunel administrado remotamente ->
+# http://127.0.0.1:80 (dokploy-traefik, entrypoint web) -> Traefik v3 -> nyspero:3000.
+# Por eso NO se activa TLS ni certresolver en este compose: Cloudflare ya termina SSL.
+# No se usa `name:` para no pisar el nombre de proyecto que Dokploy asigna con `-p`.
+# `PORT`, `DATA_DIR` y `NODE_ENV` ya los fija el Dockerfile; `NYSPERO_PORT` no aplica
+# porque aca no se publican puertos en el host.
+#
+# --- Bootstrap de roles (OBLIGATORIO antes del primer arranque de `nyspero`) ---
+# Se usan TRES contraseñas distintas, todas definidas en la UI de Dokploy:
+#   POSTGRES_PASSWORD       -> superuser `nyspero` (POSTGRES_USER del initdb, owner inicial)
+#   POSTGRES_PASSWORD_ADMIN -> rol `nyspero_admin` (BYPASSRLS, owner de migraciones)
+#   POSTGRES_PASSWORD_APP   -> rol `nyspero_app`   (NOBYPASSRLS, runtime de la app)
+# Usar caracteres alfanumericos en las dos ultimas (van dentro de una URL sin encoding).
+# 1. Levantar solo `db`: docker compose -f docker-compose.dokploy.yml up -d db
+#    y esperar `healthy` (pg_isready -U nyspero -d nyspero).
+# 2. Como superuser `nyspero`, via `docker compose -f docker-compose.dokploy.yml exec db \
+#      psql -U nyspero -d nyspero`, ejecutar:
+#      CREATE ROLE nyspero_admin LOGIN PASSWORD '<POSTGRES_PASSWORD_ADMIN>' BYPASSRLS;
+#      CREATE ROLE nyspero_app   LOGIN PASSWORD '<POSTGRES_PASSWORD_APP>'   NOBYPASSRLS;
+#      ALTER DATABASE nyspero OWNER TO nyspero_admin;
+#      ALTER SCHEMA public OWNER TO nyspero_admin;
+#      ALTER ROLE nyspero_admin SUPERUSER;  -- TEMPORAL, solo para 0042_rls.sql
+#    El SUPERUSER temporal es necesario porque 0042_rls.sql hace CREATE/ALTER ROLE y GRANT
+#    (atributos BYPASSRLS y membership requieren superuser); se revoca en el paso 4.
+# 3. Desplegar. El server llama connectPostgres(url, migrateUrl) con DATABASE_URL y
+#    DATABASE_MIGRATE_URL: abre un pool OWNER con DATABASE_MIGRATE_URL (nyspero_admin) y
+#    aplica TODAS las migraciones pendientes, incluida apps/server/drizzle/0042_rls.sql
+#    (roles, GRANT, ENABLE/FORCE ROW LEVEL SECURITY y politicas sobre
+#    current_setting('app.business_id', true)); recien despues abre el pool de runtime con
+#    DATABASE_URL (nyspero_app) y el healthcheck /api/health consulta la DB real.
+#    Nunca invertir los roles: con nyspero_app las migraciones fallan por RLS.
+# 4. Revocar el privilegio temporal apenas terminen las migraciones:
+#      ALTER ROLE nyspero_admin NOSUPERUSER;
+#    y verificar: SELECT rolname, rolcanlogin, rolbypassrls, rolsuper FROM pg_roles
+#                 WHERE rolname LIKE 'nyspero%';
+# Ver docs/runbook-dokploy.md para el procedimiento completo y el restore drill.
+
+services:
+  nyspero:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    # Sin `ports` y sin `container_name`: Traefik llega al contenedor por dokploy-network.
+    expose:
+      - "3000"
+    volumes:
+      # /data guarda el SECRET generado automaticamente si SECRET queda vacio.
+      - nyspero-data:/data
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - dokploy-network
+      - default
+    # Labels de Traefik v3 (sintaxis de reglas v3, regla por router, sin TLS).
+    # Dokploy no genera archivos dinamicos para compose: el ruteo se define aca.
+    labels:
+      - 'traefik.enable=true'
+      # El contenedor esta en dos redes: fijar la que comparte con dokploy-traefik.
+      - 'traefik.docker.network=dokploy-network'
+      - 'traefik.http.services.nyspero.loadbalancer.server.port=3000'
+      # Apex y www. Prioridad 41: por encima de cloud.yatere.com.ar (27) y por debajo
+      # de dokploy.docker.localhost (51), asi no se pisan los routers existentes.
+      - 'traefik.http.routers.nyspero-apex.rule=Host(`nyspero.com.ar`)'
+      - 'traefik.http.routers.nyspero-apex.entrypoints=web'
+      - 'traefik.http.routers.nyspero-apex.priority=41'
+      - 'traefik.http.routers.nyspero-apex.service=nyspero'
+      - 'traefik.http.routers.nyspero-www.rule=Host(`www.nyspero.com.ar`)'
+      - 'traefik.http.routers.nyspero-www.entrypoints=web'
+      - 'traefik.http.routers.nyspero-www.priority=40'
+      - 'traefik.http.routers.nyspero-www.service=nyspero'
+      # Wildcard *.nyspero.com.ar: HostRegexp v3 usa sintaxis Go sobre el host en minusculas.
+      - 'traefik.http.routers.nyspero-wildcard.rule=HostRegexp(`^.+\.nyspero\.com\.ar$`)'
+      - 'traefik.http.routers.nyspero-wildcard.entrypoints=web'
+      - 'traefik.http.routers.nyspero-wildcard.priority=35'
+      - 'traefik.http.routers.nyspero-wildcard.service=nyspero'
+      # Catch-all de prioridad minima para los dominios propios de los comercios que llegan
+      # por la regla `*` del tunel. priority=1 queda debajo de todo router de Dokploy/Yatere.
+      # passHostHeader=true por defecto: Traefik conserva el Host original, que el server
+      # usa para resolver el tenant (subdominio o dominio propio verificado).
+      - 'traefik.http.routers.nyspero-catchall.rule=PathPrefix(`/`)'
+      - 'traefik.http.routers.nyspero-catchall.entrypoints=web'
+      - 'traefik.http.routers.nyspero-catchall.priority=1'
+      - 'traefik.http.routers.nyspero-catchall.service=nyspero'
+    environment:
+      # --- Identidad y proxy ---
+      APP_URL: ${APP_URL:-https://nyspero.com.ar}
+      APP_DOMAIN: ${APP_DOMAIN:-nyspero.com.ar}
+      TRUST_PROXY: ${TRUST_PROXY:-true}
+      WEBHOOKS_ALLOW_PRIVATE: ${WEBHOOKS_ALLOW_PRIVATE:-false}
+      # Vacio = se genera al primer arranque y se guarda en /data/secret (nyspero-data).
+      # Si se define en la UI, preservarlo entre redeploys o se invalidan las sesiones.
+      SECRET: ${SECRET:-}
+      # Clave interna del job /api/jobs/reconcile; vacio = usa SECRET.
+      JOB_SECRET: ${JOB_SECRET:-}
+      # --- Base de datos: runtime NOBYPASSRLS / migraciones BYPASSRLS ---
+      # :? falla rapido si Dokploy no inyecto la contrasena (nunca arranca con password vacia).
+      DATABASE_URL: "postgres://nyspero_app:${POSTGRES_PASSWORD_APP:?Falta POSTGRES_PASSWORD_APP en Dokploy}@db:5432/nyspero"
+      DATABASE_MIGRATE_URL: "postgres://nyspero_admin:${POSTGRES_PASSWORD_ADMIN:?Falta POSTGRES_PASSWORD_ADMIN en Dokploy}@db:5432/nyspero"
+      # --- Email (Resend o SMTP) ---
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      RESEND_API_URL: ${RESEND_API_URL:-https://api.resend.com}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      EMAIL_FROM: ${EMAIL_FROM:-nyspero@send.nyspero.com.ar}
+      EMAIL_FOOTER: ${EMAIL_FOOTER:-}
+      # --- WhatsApp y wa.me ---
+      WHATSAPP_PHONE_NUMBER_ID: ${WHATSAPP_PHONE_NUMBER_ID:-}
+      WHATSAPP_ACCESS_TOKEN: ${WHATSAPP_ACCESS_TOKEN:-}
+      WHATSAPP_WABA_ID: ${WHATSAPP_WABA_ID:-}
+      WHATSAPP_APP_SECRET: ${WHATSAPP_APP_SECRET:-}
+      WHATSAPP_VERIFY_TOKEN: ${WHATSAPP_VERIFY_TOKEN:-}
+      WHATSAPP_API_URL: ${WHATSAPP_API_URL:-https://graph.facebook.com/v25.0}
+      WHATSAPP_CALLBACK_TAG: ${WHATSAPP_CALLBACK_TAG:-}
+      WA_ME_DEFAULT: ${WA_ME_DEFAULT:-true}
+      # --- SMS / Twilio ---
+      TWILIO_ACCOUNT_SID: ${TWILIO_ACCOUNT_SID:-}
+      TWILIO_API_KEY_SID: ${TWILIO_API_KEY_SID:-}
+      TWILIO_API_KEY_SECRET: ${TWILIO_API_KEY_SECRET:-}
+      TWILIO_FROM_NUMBER: ${TWILIO_FROM_NUMBER:-}
+      TWILIO_API_URL: ${TWILIO_API_URL:-https://api.twilio.com}
+      # --- Pagos ---
+      MERCADOPAGO_ACCESS_TOKEN: ${MERCADOPAGO_ACCESS_TOKEN:-}
+      MERCADOPAGO_API_URL: ${MERCADOPAGO_API_URL:-https://api.mercadopago.com}
+      # --- Google Calendar / OAuth ---
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      GOOGLE_REDIRECT_URL: ${GOOGLE_REDIRECT_URL:-}
+      GOOGLE_CALENDAR_FEATURE: ${GOOGLE_CALENDAR_FEATURE:-off}
+      GOOGLE_OAUTH_URL: ${GOOGLE_OAUTH_URL:-https://oauth2.googleapis.com}
+      GOOGLE_API_URL: ${GOOGLE_API_URL:-https://www.googleapis.com}
+      # --- Cloudflare: Custom Hostnames y DNS de dominios propios ---
+      CLOUDFLARE_API_TOKEN: ${CLOUDFLARE_API_TOKEN:-}
+      CLOUDFLARE_ZONE_ID: ${CLOUDFLARE_ZONE_ID:-}
+      CLOUDFLARE_API_URL: ${CLOUDFLARE_API_URL:-https://api.cloudflare.com/client/v4}
+      CF_FALLBACK_HOSTNAME: ${CF_FALLBACK_HOSTNAME:-fallback.nyspero.com.ar}
+      # --- Push ---
+      PUSH_PROVIDER: ${PUSH_PROVIDER:-none}
+      PUSH_WEBHOOK_URL: ${PUSH_WEBHOOK_URL:-}
+      PUSH_WEBHOOK_SECRET: ${PUSH_WEBHOOK_SECRET:-}
+
+  db:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    # Sin puertos publicados: solo alcanzable desde la red interna `default` del proyecto.
+    environment:
+      POSTGRES_USER: nyspero
+      POSTGRES_DB: nyspero
+      # Solo se aplica cuando se crea la base (initdb); definirla antes del primer arranque.
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:?Falta POSTGRES_PASSWORD en Dokploy}"
+    volumes:
+      - nyspero-db-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U nyspero -d nyspero"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+volumes:
+  nyspero-data:
+  nyspero-db-data:
+
+# La red `default` implicita es privada del proyecto (nyspero <-> db) y no publica puertos;
+# se deja sin `internal` para no cortar la salida a Resend/Cloudflare/Mercado Pago.
+networks:
+  # Red overlay externa y attachable que ya usa dokploy-traefik (providers docker+swarm+file,
+  # exposedByDefault=false, entrypoint web :80). Debe existir antes de desplegar.
+  dokploy-network:
+    external: true
