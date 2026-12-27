@@ -12,6 +12,7 @@ import {
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
+import { AgendaPreview } from "../components/agenda-preview.tsx";
 import { LanguageSwitcher, Logo } from "../components/brand.tsx";
 import { buttonClass } from "../components/ui.tsx";
 import { cn } from "../lib/cn.ts";
@@ -50,7 +51,7 @@ function splitList(value: string, separator: string) {
     .filter(Boolean);
 }
 
-/** Apex landing: Papel & Tinta, one section per screen, real ARS plans from the server. */
+/** Landing in the sign-in pages' look: brand/zinc, Inter, floating card and dark panel. */
 export function LandingPage() {
   const { t } = useTranslation();
   const planes = usePlanes();
@@ -143,20 +144,21 @@ export function LandingPage() {
       </header>
 
       <main>
-        {/* 1. Hero: one screen, the character as the owner of the system. */}
+        {/* 1. Hero: the form-side card beside the sign-in panel, with the real agenda on wide screens. */}
         <section className="nl-hero overflow-x-hidden">
           <div className="nl-container nl-hero-grid">
-            <div className="nl-hero-copy min-w-0">
-              <p className="nl-eyebrow nl-enter">{t("landing.eyebrow")}</p>
+            <div className="nl-hero-card min-w-0">
+              <p className="nl-eyebrow nl-enter inline-block">{t("landing.eyebrow")}</p>
               <h1 className="nl-h1 nl-enter nl-delay-1 mt-5">
                 <span className="nl-black">{headlineFirst}</span> {headlineRest.join(" ")}
               </h1>
-              <p className="nl-body nl-enter nl-delay-2 mt-6">{t("landing.subtitle")}</p>
+              <p className="nl-body nl-enter nl-delay-2 mt-4">{t("landing.subtitle")}</p>
               <div className="nl-hero-actions nl-enter nl-delay-3 mt-8 flex flex-wrap items-center gap-3">
                 <Link
                   to="/registro"
                   className={buttonClass({
-                    className: "nl-pill nl-pill-ink h-auto min-h-11 px-6 text-[15px]",
+                    size: "lg",
+                    className: "nl-pill nl-pill-ink rounded-xl px-6",
                   })}
                 >
                   <span className="truncate">{t("landing.cta")}</span>
@@ -171,34 +173,45 @@ export function LandingPage() {
               </p>
             </div>
 
-            <div className="nl-character-stage min-w-0">
-              <div className="nl-character-inner nl-enter nl-delay-3">
-                <div className="nl-halo" aria-hidden />
-                <img
-                  src="/nyspero-personaje.png"
-                  alt=""
-                  className="nyspero-personaje nl-character-img relative z-10 w-[78%] max-h-[38vh] object-contain object-bottom sm:w-[80%] sm:max-h-[52vh] lg:w-[92%] lg:max-h-[68vh]"
-                />
+            <aside className="nl-panel nl-enter nl-delay-2" aria-label="Nyspero">
+              <div className="panel-drift nl-panel-blob nl-panel-blob--one" aria-hidden />
+              <div className="panel-drift-slow nl-panel-blob nl-panel-blob--two" aria-hidden />
+              <div className="nl-panel-copy">
+                <span className="nl-panel-pill">Nyspero</span>
+                <p className="nl-panel-title">{t("auth.headline")}</p>
+                <p className="nl-panel-detail">{t("auth.detail")}</p>
+                <div className="nl-notes">
+                  <div className="nl-note">
+                    <span className="nl-note-dot nl-note-dot--menta" aria-hidden />
+                    <span className="nl-note-title">{t("landing.heroNote1Title")}</span>
+                    <span className="nl-note-body truncate">{t("landing.heroNote1Body")}</span>
+                  </div>
+                  <div className="nl-note">
+                    <span className="nl-note-dot nl-note-dot--nispero" aria-hidden />
+                    <span className="nl-note-title nl-note-title--time">
+                      {t("landing.heroNote2Title")}
+                    </span>
+                    <span className="nl-note-body truncate">{t("landing.heroNote2Body")}</span>
+                  </div>
+                </div>
               </div>
-              <div className="nl-note nl-note--one nl-enter nl-delay-4">
-                <span className="nl-note-title">
-                  <span className="nl-note-dot nl-note-dot--menta" aria-hidden />
-                  {t("landing.heroNote1Title")}
-                </span>
-                <span className="nl-note-body truncate">{t("landing.heroNote1Body")}</span>
+              <div
+                className="nl-panel-glow pointer-events-none absolute right-0 bottom-0 size-[34rem] rounded-full bg-white/10 blur-3xl"
+                aria-hidden
+              />
+              <img
+                src="/nyspero-personaje.png"
+                alt=""
+                className="nyspero-personaje nl-panel-character pointer-events-none absolute -right-8 bottom-0 h-[74vh] min-h-[380px] max-h-[760px] w-auto max-w-[80%] object-contain object-bottom opacity-20"
+              />
+              <div className="nl-panel-preview hidden lg:block">
+                <AgendaPreview />
               </div>
-              <div className="nl-note nl-note--two nl-enter nl-delay-4">
-                <span className="nl-note-title nl-note-title--time">
-                  <span className="nl-note-dot nl-note-dot--nispero" aria-hidden />
-                  {t("landing.heroNote2Title")}
-                </span>
-                <span className="nl-note-body truncate">{t("landing.heroNote2Body")}</span>
-              </div>
-            </div>
+            </aside>
           </div>
         </section>
 
-        {/* 2. Integrations, in a slow paper marquee. */}
+        {/* 2. Integrations, in a slow marquee. */}
         <section className="nl-ticker" aria-label={ticker.join(" · ")}>
           <p className="sr-only">{ticker.join(" · ")}</p>
           <div className="nl-ticker-track" aria-hidden>
@@ -231,14 +244,6 @@ export function LandingPage() {
               </p>
             </div>
             <div className="nl-app-frame min-w-0">
-              <div className="nl-frame-bar">
-                <span className="nl-frame-dots" aria-hidden>
-                  <span className="nl-frame-dot nl-frame-dot--coral" />
-                  <span className="nl-frame-dot nl-frame-dot--nispero" />
-                  <span className="nl-frame-dot nl-frame-dot--menta" />
-                </span>
-                <span className="nl-frame-url truncate">nyspero.com.ar / agenda</span>
-              </div>
               <div className="nl-frame-body">
                 <div className="nl-frame-head">
                   <h3 className="nl-frame-day">{t("landing.agendaToday")}</h3>
@@ -265,7 +270,7 @@ export function LandingPage() {
           </div>
         </section>
 
-        {/* 4. Three steps on paper cards. */}
+        {/* 4. Three steps on white cards. */}
         <section id="pasos" className="nl-section overflow-x-hidden">
           <div className="nl-container">
             <p className="nl-kicker">{t("landing.eyebrow")}</p>

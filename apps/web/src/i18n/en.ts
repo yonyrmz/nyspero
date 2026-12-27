@@ -2777,7 +2777,7 @@ export const en: Messages<typeof es> = {
     heroNote1Body: "Reminder sent",
     heroNote2Title: "09:00",
     heroNote2Body: "Cut and style",
-    ticker: "WhatsApp · Mercado Pago · Google Calendar · Resend · tu dominio",
+    ticker: "WhatsApp · Mercado Pago · Google Calendar · Resend · your domain",
     agendaEyebrow: "/ your calendar",
     agendaTitle: "This is your day.",
     agendaBody: "Every booking lands in its slot, with its status and the reminder already sent.",
