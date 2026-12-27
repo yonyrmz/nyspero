@@ -40,7 +40,9 @@ USER node
 VOLUME /data
 EXPOSE 3000
 
+# El servidor resuelve el tenant por Host: con 127.0.0.1 desnudo /api/health da 404.
+# Mandamos el Host del apex para que el chequeo pase tambien dentro del contenedor.
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s \
-  CMD node -e "fetch('http://127.0.0.1:' + process.env.PORT + '/api/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"
+  CMD node -e "const http=require('node:http');const r=http.request({host:'127.0.0.1',port:process.env.PORT,path:'/api/health',headers:{Host:process.env.APP_DOMAIN||'nyspero.com.ar'}},s=>process.exit(s.statusCode===200?0:1));r.on('error',()=>process.exit(1));r.end()"
 
 CMD ["node", "apps/server/src/index.ts"]

@@ -1,6 +1,6 @@
 # Compose de produccion para Dokploy v0.31.4 (Docker 28.5 / Docker Compose v5.8).
 # En Dokploy: aplicacion de tipo Docker Compose, sourceType=git, customGitUrl
-# https://github.com/yonyrmz/nyspero.git, rama main, composePath=./docker-compose.dokploy.yml.
+# https://github.com/yonyrmz/nyspero.git, rama nyspero-mvp, composePath=./docker-compose.dokploy.yml.
 # Las variables se cargan en la pestaña Environment de Dokploy (escribe un .env junto al
 # compose, o las inyecta en el entorno de `docker compose`): aca solo hay referencias
 # ${VAR:-...} con defaults seguros, sin credenciales reales.
@@ -61,7 +61,9 @@ services:
       - dokploy-network
       - default
     # Labels de Traefik v3 (sintaxis de reglas v3, regla por router, sin TLS).
-    # Dokploy no genera archivos dinamicos para compose: el ruteo se define aca.
+    # El ruteo vigente lo da el file provider de Dokploy en
+    # /etc/dokploy/traefik/dynamic/nyspero-saas.yml; estas labels quedan como respaldo
+    # documentado por si el provider docker de Traefik llega a tomarlas.
     labels:
       - 'traefik.enable=true'
       # El contenedor esta en dos redes: fijar la que comparte con dokploy-traefik.

@@ -17,11 +17,17 @@ IMAGE_DATA_COPY="${IMAGE_DATA_COPY:-alpine:3.21}"
 STAMP="$(date -u +%Y%m%dT%H%M%SZ)"
 DEST="$BACKUP_DIR/$STAMP"
 
+# Dokploy escribe un .env junto al compose; sin el --env-file fallarian las variables :?.
+ENV_ARG=()
+if [ -f "$(dirname "$COMPOSE_FILE")/.env" ]; then
+  ENV_ARG=(--env-file "$(dirname "$COMPOSE_FILE")/.env")
+fi
+
 compose() {
   if [ -n "$COMPOSE_PROJECT" ]; then
-    docker compose -p "$COMPOSE_PROJECT" -f "$COMPOSE_FILE" "$@"
+    docker compose -p "$COMPOSE_PROJECT" -f "$COMPOSE_FILE" "${ENV_ARG[@]}" "$@"
   else
-    docker compose -f "$COMPOSE_FILE" "$@"
+    docker compose -f "$COMPOSE_FILE" "${ENV_ARG[@]}" "$@"
   fi
 }
 
