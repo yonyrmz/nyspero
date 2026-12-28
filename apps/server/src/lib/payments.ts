@@ -227,7 +227,6 @@ export function createPayments({
                 store_id: String(storeId),
                 external_store_id: externalStoreId,
                 external_id: externalPosId,
-                fixed_amount: false,
               }),
             });
             posId = pos.id;
