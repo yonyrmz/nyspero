@@ -402,6 +402,10 @@ export const serviceSchema = z.object({
   /** Minutes the professional keeps free before and after it. */
   bufferBeforeMin: margin,
   bufferAfterMin: margin,
+  /** ISO weekdays (1 = Monday .. 7 = Sunday) when this service can be done; null: every day. */
+  availableWeekdays: z.array(z.number().int().min(1).max(7)).max(7).nullable().optional(),
+  /** Hours in advance this service needs; null or 0: no extra lead time. */
+  minLeadHours: z.number().int().min(0).nullable().optional(),
   /** On the main booking page; otherwise only through the booking links that offer it. */
   listed: z.boolean().optional(),
   active: z.boolean().default(true),

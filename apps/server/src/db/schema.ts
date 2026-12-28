@@ -360,6 +360,10 @@ export const services = pgTable(
     /** Minutes the professional keeps free before and after it. */
     bufferBeforeMin: integer("buffer_before_min").notNull().default(0),
     bufferAfterMin: integer("buffer_after_min").notNull().default(0),
+    /** ISO weekdays (1=Monday .. 7=Sunday) when this service can be done; null: all days. */
+    availableWeekdays: integer("available_weekdays").array(),
+    /** Minimum hours of anticipation to book this service; null or 0: none. */
+    minLeadHours: integer("min_lead_hours"),
     /** On the main booking page; otherwise only through the booking links that offer it. */
     listed: boolean("listed").notNull().default(true),
     active: boolean("active").notNull().default(true),
@@ -573,6 +577,8 @@ export const customers = pgTable(
     gender: text("gender", { enum: GENDERS }),
     /** Private notes for the business ("prefers a fade"), never shown to the customer. */
     notes: text("notes"),
+    /** The customer asked not to receive campaigns ("BAJA"); never include them. */
+    optOutMessages: boolean("opt_out_messages").notNull().default(false),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
@@ -1278,6 +1284,94 @@ export const automationDeliveries = pgTable(
 );
 
 // ---------------------------------------------------------------------------
+// Campaigns to customers ("Mensajes"): email through Resend/SMTP, wa.me links.
+// ---------------------------------------------------------------------------
+
+export const MESSAGE_CHANNELS = ["wa_me", "email"] as const;
+export type MessageChannel = (typeof MESSAGE_CHANNELS)[number];
+
+export const MESSAGE_CAMPAIGN_STATUSES = [
+  "draft",
+  "scheduled",
+  "sending",
+  "sent",
+  "cancelled",
+] as const;
+export type MessageCampaignStatus = (typeof MESSAGE_CAMPAIGN_STATUSES)[number];
+
+export const MESSAGE_DELIVERY_STATUSES = ["pending", "ready", "sent", "failed", "skipped"] as const;
+export type MessageDeliveryStatus = (typeof MESSAGE_DELIVERY_STATUSES)[number];
+
+/** Filtros sobre turnos del negocio; al menos uno se exige al crear una campaña. */
+export type MessageSegment = {
+  serviceId?: string | null;
+  from?: string | null;
+  to?: string | null;
+  status?: AppointmentStatus | null;
+};
+
+export const messageCampaigns = pgTable(
+  "message_campaigns",
+  {
+    id: id(),
+    businessId: text("business_id")
+      .notNull()
+      .references(() => businesses.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    channel: text("channel", { enum: MESSAGE_CHANNELS }).notNull(),
+    /** Filtros de servicio, rango de fechas y estado de los turnos. */
+    segment: json("segment").$type<MessageSegment>().notNull(),
+    message: text("message").notNull(),
+    status: text("status", { enum: MESSAGE_CAMPAIGN_STATUSES }).notNull().default("scheduled"),
+    scheduledAt: instant("scheduled_at"),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (table) => [
+    index("message_campaigns_business_id_idx").on(table.businessId, table.createdAt),
+    index("message_campaigns_due_idx").on(table.status, table.scheduledAt),
+  ],
+);
+
+/**
+ * One row per customer in a campaign. dedupeKey (msg:{campaignId}:{customerId}) keeps a
+ * customer from getting the same campaign twice; wa_me_url is a ready link, never sent by us.
+ */
+export const messageDeliveries = pgTable(
+  "message_deliveries",
+  {
+    id: id(),
+    businessId: text("business_id")
+      .notNull()
+      .references(() => businesses.id, { onDelete: "cascade" }),
+    campaignId: text("campaign_id")
+      .notNull()
+      .references(() => messageCampaigns.id, { onDelete: "cascade" }),
+    customerId: text("customer_id")
+      .notNull()
+      .references(() => customers.id, { onDelete: "cascade" }),
+    appointmentId: text("appointment_id").references(() => appointments.id, {
+      onDelete: "set null",
+    }),
+    channel: text("channel", { enum: MESSAGE_CHANNELS }).notNull(),
+    recipient: text("recipient").notNull(),
+    renderedText: text("rendered_text").notNull(),
+    waMeUrl: text("wa_me_url"),
+    dedupeKey: text("dedupe_key").notNull(),
+    status: text("status", { enum: MESSAGE_DELIVERY_STATUSES }).notNull().default("pending"),
+    error: text("error"),
+    sentAt: instant("sent_at"),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (table) => [
+    uniqueIndex("message_deliveries_dedupe_idx").on(table.dedupeKey),
+    index("message_deliveries_campaign_idx").on(table.campaignId, table.createdAt),
+    index("message_deliveries_status_idx").on(table.status, table.createdAt),
+  ],
+);
+
+// ---------------------------------------------------------------------------
 // Notifications to the phone apps.
 // ---------------------------------------------------------------------------
 
@@ -1598,6 +1692,8 @@ export type GiftCard = typeof giftCards.$inferSelect;
 export type Product = typeof products.$inferSelect;
 export type Automation = typeof automations.$inferSelect;
 export type AutomationDelivery = typeof automationDeliveries.$inferSelect;
+export type MessageCampaign = typeof messageCampaigns.$inferSelect;
+export type MessageDelivery = typeof messageDeliveries.$inferSelect;
 export type WhatsappConnection = typeof whatsappConnections.$inferSelect;
 export type EmailConnection = typeof emailConnections.$inferSelect;
 export type SmsConnection = typeof smsConnections.$inferSelect;

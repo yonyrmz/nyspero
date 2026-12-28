@@ -11,6 +11,7 @@ import {
   resourceLocations,
   resourceServices,
   resources,
+  services,
   weeklyHours,
 } from "../db/schema.ts";
 import { closedHolidayDates } from "./holidays.ts";
@@ -52,10 +53,19 @@ export async function loadSchedules(
   onlyResources?: ReadonlySet<string | null>,
 ): Promise<ResourceSchedule[]> {
   const [offeredHere] = await db
-    .select({ id: locationServices.serviceId })
+    .select({
+      id: locationServices.serviceId,
+      availableWeekdays: services.availableWeekdays,
+      minLeadHours: services.minLeadHours,
+    })
     .from(locationServices)
+    .innerJoin(services, eq(services.id, locationServices.serviceId))
     .where(
-      and(eq(locationServices.locationId, locationId), eq(locationServices.serviceId, serviceId)),
+      and(
+        eq(locationServices.locationId, locationId),
+        eq(locationServices.serviceId, serviceId),
+        eq(services.businessId, business.id),
+      ),
     );
   if (!offeredHere) return [];
 
@@ -207,6 +217,10 @@ export async function loadSchedules(
       })),
       dailyLimit: ownLimit ?? business.maxDailyAppointments,
       dailyCounts,
+      // Carried on the schedules so every slotsForDate / slotsBetween caller enforces
+      // the service's days and anticipation without changing its call site.
+      availableWeekdays: offeredHere.availableWeekdays,
+      minLeadHours: offeredHere.minLeadHours,
     };
   });
 }

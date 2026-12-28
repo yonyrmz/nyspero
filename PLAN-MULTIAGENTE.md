@@ -109,3 +109,16 @@ Onda 1 (perímetros disjoint, sin `git` ni `npm install`):
 - **A4 Docs** (`docs/mercadopago-qr.md`): alta de sucursal/caja, prueba y limitaciones.
 
 Cierre: puerta completa + commit/push/deploy conjunto + verificación en vivo con QR generado, sin cobro real sin autorización.
+
+## F8-MENSAJES — Mensajería a clientes con turnos y días por servicio
+
+Contrato: `CONTRATO-F8-MENSAJES.md`. Orquestador: sesión principal. Modelo ejecutor: `opencode-go/hy4-flash`.
+
+Onda 1 (perímetros disjoint, sin `git` ni `npm install`):
+
+- **A1 Server & Data** (`schema.ts`, `0049_mensajes.sql`, journal, `lib/messages.ts`, `routes/messages.ts`, `routes/scoped.ts`): `message_campaigns`/`message_deliveries`, `opt_out_messages`, segmentación, Email Resend, links `wa.me`, scheduler.
+- **A2 Server & Agenda** (`availability.ts`, `schemas.ts`, `schedules.ts`, `routes/services.ts`, `lib/locations.ts`): días hábiles y anticipación mínima por servicio.
+- **A3 Web & Brand** (`admin/messages.tsx`, `business-details.tsx`, `services.tsx`, `lib/api.ts`, `lib/messages.ts`, i18n es/en): campañas, vista previa, entregas con "Abrir WhatsApp", editor de días/anticipación.
+- **A4 QA Tests & Docs** (`test/messages.test.ts`, `test/service-availability.test.ts`, `docs/mensajes-a-clientes.md`).
+
+Cierre: puerta completa + conectar `messages.deliverDue` al loop en `app.ts` + commit/push/deploy conjunto + verificación en vivo sin mensajes reales a clientes sin autorización.

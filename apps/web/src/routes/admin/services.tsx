@@ -3,6 +3,7 @@ import {
   fromMinorUnits,
   SERVICE_MODES,
   SERVICE_PAYMENT_MODES,
+  type ServiceInput,
   type ServiceMode,
   type ServicePaymentMode,
   servicePaymentProblem,
@@ -30,10 +31,23 @@ import {
 import type { Service } from "../../lib/api.ts";
 import { useCalendar } from "../../lib/calendar.ts";
 import { useLocations, useServiceMutations, useServices } from "../../lib/catalog.ts";
+import { cn } from "../../lib/cn.ts";
 import { currencySymbol, formatDuration } from "../../lib/format.ts";
 import { errorMessage, type FieldErrors, fieldMessage, validate } from "../../lib/forms.ts";
 import { usePayments } from "../../lib/payments.ts";
 import { useBusinessContext } from "./business.tsx";
+
+/** ISO weekdays: 1 = Monday .. 7 = Sunday; no selection means every day. */
+const WEEKDAYS = [
+  { iso: 1, key: "mon" },
+  { iso: 2, key: "tue" },
+  { iso: 3, key: "wed" },
+  { iso: 4, key: "thu" },
+  { iso: 5, key: "fri" },
+  { iso: 6, key: "sat" },
+  { iso: 7, key: "sun" },
+] as const;
+const MAX_LEAD_HOURS = 168;
 
 /** Minutes a service can keep free before or after it. */
 const MARGINS = [0, 5, 10, 15, 20, 30, 45, 60, 90, 120];
@@ -213,6 +227,12 @@ function ServiceForm({ service, onClose }: { service: Service | null; onClose: (
   const [bufferBeforeMin, setBufferBefore] = useState(service?.bufferBeforeMin ?? 0);
   const [bufferAfterMin, setBufferAfter] = useState(service?.bufferAfterMin ?? 0);
   const [listed, setListed] = useState(service?.listed ?? true);
+  const [availableWeekdays, setAvailableWeekdays] = useState<number[]>(
+    service?.availableWeekdays ?? [],
+  );
+  const [minLeadHours, setMinLeadHours] = useState(
+    service?.minLeadHours != null ? String(service.minLeadHours) : "",
+  );
   // Online services need calendars that can make the call: offered where the install has them.
   const canMeet = useCalendar().data?.available === true || service?.mode === "online";
   const payments = usePayments(business.id);
@@ -225,6 +245,10 @@ function ServiceForm({ service, onClose }: { service: Service | null; onClose: (
       : "",
   );
   const [errors, setErrors] = useState<FieldErrors>({});
+  const leadNumber = minLeadHours.trim() === "" ? null : Number(minLeadHours);
+  const leadInvalid =
+    leadNumber !== null &&
+    (!Number.isInteger(leadNumber) || leadNumber < 0 || leadNumber > MAX_LEAD_HOURS);
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -251,6 +275,8 @@ function ServiceForm({ service, onClose }: { service: Service | null; onClose: (
       bufferAfterMin,
       listed,
       active,
+      availableWeekdays: availableWeekdays.length > 0 ? availableWeekdays : null,
+      minLeadHours: leadNumber,
       ...(locations.length > 1 ? { locationIds } : {}),
     };
     const result = validate(serviceSchema, values);
@@ -259,9 +285,15 @@ function ServiceForm({ service, onClose }: { service: Service | null; onClose: (
         ? null
         : servicePaymentProblem({ paymentMode, depositAmount }, values.priceAmount);
     setErrors({ ...result.errors, ...(problem ? { depositAmount: problem } : {}) });
-    if (!result.data || problem) return;
+    if (!result.data || problem || leadInvalid) return;
+    // Kept explicitly: older core schemas drop these keys during validation.
+    const input = {
+      ...result.data,
+      availableWeekdays: values.availableWeekdays,
+      minLeadHours: values.minLeadHours,
+    } as ServiceInput;
     save.mutate(
-      { id: service?.id, input: result.data },
+      { id: service?.id, input },
       {
         onSuccess: () => {
           toast.success(service ? t("common.saved") : t("services.created"));
@@ -498,6 +530,65 @@ function ServiceForm({ service, onClose }: { service: Service | null; onClose: (
           )}
         </div>
         <div className="space-y-4 border-t border-zinc-100 pt-4">
+          <fieldset className="space-y-2">
+            <legend className="text-sm font-medium text-zinc-800">
+              {t("services.availableWeekdays")}
+            </legend>
+            <p className="text-[13px] text-zinc-500">{t("services.availableWeekdaysHint")}</p>
+            <div className="flex flex-wrap gap-2">
+              {WEEKDAYS.map((day) => {
+                const selected = availableWeekdays.includes(day.iso);
+                return (
+                  <button
+                    key={day.iso}
+                    type="button"
+                    aria-pressed={selected}
+                    onClick={() =>
+                      setAvailableWeekdays((current) =>
+                        selected
+                          ? current.filter((value) => value !== day.iso)
+                          : [...current, day.iso].sort((a, b) => a - b),
+                      )
+                    }
+                    className={cn(
+                      "min-h-11 min-w-11 rounded-md border px-3 text-sm font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40",
+                      selected
+                        ? "border-brand-500 bg-brand-50 text-brand-700 ring-1 ring-brand-500"
+                        : "border-zinc-200 bg-white text-zinc-600 hover:border-zinc-300",
+                    )}
+                  >
+                    {t(`services.weekdays.${day.key}`)}
+                  </button>
+                );
+              })}
+            </div>
+            <p className="text-[13px] text-zinc-500">
+              {t(
+                availableWeekdays.length === 0
+                  ? "services.availableWeekdaysAll"
+                  : "services.availableWeekdaysSelected",
+              )}
+            </p>
+          </fieldset>
+          <Field
+            label={t("services.minLeadHours")}
+            hint={t("services.minLeadHoursHint")}
+            error={leadInvalid || errors.minLeadHours ? t("services.minLeadHoursError") : undefined}
+          >
+            {(props) => (
+              <Input
+                {...props}
+                type="number"
+                inputMode="numeric"
+                min="0"
+                max={MAX_LEAD_HOURS}
+                step="1"
+                className="h-11"
+                value={minLeadHours}
+                onChange={(event) => setMinLeadHours(event.target.value.replace(/[^\d]/g, ""))}
+              />
+            )}
+          </Field>
           <Switch
             checked={active}
             onChange={setActive}

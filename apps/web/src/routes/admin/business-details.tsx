@@ -64,6 +64,7 @@ import { publicUrl, useBusinessContext } from "./business.tsx";
 import { UsersSection } from "./business-access.tsx";
 import { DomainsTab } from "./domains.tsx";
 import { IntegrationsTab } from "./integrations.tsx";
+import { MessagesTab } from "./messages.tsx";
 import { PaymentsTab } from "./payments.tsx";
 
 const TABS = [
@@ -74,6 +75,7 @@ const TABS = [
   "payments",
   "integrations",
   "automations",
+  "messages",
 ] as const;
 
 export function SettingsPage() {
@@ -99,6 +101,7 @@ export function SettingsPage() {
                 { value: "payments" as const, label: t("settings.tabs.payments") },
                 { value: "integrations" as const, label: t("settings.tabs.integrations") },
                 { value: "automations" as const, label: t("settings.tabs.automations") },
+                { value: "messages" as const, label: t("settings.tabs.messages") },
               ]
             : []),
         ]}
@@ -114,6 +117,7 @@ export function SettingsPage() {
         {tab === "payments" && admin && <PaymentsTab />}
         {tab === "integrations" && admin && <IntegrationsTab />}
         {tab === "automations" && admin && <AutomationsTab />}
+        {tab === "messages" && admin && <MessagesTab business={business} />}
       </div>
     </>
   );

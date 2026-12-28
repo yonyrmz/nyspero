@@ -9,7 +9,11 @@ import {
   services,
 } from "../db/schema.ts";
 import { apiError, type BusinessEnv, type Deps, parseBody } from "../lib/http.ts";
-import { allLocationIds, setServiceLocations } from "../lib/locations.ts";
+import {
+  allLocationIds,
+  serviceAvailabilityValues,
+  setServiceLocations,
+} from "../lib/locations.ts";
 
 /** Refuses payment settings that don't fit the price (a deposit above it, for example). */
 function checkPayment(input: {
@@ -62,7 +66,10 @@ export function serviceRoutes({ db }: Deps) {
 
     .post("/", async (c) => {
       const business = c.get("business");
-      const { locationIds, ...input } = await parseBody(c, serviceSchema);
+      const { locationIds, availableWeekdays, minLeadHours, ...input } = await parseBody(
+        c,
+        serviceSchema,
+      );
       checkPayment({
         paymentMode: input.paymentMode ?? "none",
         depositAmount: input.depositAmount ?? null,
@@ -75,7 +82,12 @@ export function serviceRoutes({ db }: Deps) {
           .where(eq(services.businessId, business.id));
         const [created] = await tx
           .insert(services)
-          .values({ ...input, businessId: business.id, position: (last?.position ?? -1) + 1 })
+          .values({
+            ...input,
+            ...serviceAvailabilityValues({ availableWeekdays, minLeadHours }),
+            businessId: business.id,
+            position: (last?.position ?? -1) + 1,
+          })
           .returning();
         if (!created) throw apiError(500, "internal_error");
         // New services are offered by every professional; each can be unticked later.
@@ -102,12 +114,19 @@ export function serviceRoutes({ db }: Deps) {
     .patch("/:serviceId", async (c) => {
       const businessId = c.get("business").id;
       const current = await findService(businessId, c.req.param("serviceId"));
-      const { locationIds, ...input } = await parseBody(c, serviceSchema.partial());
-      checkPayment({ ...current, ...input });
+      const { locationIds, availableWeekdays, minLeadHours, ...input } = await parseBody(
+        c,
+        serviceSchema.partial(),
+      );
+      const changes = {
+        ...input,
+        ...serviceAvailabilityValues({ availableWeekdays, minLeadHours }),
+      };
+      checkPayment({ ...current, ...changes });
       const service = await db.transaction(async (tx) => {
         const [updated] =
-          Object.keys(input).length > 0
-            ? await tx.update(services).set(input).where(eq(services.id, current.id)).returning()
+          Object.keys(changes).length > 0
+            ? await tx.update(services).set(changes).where(eq(services.id, current.id)).returning()
             : [current];
         if (locationIds) await setServiceLocations(tx, businessId, current.id, locationIds);
         return updated;

@@ -20,6 +20,18 @@ export type ResourceSchedule = {
   dailyLimit?: number | null;
   /** Appointments already booked on each date ("YYYY-MM-DD"), for `dailyLimit`. */
   dailyCounts?: ReadonlyMap<string, number>;
+  /** ISO weekdays (1 = Monday .. 7 = Sunday) when the service can be done; null: every day. */
+  availableWeekdays?: readonly number[] | null;
+  /** Hours in advance the service needs; null: no extra lead time. */
+  minLeadHours?: number | null;
+};
+
+/** Per-service restrictions on when a booking can start. */
+export type ServiceAvailability = {
+  /** ISO weekdays (1 = Monday .. 7 = Sunday); null: every day. */
+  availableWeekdays?: readonly number[] | null;
+  /** Hours in advance the service needs; null or 0: no extra lead time. */
+  minLeadHours?: number | null;
 };
 
 export type BookingRules = {
@@ -65,6 +77,7 @@ export function slotsForDate(
   schedules: readonly ResourceSchedule[],
   rules: BookingRules,
   now: number,
+  service?: ServiceAvailability,
 ): Slot[] {
   const today = todayIn(rules.timeZone, now);
   if (date < today || date > addDays(today, rules.maxAdvanceDays)) return [];
@@ -74,8 +87,16 @@ export function slotsForDate(
     bufferAfterMin = 0,
   } = typeof timing === "number" ? { durationMin: timing } : timing;
 
-  const earliestStart = now + rules.minNoticeMin * MINUTE;
   const weekday = weekdayOf(date);
+  // weekdayOf uses 0 = Sunday; the service's days are ISO 1 = Monday .. 7 = Sunday.
+  const availableWeekdays =
+    service && "availableWeekdays" in service
+      ? service.availableWeekdays
+      : schedules[0]?.availableWeekdays;
+  if (availableWeekdays != null && !availableWeekdays.includes(weekday || 7)) return [];
+  const minLeadHours =
+    service && "minLeadHours" in service ? service.minLeadHours : schedules[0]?.minLeadHours;
+  const earliestStart = now + (rules.minNoticeMin + Math.max(0, minLeadHours ?? 0) * 60) * MINUTE;
   const byTime = new Map<string, Slot>();
 
   for (const schedule of schedules) {
@@ -118,10 +139,11 @@ export function slotsBetween(
   schedules: readonly ResourceSchedule[],
   rules: BookingRules,
   now: number,
+  service?: ServiceAvailability,
 ): Record<string, Slot[]> {
   const result: Record<string, Slot[]> = {};
   for (let date = from; date <= to; date = addDays(date, 1)) {
-    const slots = slotsForDate(date, durationMin, schedules, rules, now);
+    const slots = slotsForDate(date, durationMin, schedules, rules, now, service);
     if (slots.length > 0) result[date] = slots;
   }
   return result;
@@ -135,8 +157,9 @@ export function availabilityBetween(
   schedules: readonly ResourceSchedule[],
   rules: BookingRules,
   now: number,
+  service?: ServiceAvailability,
 ): Record<string, string[]> {
-  const slots = slotsBetween(from, to, durationMin, schedules, rules, now);
+  const slots = slotsBetween(from, to, durationMin, schedules, rules, now, service);
   return Object.fromEntries(
     Object.entries(slots).map(([date, list]) => [date, list.map((slot) => slot.time)]),
   );

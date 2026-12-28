@@ -16,6 +16,7 @@ import { createCalendarSync } from "./lib/calendar-sync.ts";
 import { clientIp, hasProxyHeaders, networkKey, withClientIp } from "./lib/client-ip.ts";
 import { createEmail } from "./lib/email.ts";
 import type { AppEnv, Deps } from "./lib/http.ts";
+import { createMessages } from "./lib/messages.ts";
 import { createNotifications } from "./lib/notifications.ts";
 import { RESET_REQUESTED } from "./lib/password-reset.ts";
 import { createPayments } from "./lib/payments.ts";
@@ -87,6 +88,7 @@ export function createApp({
     calendar,
     meter,
   });
+  const messages = createMessages({ db, email });
   const subscriptions = createSubscriptions({ db });
   const subscriptionBilling = createSubscriptionBilling({ db, config });
   const deps: Deps = {
@@ -296,6 +298,15 @@ export function createApp({
   );
 
   serveWebApp(app, config.webDistDir);
+  // Campañas programadas y entregas de email pendientes; unref no bloquea el cierre.
+  if (process.env.NODE_ENV !== "test") {
+    const messageTimer = setInterval(() => {
+      messages.deliverDue(Date.now(), 25).catch((error) => {
+        console.error("messages: could not deliver due", error);
+      });
+    }, 60_000);
+    messageTimer.unref();
+  }
   // The server starts the automations loop; tests drive it step by step.
   return Object.assign(app, { automations });
 }

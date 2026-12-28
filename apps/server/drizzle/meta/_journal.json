@@ -337,6 +337,13 @@
       "when": 1798700000000,
       "tag": "0048_mp_qr",
       "breakpoints": true
+    },
+    {
+      "idx": 48,
+      "version": "7",
+      "when": 1798800000000,
+      "tag": "0049_mensajes",
+      "breakpoints": true
     }
   ]
 }

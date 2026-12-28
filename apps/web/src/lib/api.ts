@@ -156,6 +156,10 @@ export type Service = {
   active: boolean;
   /** Locations that offer it. */
   locationIds: string[];
+  /** ISO weekdays (1=Monday..7=Sunday) when it can be done; null = every day. */
+  availableWeekdays: number[] | null;
+  /** Minimum hours of notice before an appointment; null or 0 = none. */
+  minLeadHours: number | null;
 };
 
 export type Professional = {
@@ -709,6 +713,77 @@ export type SmsOverview = {
   active: "own" | "default" | null;
   default: string | null;
   connection: SmsConnection | null;
+};
+
+/** How a customer campaign reaches people: automatic email or a prefilled wa.me link. */
+export type MessageChannel = "email" | "wa_me";
+export type MessageCampaignStatus = "draft" | "scheduled" | "sending" | "sent" | "cancelled";
+export type MessageDeliveryStatus = "pending" | "ready" | "sent" | "failed" | "skipped";
+
+/** Appointment filters that pick the campaign's recipients. Empty fields mean "any". */
+export type MessageSegment = {
+  serviceId?: string | null;
+  from?: string | null;
+  to?: string | null;
+  status?: AppointmentStatus | null;
+};
+
+export type MessageRecipient = {
+  customerId: string;
+  name: string;
+  lastName?: string | null;
+  email?: string | null;
+  phone?: string | null;
+  lastAppointment?: {
+    id: string;
+    code: string;
+    date: string;
+    time?: string | null;
+    serviceName: string;
+    status?: AppointmentStatus | null;
+  } | null;
+};
+
+export type MessageCampaign = {
+  id: string;
+  businessId: string;
+  name: string;
+  channel: MessageChannel;
+  segment: MessageSegment;
+  message: string;
+  status: MessageCampaignStatus;
+  scheduledAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+  /** Included by the API when available. */
+  deliveryCount?: number;
+};
+
+export type MessageDelivery = {
+  id: string;
+  businessId: string;
+  campaignId: string;
+  customerId: string;
+  appointmentId: string | null;
+  channel: MessageChannel;
+  recipient: string;
+  renderedText: string;
+  waMeUrl: string | null;
+  status: MessageDeliveryStatus;
+  error: string | null;
+  sentAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+  /** Customer name, when the API includes it. */
+  customerName?: string | null;
+};
+
+export type MessageCreateInput = {
+  name: string;
+  channel: MessageChannel;
+  segment: MessageSegment;
+  message: string;
+  scheduledAt?: string | null;
 };
 
 export type WhatsappTemplate = {

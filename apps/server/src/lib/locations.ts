@@ -53,6 +53,26 @@ export async function resolveLocation(
   return only;
 }
 
+/** Days and anticipation of a service (columns added to services with the messaging migration). */
+export type ServiceAvailabilityFields = {
+  availableWeekdays: number[] | null;
+  minLeadHours: number | null;
+};
+
+/**
+ * Availability columns to write on create or edit. Only keys present in the input are returned,
+ * so a PATCH can clear one of them with null without touching the other.
+ */
+export function serviceAvailabilityValues(input: {
+  availableWeekdays?: number[] | null;
+  minLeadHours?: number | null;
+}): Partial<ServiceAvailabilityFields> {
+  const values: Partial<ServiceAvailabilityFields> = {};
+  if (input.availableWeekdays !== undefined) values.availableWeekdays = input.availableWeekdays;
+  if (input.minLeadHours !== undefined) values.minLeadHours = input.minLeadHours;
+  return values;
+}
+
 /** New locations start open Monday to Friday 9–18 and Saturday 9–13; easy to change. */
 export const DEFAULT_HOURS = [
   ...[1, 2, 3, 4, 5].map((weekday) => ({ weekday, start: "09:00", end: "18:00" })),

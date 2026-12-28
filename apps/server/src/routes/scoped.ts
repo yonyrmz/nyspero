@@ -19,6 +19,7 @@ import { giftCardRoutes } from "./gift-cards.ts";
 import { hoursRoutes } from "./hours.ts";
 import { imageRoutes } from "./images.ts";
 import { locationRoutes } from "./locations.ts";
+import { messageRoutes } from "./messages.ts";
 import { notificationsPreviewRoutes } from "./notifications-preview.ts";
 import { paymentRoutes } from "./payments.ts";
 import { productAttributeRoutes } from "./product-attributes.ts";
@@ -132,6 +133,7 @@ export function businessScopedRoutes(deps: Deps) {
     .route("/professionals", professionalRoutes(deps))
     .route("/appointments", appointmentRoutes(deps))
     .route("/customers", customerRoutes(deps))
+    .route("/messages", messageRoutes(deps))
     .route("/sales", saleRoutes(deps))
     .route("/cash", cashRoutes(deps))
     .route("/reports", reportRoutes(deps))
