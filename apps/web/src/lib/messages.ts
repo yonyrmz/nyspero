@@ -172,7 +172,7 @@ export function useMessagePreview(businessId: string) {
     mutationFn: async (segment: MessageSegment): Promise<MessagePreview> => {
       const data = await api<
         { recipients?: MessageRecipient[]; total?: number; count?: number } | MessageRecipient[]
-      >(`${base}/preview`, { method: "POST", body: segment });
+      >(`${base}/preview`, { method: "POST", body: { segment } });
       const recipients = Array.isArray(data) ? data : (data.recipients ?? []);
       const total = Array.isArray(data)
         ? data.length
