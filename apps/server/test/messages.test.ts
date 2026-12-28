@@ -526,13 +526,17 @@ describe("F8 mensajes a clientes: segmentación, variables, canales, dedupe y ba
       expect(row.sent_at).toBeNull();
       const url = new URL(String(row.wa_me_url));
       expect(url.host).toBe("wa.me");
-      expect(url.pathname).toMatch(/^\/\d{8,15}$/);
+      expect(url.pathname.slice(1)).toBe(String(row.recipient));
+      expect(url.pathname).not.toBe("/5491155551234");
       const text = textOf(url.toString());
       expect(text).not.toContain("{{");
       expect(text).toContain("BAJA");
       expect(text).toContain("Depilación LUNA");
     }
     const anaRow = rows.find((row) => row.customer_id === shop.people.ana.id);
+    expect(new URL(String(anaRow?.wa_me_url)).pathname.slice(1)).toBe(
+      String(shop.people.ana.phone ?? "").replace(/\D/g, ""),
+    );
     expect(textOf(String(anaRow?.wa_me_url))).toContain("Ana Pérez");
     expect(textOf(String(anaRow?.wa_me_url))).toContain(shop.codes.anaLast);
 

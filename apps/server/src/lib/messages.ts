@@ -92,15 +92,12 @@ export function optOutFooter(business: Pick<Business, "locale" | "email" | "phon
 }
 
 /**
- * Link wa.me prellenado: apunta al teléfono del negocio y lleva el texto ya redactado.
+ * Link wa.me prellenado: el número de la URL es el destinatario (el cliente),
+ * para que el comercio abra el chat con ese cliente y el texto ya redactado.
  * Nunca envía nada por cuenta propia; el comercio decide cuándo abrirlo.
  */
-export function waMeLinkFor(
-  business: Pick<Business, "phone">,
-  text: string,
-  fallbackPhone?: string | null,
-): string {
-  const digits = (business.phone ?? fallbackPhone ?? "").replace(/\D/g, "");
+export function waMeLinkFor(phone: string | null | undefined, text: string): string {
+  const digits = (phone ?? "").replace(/\D/g, "");
   return `https://wa.me/${digits}?text=${encodeURIComponent(text)}`;
 }
 
@@ -308,7 +305,7 @@ export function createMessages({ db, whatsapp: whatsappDep }: MessagesDeps) {
             channel: input.channel,
             recipient: (recipient.phone ?? "").replace(/\D/g, ""),
             renderedText,
-            waMeUrl: isWhatsapp ? null : waMeLinkFor(business, renderedText, recipient.phone),
+            waMeUrl: isWhatsapp ? null : waMeLinkFor(recipient.phone, renderedText),
             dedupeKey: `msg:${campaignId}:${recipient.customerId}`,
             status: isWhatsapp ? ("pending" as const) : ("ready" as const),
           };
