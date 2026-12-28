@@ -81,3 +81,18 @@ Criterios adicionales del plan (`PLAN-NYSPERO.md` §7) verificados antes de cerr
 - Si un agente propone cambiar un contrato ya fijado (por ejemplo renombrar `hostBusiness`), debe detenerse y reportarlo antes de escribir.
 - Los tests de un módulo los escribe el mismo agente que implementa el módulo; los tests de integración A/B los escribe QA.
 - Ningún agente desactiva RLS, validaciones de host, firma de webhooks ni rate limits para "hacer pasar" un test.
+
+---
+
+## F6-RLS — Contexto de tenant obligatorio bajo RLS
+
+Contrato: `CONTRATO-F6-RLS.md`. Orquestador: sesión principal. Modelo ejecutor: `opencode-go/hy4-flash`.
+
+Onda 1 (perímetros disjoint, sin `git` ni `npm install`):
+
+- **A1 Server & Data** (`db/client.ts`, `app.ts`, `routes/scoped.ts`, `lib/rls.ts`): endurecer `runWithTenant` + `tenantAwarePool`.
+- **A2 Server & Jobs** (`lib/automations.ts`, `lib/reconcile-domains.ts`): contexto por negocio en loops de fondo.
+- **A3 QA Auditor** (solo lectura): inventario de accesos a tablas RLS sin contexto.
+- **A4 QA Tests** (`test/rls-context.test.ts`): regresión de contexto y flujo registro → subscription → imágenes.
+
+Cierre: puerta (`npm run format`, `lint`, `typecheck`, `test`, `build`) + commit/push/deploy conjunto + verificación en vivo (registro, facturación, integraciones, logo, página de reservas, Yateré intacto).

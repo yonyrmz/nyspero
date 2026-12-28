@@ -1,7 +1,7 @@
 import { and, eq, ne } from "drizzle-orm";
 import type { Config } from "../config.ts";
-import type { Db } from "../db/client.ts";
-import { domains } from "../db/schema.ts";
+import { type Db, runWithTenant } from "../db/client.ts";
+import { businesses, domains } from "../db/schema.ts";
 import {
   type CloudflareCustomHostname,
   createCloudflare,
@@ -31,10 +31,6 @@ export async function reconcileDomains(
     throw apiError(503, "cloudflare_not_configured");
   }
   const cloudflare = createCloudflare(config);
-  const pending = await db
-    .select()
-    .from(domains)
-    .where(and(ne(domains.estado, "activo"), ne(domains.estado, "revocado")));
 
   const summary: ReconcileSummary = {
     checked: 0,
@@ -44,50 +40,64 @@ export async function reconcileDomains(
     errors: 0,
   };
 
-  for (const domain of pending) {
-    if (!domain.cfHostnameId) {
-      summary.errors += 1;
-      continue;
-    }
-    summary.checked += 1;
-    let cf: CloudflareCustomHostname | null;
-    try {
-      cf = await cloudflare.getCustomHostname(domain.cfHostnameId);
-    } catch (error) {
-      console.error("No se pudo reconciliar el dominio", domain.hostname, error);
-      summary.errors += 1;
-      continue;
-    }
+  // El job corre sin Host; `businesses` no tiene RLS y permite enumerar los tenants
+  // antes de fijar app.business_id para leer y actualizar `domains`.
+  const ids = (await db.select({ id: businesses.id }).from(businesses)).map((row) => row.id);
+  for (const businessId of ids) {
+    await runWithTenant(businessId, async () => {
+      const pending = await db
+        .select()
+        .from(domains)
+        .where(and(ne(domains.estado, "activo"), ne(domains.estado, "revocado")));
 
-    const state = cf ? stateFromCustomHostname(cf) : null;
-    const nextEstado = state?.estado ?? "revocado";
-    const nextSsl = state?.sslStatus ?? null;
-    const nextRecord = state?.verificationRecord ?? domain.verificationRecord;
-    if (!cf) summary.revoked += 1;
-    if (state?.active) summary.activated += 1;
+      for (const domain of pending) {
+        await runWithTenant(domain.businessId, async () => {
+          if (!domain.cfHostnameId) {
+            summary.errors += 1;
+            return;
+          }
+          summary.checked += 1;
+          let cf: CloudflareCustomHostname | null;
+          try {
+            cf = await cloudflare.getCustomHostname(domain.cfHostnameId);
+          } catch (error) {
+            console.error("No se pudo reconciliar el dominio", domain.hostname, error);
+            summary.errors += 1;
+            return;
+          }
 
-    if (
-      nextEstado !== domain.estado ||
-      nextSsl !== domain.sslStatus ||
-      nextRecord !== domain.verificationRecord
-    ) {
-      await db
-        .update(domains)
-        .set({
-          estado: nextEstado,
-          sslStatus: nextSsl,
-          verificationRecord: nextRecord,
-          ...(nextEstado === "activo" && domain.estado !== "activo"
-            ? { verifiedAt: new Date() }
-            : {}),
-        })
-        .where(eq(domains.id, domain.id));
-      summary.updated += 1;
-      invalidateTenantCache(db, domain.hostname);
-      if (nextEstado === "activo" || domain.estado === "activo" || !cf) {
-        onTrustedOriginsChange?.();
+          const state = cf ? stateFromCustomHostname(cf) : null;
+          const nextEstado = state?.estado ?? "revocado";
+          const nextSsl = state?.sslStatus ?? null;
+          const nextRecord = state?.verificationRecord ?? domain.verificationRecord;
+          if (!cf) summary.revoked += 1;
+          if (state?.active) summary.activated += 1;
+
+          if (
+            nextEstado !== domain.estado ||
+            nextSsl !== domain.sslStatus ||
+            nextRecord !== domain.verificationRecord
+          ) {
+            await db
+              .update(domains)
+              .set({
+                estado: nextEstado,
+                sslStatus: nextSsl,
+                verificationRecord: nextRecord,
+                ...(nextEstado === "activo" && domain.estado !== "activo"
+                  ? { verifiedAt: new Date() }
+                  : {}),
+              })
+              .where(eq(domains.id, domain.id));
+            summary.updated += 1;
+            invalidateTenantCache(db, domain.hostname);
+            if (nextEstado === "activo" || domain.estado === "activo" || !cf) {
+              onTrustedOriginsChange?.();
+            }
+          }
+        });
       }
-    }
+    });
   }
   return summary;
 }

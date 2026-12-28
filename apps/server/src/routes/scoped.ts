@@ -1,5 +1,8 @@
+import { eq, or } from "drizzle-orm";
 import { Hono } from "hono";
 import { z } from "zod";
+import { runWithTenant } from "../db/client.ts";
+import { businesses } from "../db/schema.ts";
 import { findBusinessForKey, findBusinessWithAccess } from "../lib/access.ts";
 import { bearerToken } from "../lib/api-keys.ts";
 import { apiError, type BusinessEnv, type Deps, parseBody, requireUser } from "../lib/http.ts";
@@ -56,35 +59,47 @@ export function businessScopedRoutes(deps: Deps) {
   return new Hono<BusinessEnv>()
     .use(async (c, next) => {
       const businessId = c.req.param("businessId") ?? "";
-      // An AI agent's admin key works like an admin, except for managing keys themselves.
-      const token = bearerToken(c);
-      const hostBusiness = c.get("hostBusiness");
-      const { business, access } = token
-        ? await findBusinessForKey(deps.db, token, businessId, hostBusiness)
-        : await findBusinessWithAccess(deps.db, requireUser(c), businessId, hostBusiness);
-      if (access.apiKey && /^\/api\/businesses\/[^/]+\/api-keys/.test(c.req.path)) {
-        throw apiError(403, "forbidden");
-      }
-      if (access.role === "professional") {
-        const path = c.req.path.replace(/^\/api\/businesses\/[^/]+/, "");
-        const allowed = PROFESSIONAL_ROUTES.some(
-          ([method, pattern]) => method === c.req.method && pattern.test(path),
-        );
-        if (!allowed) throw apiError(403, "forbidden");
-      }
-      if (c.req.method === "POST") {
-        const path = c.req.path.replace(/^\/api\/businesses\/[^/]+/, "");
-        if (path === "/services" || path === "/professionals" || path === "/appointments") {
-          await deps.subscriptions.requireActiveSubscription(business.id);
-          if (path === "/professionals") {
-            await deps.subscriptions.checkLimit(business.id, "profesionales");
-          }
-          if (path === "/appointments") await deps.subscriptions.checkLimit(business.id, "turnos");
+      // businesses has no RLS, so we can resolve the target id first. Access checks
+      // read business_members / api_keys and subscription checks read subscriptions /
+      // resources / usage_counters — all RLS-protected — so the tenant must be set
+      // before them, not only before the route handlers.
+      const [target] = await deps.db
+        .select({ id: businesses.id })
+        .from(businesses)
+        .where(or(eq(businesses.id, businessId), eq(businesses.shortId, businessId)))
+        .limit(1);
+      await runWithTenant(target?.id ?? null, async () => {
+        // An AI agent's admin key works like an admin, except for managing keys themselves.
+        const token = bearerToken(c);
+        const hostBusiness = c.get("hostBusiness");
+        const { business, access } = token
+          ? await findBusinessForKey(deps.db, token, businessId, hostBusiness)
+          : await findBusinessWithAccess(deps.db, requireUser(c), businessId, hostBusiness);
+        if (access.apiKey && /^\/api\/businesses\/[^/]+\/api-keys/.test(c.req.path)) {
+          throw apiError(403, "forbidden");
         }
-      }
-      c.set("business", business);
-      c.set("access", access);
-      await next();
+        if (access.role === "professional") {
+          const path = c.req.path.replace(/^\/api\/businesses\/[^/]+/, "");
+          const allowed = PROFESSIONAL_ROUTES.some(
+            ([method, pattern]) => method === c.req.method && pattern.test(path),
+          );
+          if (!allowed) throw apiError(403, "forbidden");
+        }
+        if (c.req.method === "POST") {
+          const path = c.req.path.replace(/^\/api\/businesses\/[^/]+/, "");
+          if (path === "/services" || path === "/professionals" || path === "/appointments") {
+            await deps.subscriptions.requireActiveSubscription(business.id);
+            if (path === "/professionals") {
+              await deps.subscriptions.checkLimit(business.id, "profesionales");
+            }
+            if (path === "/appointments")
+              await deps.subscriptions.checkLimit(business.id, "turnos");
+          }
+        }
+        c.set("business", business);
+        c.set("access", access);
+        await next();
+      });
     })
     .get("/subscription", async (c) => {
       const state = await deps.subscriptions.subscriptionState(c.get("business"));

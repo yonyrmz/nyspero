@@ -3,11 +3,13 @@ import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { serveStatic } from "@hono/node-server/serve-static";
 import { checkSlug } from "@nyspero/core";
-import { sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { Hono } from "hono";
 import { HTTPException } from "hono/http-exception";
 import { logger } from "hono/logger";
 import { secureHeaders } from "hono/secure-headers";
+import { openOwnerDb, runWithTenant } from "./db/client.ts";
+import { domains } from "./db/schema.ts";
 import { createAutomations, type DefaultAccountMeter } from "./lib/automations.ts";
 import { createBookingGuard } from "./lib/booking-guard.ts";
 import { createCalendarSync } from "./lib/calendar-sync.ts";
@@ -24,7 +26,7 @@ import { logForBusiness } from "./lib/rls.ts";
 import { createSms } from "./lib/sms.ts";
 import { createSubscriptionBilling } from "./lib/subscription-billing.ts";
 import { createSubscriptions } from "./lib/subscriptions.ts";
-import { resolveTenantByHost } from "./lib/tenant.ts";
+import { normalizeHost, resolveTenantByHost } from "./lib/tenant.ts";
 import { createWhatsapp } from "./lib/whatsapp.ts";
 import { businessRoutes } from "./routes/businesses.ts";
 import { calendarAccountRoutes, googleConsentRoutes } from "./routes/calendar.ts";
@@ -102,6 +104,31 @@ export function createApp({
     notifications,
     calendar,
   };
+  // Solo para resolver un dominio propio antes de conocer el tenant (domains tiene FORCE RLS).
+  // El lookup de hostname -> business_id corre con el owner; el resto de la resolución
+  // sigue usando db (nyspero_app) dentro de runWithTenant, conservando la caché por Db.
+  const bootstrapDb =
+    config.databaseMigrateUrl && config.databaseMigrateUrl !== config.databaseUrl
+      ? openOwnerDb(config.databaseMigrateUrl)
+      : null;
+  const resolveHost = async (host: string) => {
+    const options = { appUrl: config.appUrl, isProduction: config.isProduction };
+    try {
+      return await resolveTenantByHost(db, host, config.appDomain, options);
+    } catch (error) {
+      if (!(error instanceof HTTPException) || error.status !== 404 || !bootstrapDb) throw error;
+      const [domain] = await bootstrapDb
+        .select({ businessId: domains.businessId })
+        .from(domains)
+        .where(and(eq(domains.hostname, normalizeHost(host) ?? ""), eq(domains.estado, "activo")))
+        .limit(1)
+        .catch(() => []);
+      if (!domain) throw error;
+      return runWithTenant(domain.businessId, () =>
+        resolveTenantByHost(db, host, config.appDomain, options),
+      );
+    }
+  };
   const app = new Hono<AppEnv>();
 
   if (!config.isProduction && process.env.NODE_ENV !== "test") app.use(logger());
@@ -139,14 +166,11 @@ export function createApp({
         host = "";
       }
     }
-    const ctx = await resolveTenantByHost(db, host ?? "", config.appDomain, {
-      appUrl: config.appUrl,
-      isProduction: config.isProduction,
-    });
+    const ctx = await resolveHost(host ?? "");
     c.set("hostBusiness", ctx.hostBusiness);
     c.set("requestOrigin", ctx.requestOrigin);
     c.set("host", ctx.host);
-    await next();
+    await runWithTenant(ctx.hostBusiness?.id ?? null, () => next());
   });
 
   /** Public tenant info for the web app to pick apex vs tenant branding and routes. */

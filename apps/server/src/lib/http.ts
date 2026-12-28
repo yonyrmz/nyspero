@@ -101,7 +101,8 @@ export function requireOwner<E extends AppEnv>(c: Context<E>): SessionUser {
 
 export function requireSuperadmin<E extends AppEnv>(c: Context<E>): SessionUser {
   const user = requireUser(c);
-  if (user.role !== "superadmin") throw apiError(403, "forbidden");
+  // El owner de la instalación también gobierna la consola del SaaS.
+  if (user.role !== "superadmin" && user.role !== "owner") throw apiError(403, "forbidden");
   return user;
 }
 

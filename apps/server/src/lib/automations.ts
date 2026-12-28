@@ -26,7 +26,7 @@ import {
 } from "@nyspero/core";
 import { and, asc, eq, gt, inArray, isNull, like, lt, lte, or, sql } from "drizzle-orm";
 import { type Config, waMeLinksEnabled } from "../config.ts";
-import type { Db } from "../db/client.ts";
+import { type Db, runWithTenant } from "../db/client.ts";
 import {
   type Appointment,
   type Automation,
@@ -704,7 +704,7 @@ export function createAutomations({
    * Asks Twilio about texts still without a price: its report can come before the price,
    * or not reach a server that isn't on the internet.
    */
-  const checkSmsPrices = async (now = Date.now()) => {
+  const checkSmsPrices = async (now = Date.now(), limit = SMS_RECHECKS_PER_SWEEP) => {
     const unpriced = await db
       .select({ id: automationDeliveries.id, messageId: automationDeliveries.messageId })
       .from(automationDeliveries)
@@ -721,10 +721,11 @@ export function createAutomations({
         ),
       )
       .orderBy(asc(automationDeliveries.sentAt))
-      .limit(SMS_RECHECKS_PER_SWEEP);
+      .limit(limit);
     for (const { id, messageId } of unpriced) {
       if (messageId) await recordSmsState(id, await sms.messageState(messageId), now);
     }
+    return unpriced.length;
   };
 
   const findBusiness = async (id: string) => {
@@ -823,6 +824,121 @@ export function createAutomations({
     }
   };
 
+  /**
+   * En producción nyspero_app es NOBYPASSRLS: sin app.business_id las consultas a tablas con
+   * RLS devuelven vacío. `businesses` no tiene RLS, así que permite descubrir los tenants
+   * antes de abrir el contexto de cada unidad de trabajo en segundo plano.
+   */
+  const businessIds = async () =>
+    (await db.select({ id: businesses.id }).from(businesses)).map((row) => row.id);
+
+  /** Business dueño de un flujo, incluso si el job corre sin contexto de Host. */
+  const findAutomationBusiness = async (automationId: string) => {
+    const [direct] = await db
+      .select({ businessId: automations.businessId })
+      .from(automations)
+      .where(eq(automations.id, automationId));
+    if (direct) return direct.businessId;
+    for (const id of await businessIds()) {
+      const [found] = await runWithTenant(id, () =>
+        db
+          .select({ businessId: automations.businessId })
+          .from(automations)
+          .where(eq(automations.id, automationId)),
+      );
+      if (found) return found.businessId;
+    }
+    return null;
+  };
+
+  /** Reminders y follow-ups vencidos de un solo negocio, con su tenant fijado. */
+  const sweepBusiness = async (now: number) => {
+    const timed = await db
+      .select()
+      .from(automations)
+      .where(and(eq(automations.active, true), inArray(automations.trigger, ["before", "after"])));
+    for (const automation of timed) {
+      const offset = automation.offsetMin * 60_000;
+      const before = automation.trigger === "before";
+      const window = before
+        ? // Due at start - offset; only for appointments booked before that moment.
+          and(
+            gt(appointments.startsAt, new Date(Math.max(now, now - GRACE_MS + offset))),
+            lte(appointments.startsAt, new Date(now + offset)),
+            lte(
+              appointments.createdAt,
+              sql`${appointments.startsAt} - make_interval(mins => ${automation.offsetMin})`,
+            ),
+          )
+        : and(
+            gt(appointments.endsAt, new Date(now - GRACE_MS - offset)),
+            lte(appointments.endsAt, new Date(now - offset)),
+          );
+      const due = await db
+        .select({
+          appointment: appointments,
+          customer: customers,
+          business: businesses,
+          location: locations,
+        })
+        .from(appointments)
+        .innerJoin(customers, eq(customers.id, appointments.customerId))
+        .innerJoin(businesses, eq(businesses.id, appointments.businessId))
+        .leftJoin(locations, eq(locations.id, appointments.locationId))
+        .where(
+          and(
+            eq(appointments.businessId, automation.businessId),
+            eq(appointments.status, "confirmed"),
+            window,
+          ),
+        );
+      const event = AUTOMATION_EVENTS[automation.trigger];
+      const steps = sendingSteps(automation);
+      const asksSurvey = !before && steps.some(({ action }) => usesSurveyLink(action));
+      for (const row of due) {
+        const at = before ? row.appointment.startsAt : row.appointment.endsAt;
+        // The link is made now; its hours start when the message goes out.
+        const origin = businessOrigin(config, row.business);
+        const surveyLink =
+          asksSurvey && row.business.surveyEnabled
+            ? surveyUrl(origin, await surveyCodeFor(db, row.business.id, row.appointment.id))
+            : null;
+        const values = automationValues(row.business, row, event, origin, undefined, surveyLink);
+        const waMe = usesWaMe(row.business);
+        const waMeExtra = waMe ? await waMePayload(row.business, values) : null;
+        for (const { action, delayMs } of steps) {
+          const channel = waMe && action.type === "whatsapp" ? "wa_me" : action.type;
+          await db
+            .insert(automationDeliveries)
+            .values({
+              automationId: automation.id,
+              actionId: action.id,
+              appointmentId: row.appointment.id,
+              // A moved appointment gets a new reminder for its new time.
+              dedupeKey:
+                channel === "wa_me"
+                  ? waMeDedupeKey({
+                      businessId: row.business.id,
+                      appointmentId: row.appointment.id,
+                      event,
+                      actionId: action.id,
+                      at: at.toISOString(),
+                    })
+                  : `${automation.id}:${action.id}:${row.appointment.id}:${at.toISOString()}`,
+              event,
+              payload: {
+                ...buildPayload(action, values),
+                ...(channel === "wa_me" ? (waMeExtra ?? {}) : {}),
+              },
+              nextAttemptAt: new Date(now + delayMs),
+              channel,
+            })
+            .onConflictDoNothing();
+        }
+      }
+    }
+  };
+
   let running = false;
 
   return {
@@ -839,60 +955,62 @@ export function createAutomations({
       try {
         const row = await loadAppointment(appointmentId);
         if (!row) return;
-        const list = await db
-          .select()
-          .from(automations)
-          .where(
-            and(
-              eq(automations.businessId, row.business.id),
-              eq(automations.trigger, trigger),
-              eq(automations.active, true),
+        await runWithTenant(row.business.id, async () => {
+          const list = await db
+            .select()
+            .from(automations)
+            .where(
+              and(
+                eq(automations.businessId, row.business.id),
+                eq(automations.trigger, trigger),
+                eq(automations.active, true),
+              ),
+            );
+          if (list.length === 0) return;
+          const event = AUTOMATION_EVENTS[trigger];
+          const values = automationValues(
+            row.business,
+            row,
+            event,
+            businessOrigin(config, row.business),
+            previousStartsAt,
+          );
+          const waMe = usesWaMe(row.business);
+          const waMeExtra = waMe ? await waMePayload(row.business, values, requestOrigin) : null;
+          const rows = await Promise.all(
+            list.flatMap((automation) =>
+              sendingSteps(automation).map(async ({ action, delayMs }) => {
+                const channel = waMe && action.type === "whatsapp" ? "wa_me" : action.type;
+                return {
+                  automationId: automation.id,
+                  actionId: action.id,
+                  appointmentId,
+                  event,
+                  payload: {
+                    ...buildPayload(action, values),
+                    ...(channel === "wa_me" ? (waMeExtra ?? {}) : {}),
+                  },
+                  dedupeKey:
+                    channel === "wa_me"
+                      ? waMeDedupeKey({
+                          businessId: row.business.id,
+                          appointmentId,
+                          event,
+                          actionId: action.id,
+                          at: row.appointment.startsAt.toISOString(),
+                        })
+                      : undefined,
+                  // Steps after a wait: queued now, sent when the wait is over.
+                  nextAttemptAt: new Date(Date.now() + delayMs),
+                  channel,
+                };
+              }),
             ),
           );
-        if (list.length === 0) return;
-        const event = AUTOMATION_EVENTS[trigger];
-        const values = automationValues(
-          row.business,
-          row,
-          event,
-          businessOrigin(config, row.business),
-          previousStartsAt,
-        );
-        const waMe = usesWaMe(row.business);
-        const waMeExtra = waMe ? await waMePayload(row.business, values, requestOrigin) : null;
-        const rows = await Promise.all(
-          list.flatMap((automation) =>
-            sendingSteps(automation).map(async ({ action, delayMs }) => {
-              const channel = waMe && action.type === "whatsapp" ? "wa_me" : action.type;
-              return {
-                automationId: automation.id,
-                actionId: action.id,
-                appointmentId,
-                event,
-                payload: {
-                  ...buildPayload(action, values),
-                  ...(channel === "wa_me" ? (waMeExtra ?? {}) : {}),
-                },
-                dedupeKey:
-                  channel === "wa_me"
-                    ? waMeDedupeKey({
-                        businessId: row.business.id,
-                        appointmentId,
-                        event,
-                        actionId: action.id,
-                        at: row.appointment.startsAt.toISOString(),
-                      })
-                    : undefined,
-                // Steps after a wait: queued now, sent when the wait is over.
-                nextAttemptAt: new Date(Date.now() + delayMs),
-                channel,
-              };
-            }),
-          ),
-        );
-        if (rows.length > 0) {
-          await db.insert(automationDeliveries).values(rows).onConflictDoNothing();
-        }
+          if (rows.length > 0) {
+            await db.insert(automationDeliveries).values(rows).onConflictDoNothing();
+          }
+        });
       } catch (error) {
         console.error("automations: could not queue", trigger, error);
       }
@@ -900,98 +1018,29 @@ export function createAutomations({
 
     /** Queues reminders and follow-ups that have come due (each only once per time). */
     async sweep(now = Date.now()) {
-      await payments?.sweep(now);
-      await calendar?.sweep(now);
-      const timed = await db
-        .select()
-        .from(automations)
-        .where(
-          and(eq(automations.active, true), inArray(automations.trigger, ["before", "after"])),
-        );
-      for (const automation of timed) {
-        const offset = automation.offsetMin * 60_000;
-        const before = automation.trigger === "before";
-        const window = before
-          ? // Due at start - offset; only for appointments booked before that moment.
-            and(
-              gt(appointments.startsAt, new Date(Math.max(now, now - GRACE_MS + offset))),
-              lte(appointments.startsAt, new Date(now + offset)),
-              lte(
-                appointments.createdAt,
-                sql`${appointments.startsAt} - make_interval(mins => ${automation.offsetMin})`,
-              ),
-            )
-          : and(
-              gt(appointments.endsAt, new Date(now - GRACE_MS - offset)),
-              lte(appointments.endsAt, new Date(now - offset)),
-            );
-        const due = await db
-          .select({
-            appointment: appointments,
-            customer: customers,
-            business: businesses,
-            location: locations,
-          })
-          .from(appointments)
-          .innerJoin(customers, eq(customers.id, appointments.customerId))
-          .innerJoin(businesses, eq(businesses.id, appointments.businessId))
-          .leftJoin(locations, eq(locations.id, appointments.locationId))
-          .where(
-            and(
-              eq(appointments.businessId, automation.businessId),
-              eq(appointments.status, "confirmed"),
-              window,
-            ),
-          );
-        const event = AUTOMATION_EVENTS[automation.trigger];
-        const steps = sendingSteps(automation);
-        const asksSurvey = !before && steps.some(({ action }) => usesSurveyLink(action));
-        for (const row of due) {
-          const at = before ? row.appointment.startsAt : row.appointment.endsAt;
-          // The link is made now; its hours start when the message goes out.
-          const origin = businessOrigin(config, row.business);
-          const surveyLink =
-            asksSurvey && row.business.surveyEnabled
-              ? surveyUrl(origin, await surveyCodeFor(db, row.business.id, row.appointment.id))
-              : null;
-          const values = automationValues(row.business, row, event, origin, undefined, surveyLink);
-          const waMe = usesWaMe(row.business);
-          const waMeExtra = waMe ? await waMePayload(row.business, values) : null;
-          for (const { action, delayMs } of steps) {
-            const channel = waMe && action.type === "whatsapp" ? "wa_me" : action.type;
-            await db
-              .insert(automationDeliveries)
-              .values({
-                automationId: automation.id,
-                actionId: action.id,
-                appointmentId: row.appointment.id,
-                // A moved appointment gets a new reminder for its new time.
-                dedupeKey:
-                  channel === "wa_me"
-                    ? waMeDedupeKey({
-                        businessId: row.business.id,
-                        appointmentId: row.appointment.id,
-                        event,
-                        actionId: action.id,
-                        at: at.toISOString(),
-                      })
-                    : `${automation.id}:${action.id}:${row.appointment.id}:${at.toISOString()}`,
-                event,
-                payload: {
-                  ...buildPayload(action, values),
-                  ...(channel === "wa_me" ? (waMeExtra ?? {}) : {}),
-                },
-                nextAttemptAt: new Date(now + delayMs),
-                channel,
-              })
-              .onConflictDoNothing();
-          }
-        }
+      const ids = await businessIds();
+      // Cada job auxiliar consulta tablas con RLS: se ejecuta una vez por negocio.
+      for (const id of ids) {
+        await runWithTenant(id, async () => {
+          await payments?.sweep(now);
+        });
+      }
+      for (const id of ids) {
+        await runWithTenant(id, async () => {
+          await calendar?.sweep(now);
+        });
+      }
+      for (const id of ids) {
+        await runWithTenant(id, () => sweepBusiness(now));
       }
       await db
         .delete(automationDeliveries)
         .where(lt(automationDeliveries.createdAt, new Date(now - HISTORY_DAYS * 86_400_000)));
-      await checkSmsPrices(now);
+      let remaining = SMS_RECHECKS_PER_SWEEP;
+      for (const id of ids) {
+        if (remaining <= 0) break;
+        remaining -= await runWithTenant(id, () => checkSmsPrices(now, remaining));
+      }
     },
 
     checkSmsPrices,
@@ -999,30 +1048,47 @@ export function createAutomations({
     /** Records what Twilio reports about one of the texts sent from here. */
     async recordSmsReport(deliveryId: string) {
       const [delivery] = await db
-        .select({ messageId: automationDeliveries.messageId })
+        .select({
+          messageId: automationDeliveries.messageId,
+          automationId: automationDeliveries.automationId,
+        })
         .from(automationDeliveries)
         .where(eq(automationDeliveries.id, deliveryId));
       if (!delivery?.messageId) return;
+      const businessId = await findAutomationBusiness(delivery.automationId);
+      if (!businessId) return;
       // The report itself isn't trusted: Twilio is asked about the message.
-      await recordSmsState(deliveryId, await sms.messageState(delivery.messageId));
+      const state = await sms.messageState(delivery.messageId);
+      await runWithTenant(businessId, () => recordSmsState(deliveryId, state));
     },
 
     /** Sends what's due in the queue. */
     async deliverDue(now = Date.now(), limit = 25) {
-      const due = await db
-        .select({ delivery: automationDeliveries, automation: automations })
-        .from(automationDeliveries)
-        .innerJoin(automations, eq(automations.id, automationDeliveries.automationId))
-        .where(
-          and(
-            eq(automationDeliveries.status, "pending"),
-            lte(automationDeliveries.nextAttemptAt, new Date(now)),
-          ),
-        )
-        .orderBy(asc(automationDeliveries.nextAttemptAt))
-        .limit(limit);
-      for (const { delivery, automation } of due) await send(delivery, automation, now);
-      return due.length;
+      const due: { delivery: AutomationDelivery; automation: Automation }[] = [];
+      for (const id of await businessIds()) {
+        due.push(
+          ...(await runWithTenant(id, () =>
+            db
+              .select({ delivery: automationDeliveries, automation: automations })
+              .from(automationDeliveries)
+              .innerJoin(automations, eq(automations.id, automationDeliveries.automationId))
+              .where(
+                and(
+                  eq(automationDeliveries.status, "pending"),
+                  lte(automationDeliveries.nextAttemptAt, new Date(now)),
+                ),
+              )
+              .orderBy(asc(automationDeliveries.nextAttemptAt))
+              .limit(limit),
+          )),
+        );
+      }
+      due.sort((a, b) => a.delivery.nextAttemptAt.getTime() - b.delivery.nextAttemptAt.getTime());
+      const selected = due.slice(0, limit);
+      for (const { delivery, automation } of selected) {
+        await runWithTenant(automation.businessId, () => send(delivery, automation, now));
+      }
+      return selected.length;
     },
 
     /** Records what WhatsApp reports about messages sent from here; others are ignored. */
@@ -1070,97 +1136,104 @@ export function createAutomations({
         requestOrigin?: string;
       } = {},
     ) {
-      const row = appointmentId ? await loadAppointment(appointmentId) : null;
-      if (appointmentId && row?.business.id !== business.id) {
-        throw new Error("appointment_not_found");
-      }
-      const event = AUTOMATION_EVENTS[flow.trigger];
-      // Waits are skipped: a test shows right away how each system answers.
-      const steps = sendingSteps({ ...flow, offsetMin: 0 })
-        .map((step) => step.action)
-        .filter((action) => !actionId || action.id === actionId);
-      // Tested with one of the business's appointments, a survey step sends that
-      // appointment's own link, open from now: what the customer would get, ready to answer.
-      const origin = businessOrigin(config, business, requestOrigin);
-      const surveyLink =
-        row && flow.trigger === "after" && steps.some((action) => usesSurveyLink(action))
-          ? surveyUrl(origin, await surveyCodeFor(db, row.business.id, row.appointment.id))
-          : null;
-      if (row && surveyLink) await markSurveySent(db, row.business, row.appointment.id, Date.now());
-      const values = row
-        ? automationValues(row.business, row, event, origin, undefined, surveyLink)
-        : sampleValues(business, event, origin);
-      const waMe = usesWaMe(business);
-      const waMeExtra = waMe && row ? await waMePayload(business, values, requestOrigin) : null;
-      const secret = flow.secret ?? `whsec_test_${randomBytes(12).toString("base64url")}`;
-      return Promise.all(
-        steps.map(async (action) => {
-          // A hand-written body goes exactly as written; a test says so in a header instead.
-          const channel = waMe && action.type === "whatsapp" ? "wa_me" : action.type;
-          const payload: Record<string, unknown> = {
-            ...(action.type === "webhook" && action.body !== "json"
-              ? { ...buildPayload(action, values), test: true }
-              : buildPayload(action, values)),
-            ...(channel === "wa_me" ? (waMeExtra ?? {}) : {}),
-          };
-          const deliveryId = randomUUID();
-          const testContext = { businessId: business.id, deliveryId: flow.id ? deliveryId : null };
-          // A message is real even in a test, so it only goes to a real appointment's customer:
-          // the example data's phone number and address are made up and could be somebody's.
-          const result =
-            action.type === "webhook"
-              ? await post(secret, action, event, deliveryId, payload, {
-                  readResponse: true,
-                  test: true,
-                })
-              : !row
-                ? {
-                    ok: false,
-                    status: null,
-                    error: "whatsapp_needs_appointment",
-                    durationMs: 0,
-                    response: null,
-                  }
-                : action.type === "email"
-                  ? await sendEmail(business, payload, testContext)
-                  : action.type === "sms"
-                    ? await sendSms(payload, flow.id ? deliveryId : null, testContext)
-                    : await sendWhatsapp(payload, deliveryId, testContext, channel);
-          if (flow.id) {
-            await db.insert(automationDeliveries).values({
-              id: deliveryId,
-              automationId: flow.id,
-              actionId: action.id,
-              appointmentId: row?.appointment.id ?? null,
-              event,
-              payload,
-              status: result.ok ? "sent" : "failed",
-              attempts: 1,
-              responseStatus: result.status,
-              error: result.error,
-              nextAttemptAt: new Date(),
-              sentAt: result.ok ? new Date() : null,
-              messageId: "messageId" in result ? (result.messageId ?? null) : null,
-              messageStatus: "messageId" in result && result.messageId && result.ok ? "sent" : null,
-              channel,
-              account: "account" in result ? (result.account ?? null) : null,
-            });
-          }
-          // A test's message on the install's account counts like any other.
-          if (
-            result.ok &&
-            "account" in result &&
-            result.account === "default" &&
-            (action.type === "whatsapp" || action.type === "email")
-          ) {
-            await count(
-              { ...testContext, channel: action.type, to: String(payload.to ?? "") },
-              null,
-            );
-          }
-          return { actionId: action.id, event, payload, ...result };
-        }),
-      );
+      return runWithTenant(business.id, async () => {
+        const row = appointmentId ? await loadAppointment(appointmentId) : null;
+        if (appointmentId && row?.business.id !== business.id) {
+          throw new Error("appointment_not_found");
+        }
+        const event = AUTOMATION_EVENTS[flow.trigger];
+        // Waits are skipped: a test shows right away how each system answers.
+        const steps = sendingSteps({ ...flow, offsetMin: 0 })
+          .map((step) => step.action)
+          .filter((action) => !actionId || action.id === actionId);
+        // Tested with one of the business's appointments, a survey step sends that
+        // appointment's own link, open from now: what the customer would get, ready to answer.
+        const origin = businessOrigin(config, business, requestOrigin);
+        const surveyLink =
+          row && flow.trigger === "after" && steps.some((action) => usesSurveyLink(action))
+            ? surveyUrl(origin, await surveyCodeFor(db, row.business.id, row.appointment.id))
+            : null;
+        if (row && surveyLink)
+          await markSurveySent(db, row.business, row.appointment.id, Date.now());
+        const values = row
+          ? automationValues(row.business, row, event, origin, undefined, surveyLink)
+          : sampleValues(business, event, origin);
+        const waMe = usesWaMe(business);
+        const waMeExtra = waMe && row ? await waMePayload(business, values, requestOrigin) : null;
+        const secret = flow.secret ?? `whsec_test_${randomBytes(12).toString("base64url")}`;
+        return Promise.all(
+          steps.map(async (action) => {
+            // A hand-written body goes exactly as written; a test says so in a header instead.
+            const channel = waMe && action.type === "whatsapp" ? "wa_me" : action.type;
+            const payload: Record<string, unknown> = {
+              ...(action.type === "webhook" && action.body !== "json"
+                ? { ...buildPayload(action, values), test: true }
+                : buildPayload(action, values)),
+              ...(channel === "wa_me" ? (waMeExtra ?? {}) : {}),
+            };
+            const deliveryId = randomUUID();
+            const testContext = {
+              businessId: business.id,
+              deliveryId: flow.id ? deliveryId : null,
+            };
+            // A message is real even in a test, so it only goes to a real appointment's customer:
+            // the example data's phone number and address are made up and could be somebody's.
+            const result =
+              action.type === "webhook"
+                ? await post(secret, action, event, deliveryId, payload, {
+                    readResponse: true,
+                    test: true,
+                  })
+                : !row
+                  ? {
+                      ok: false,
+                      status: null,
+                      error: "whatsapp_needs_appointment",
+                      durationMs: 0,
+                      response: null,
+                    }
+                  : action.type === "email"
+                    ? await sendEmail(business, payload, testContext)
+                    : action.type === "sms"
+                      ? await sendSms(payload, flow.id ? deliveryId : null, testContext)
+                      : await sendWhatsapp(payload, deliveryId, testContext, channel);
+            if (flow.id) {
+              await db.insert(automationDeliveries).values({
+                id: deliveryId,
+                automationId: flow.id,
+                actionId: action.id,
+                appointmentId: row?.appointment.id ?? null,
+                event,
+                payload,
+                status: result.ok ? "sent" : "failed",
+                attempts: 1,
+                responseStatus: result.status,
+                error: result.error,
+                nextAttemptAt: new Date(),
+                sentAt: result.ok ? new Date() : null,
+                messageId: "messageId" in result ? (result.messageId ?? null) : null,
+                messageStatus:
+                  "messageId" in result && result.messageId && result.ok ? "sent" : null,
+                channel,
+                account: "account" in result ? (result.account ?? null) : null,
+              });
+            }
+            // A test's message on the install's account counts like any other.
+            if (
+              result.ok &&
+              "account" in result &&
+              result.account === "default" &&
+              (action.type === "whatsapp" || action.type === "email")
+            ) {
+              await count(
+                { ...testContext, channel: action.type, to: String(payload.to ?? "") },
+                null,
+              );
+            }
+            return { actionId: action.id, event, payload, ...result };
+          }),
+        );
+      });
     },
 
     /** Runs the sweep and the sender every `intervalMs` until `stop()`. */
@@ -1169,10 +1242,13 @@ export function createAutomations({
         if (running) return;
         running = true;
         try {
-          await this.sweep();
-          while ((await this.deliverDue()) > 0) {
-            // Keep going while there's a backlog.
-          }
+          // El tick es segundo plano: no hereda el tenant de ninguna petición.
+          await runWithTenant(null, async () => {
+            await this.sweep();
+            while ((await this.deliverDue()) > 0) {
+              // Keep going while there's a backlog.
+            }
+          });
         } catch (error) {
           console.error("automations:", error);
         } finally {

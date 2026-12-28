@@ -65,7 +65,7 @@ export function SuperadminPage() {
   if (host.isPending || me.isPending) return <Spinner className="min-h-screen" />;
   if (host.data?.slug || !host.data?.isApex) return <Navigate to="/" replace />;
   if (!me.data) return <Navigate to="/login" replace />;
-  if (me.data.role !== "superadmin") {
+  if (me.data.role !== "superadmin" && me.data.role !== "owner") {
     return (
       <div className="mx-auto max-w-xl space-y-4 px-4 py-20">
         <Alert>{t("superadmin.forbidden")}</Alert>
