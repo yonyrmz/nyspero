@@ -1081,6 +1081,13 @@ export const en: Messages<typeof es> = {
       white: { label: "White", hint: "Uses less ink when printing." },
     },
     qrDownloadImage: "Download image",
+    qrDepositTitle: "Deposit by QR",
+    qrDepositToggle: "Charge with QR",
+    qrDepositHint:
+      "The customer scans the code with the Mercado Pago app to pay the deposit right from the booking page.",
+    qrDepositWebhookHint:
+      "Use this webhook URL with the Order event to confirm payments instantly.",
+    qrDepositSaved: "QR payment setting updated.",
     infoTitle: "Business details",
     infoHint: "What customers see on your booking page: who you are and how to reach you.",
     regionTitle: "Region and language",
@@ -2259,6 +2266,16 @@ export const en: Messages<typeof es> = {
       "If you've already paid, this page updates by itself. Your time is held until {{time}}.",
     paymentGoPay: "Go to payment",
     paymentCancel: "Cancel and pick another time",
+    qrTitle: "Pay the deposit with QR",
+    qrBody:
+      "Scan the code with the Mercado Pago app. Your appointment is confirmed once the payment arrives.",
+    qrAmount: "Deposit amount",
+    qrExpiresIn: "Expires in {{time}}",
+    qrExpired:
+      "The code expired. If you already paid, check the status; otherwise cancel and pick another time.",
+    qrVerify: "I've paid / Verify",
+    qrAlt: "Mercado Pago QR code to pay {{amount}}",
+    qrCheckoutHint: "Prefer to pay with the Mercado Pago link?",
     paymentRefundTitle: "We're refunding your payment",
     paymentRefundBody:
       "Your payment arrived when that time was no longer available, so the appointment wasn't booked. We're refunding {{amount}}; how long it takes depends on your bank.",

@@ -96,3 +96,16 @@ Onda 1 (perímetros disjoint, sin `git` ni `npm install`):
 - **A4 QA Tests** (`test/rls-context.test.ts`): regresión de contexto y flujo registro → subscription → imágenes.
 
 Cierre: puerta (`npm run format`, `lint`, `typecheck`, `test`, `build`) + commit/push/deploy conjunto + verificación en vivo (registro, facturación, integraciones, logo, página de reservas, Yateré intacto).
+
+## F7-QR — Seña con QR dinámico de Mercado Pago
+
+Contrato: `CONTRATO-F7-QR.md`. Orquestador: sesión principal. Modelo ejecutor: `opencode-go/hy4-flash`.
+
+Onda 1 (perímetros disjoint, sin `git` ni `npm install`):
+
+- **A1 Server & Data** (`lib/payments.ts`, `routes/payments.ts`, `routes/public.ts`, `db/schema.ts`, `0048_mp_qr.sql`, journal): store/POS idempotente, orden QR `POST /v1/orders` con `type_response.qr_data`, `qrEnabled` por negocio.
+- **A2 Web & Brand** (`public-page.tsx`, `booking-qr.tsx`, `admin/payments.tsx`, `lib/api.ts`, `lib/booking.ts`, i18n es/en): QR en confirmación, vigencia, verificación y toggle en Pagos.
+- **A3 QA Tests** (`test/mp-qr.test.ts`): payload QR, idempotencia store/POS, cancelación y confirmación por webhook.
+- **A4 Docs** (`docs/mercadopago-qr.md`): alta de sucursal/caja, prueba y limitaciones.
+
+Cierre: puerta completa + commit/push/deploy conjunto + verificación en vivo con QR generado, sin cobro real sin autorización.

@@ -19,6 +19,7 @@ import {
   type OnlinePayment,
   type OnlinePaymentStatus,
   onlinePayments,
+  type PaymentConnection,
   paymentConnections,
 } from "../db/schema.ts";
 import { apiError } from "./http.ts";
@@ -66,6 +67,10 @@ type Order = {
   status_detail?: string;
   external_reference?: string;
   checkout_url?: string;
+};
+
+type QrOrder = Order & {
+  type_response?: { qr_data?: string };
 };
 
 type MercadopagoUser = {
@@ -117,6 +122,96 @@ export function createPayments({
   const tokenOf = async (businessId: string) => {
     const connection = await findConnection(businessId);
     return connection ? decryptSecret(config.secret, connection.encryptedAccessToken) : null;
+  };
+
+  /** One setup at a time per business, so two clicks don't create two stores or POS. */
+  const qrSetupInFlight = new Map<string, Promise<PaymentConnection>>();
+
+  /**
+   * Creates the Mercado Pago branch (store) and cash register (POS) a dynamic QR order
+   * needs. Idempotent by business: the deterministic external id is saved and reused.
+   */
+  const ensureQrStoreAndPos = (
+    connection: PaymentConnection,
+    queryable: Queryable = db,
+  ): Promise<PaymentConnection> => {
+    const existing = qrSetupInFlight.get(connection.businessId);
+    if (existing) return existing;
+    const work = (async () => {
+      const [current] = await queryable
+        .select()
+        .from(paymentConnections)
+        .where(eq(paymentConnections.businessId, connection.businessId));
+      if (!current) throw apiError(404, "business_not_found");
+      if (current.externalPosId) {
+        if (current.qrEnabled) return current;
+        const [enabled] = await queryable
+          .update(paymentConnections)
+          .set({ qrEnabled: true, updatedAt: new Date() })
+          .where(eq(paymentConnections.businessId, connection.businessId))
+          .returning();
+        return enabled ?? current;
+      }
+      // Mercado Pago exige un nombre textual (sin números ni caracteres especiales).
+      const [business] = await queryable
+        .select({ name: businesses.name })
+        .from(businesses)
+        .where(eq(businesses.id, current.businessId));
+      const storeName =
+        `Nyspero ${business?.name ?? ""}`
+          .replace(/[^a-zA-ZÀ-ÿ\s]/g, "")
+          .replace(/\s+/g, " ")
+          .trim()
+          .slice(0, 45) || "Nyspero";
+      const externalStoreId = `nyspero-${current.businessId}`;
+      const externalPosId = `nyspero-${current.businessId}`;
+      try {
+        const token = decryptSecret(config.secret, current.encryptedAccessToken);
+        const store = await request<{ id: string | number }>(
+          token,
+          `/users/${current.accountId}/stores`,
+          {
+            method: "POST",
+            headers: { "X-Idempotency-Key": `nyspero-store-${current.businessId}` },
+            body: JSON.stringify({ name: storeName, external_id: externalStoreId }),
+          },
+        );
+        await request<{ id: string | number }>(token, "/v1/pos", {
+          method: "POST",
+          headers: { "X-Idempotency-Key": `nyspero-pos-${current.businessId}` },
+          body: JSON.stringify({
+            store_id: String(store.id),
+            external_store_id: externalStoreId,
+            external_id: externalPosId,
+          }),
+        });
+        const [updated] = await queryable
+          .update(paymentConnections)
+          .set({ externalPosId, qrEnabled: true, updatedAt: new Date() })
+          .where(eq(paymentConnections.businessId, connection.businessId))
+          .returning();
+        if (!updated) throw apiError(404, "business_not_found");
+        return updated;
+      } catch (error) {
+        console.error("payments: could not set up QR:", (error as Error).message);
+        throw apiError(502, "payment_unavailable");
+      }
+    })();
+    qrSetupInFlight.set(connection.businessId, work);
+    return work.finally(() => qrSetupInFlight.delete(connection.businessId));
+  };
+
+  /** Turns the business's QR option on or off; turning it on ensures store and POS. */
+  const setQrEnabled = async (businessId: string, enabled: boolean) => {
+    const connection = await findConnection(businessId);
+    if (!connection) return null;
+    if (enabled) return ensureQrStoreAndPos(connection);
+    const [updated] = await db
+      .update(paymentConnections)
+      .set({ qrEnabled: false, updatedAt: new Date() })
+      .where(eq(paymentConnections.businessId, businessId))
+      .returning();
+    return updated ?? connection;
   };
 
   const noteChecked = (payment: OnlinePayment, now: number) =>
@@ -396,6 +491,8 @@ export function createPayments({
 
   return {
     findConnection,
+    ensureQrStoreAndPos,
+    setQrEnabled,
 
     /** Whether the business can be paid on its booking page. */
     accepting: async (businessId: string) => (await findConnection(businessId)) !== null,
@@ -431,7 +528,13 @@ export function createPayments({
     /** Holds the time, in the booking's transaction: a sweep frees it whatever happens next. */
     async hold(
       tx: Queryable,
-      input: { business: Business; appointmentId: string; amount: number; now: number },
+      input: {
+        business: Business;
+        appointmentId: string;
+        amount: number;
+        now: number;
+        mode?: "checkout" | "qr";
+      },
     ) {
       const [payment] = await tx
         .insert(onlinePayments)
@@ -444,7 +547,42 @@ export function createPayments({
         })
         .returning();
       if (!payment) throw apiError(500, "internal_error");
-      return payment;
+      if (input.mode !== "qr") return payment;
+
+      const [connection] = await tx
+        .select()
+        .from(paymentConnections)
+        .where(eq(paymentConnections.businessId, input.business.id));
+      if (!connection?.qrEnabled) throw apiError(502, "payment_unavailable");
+      const { externalPosId, encryptedAccessToken } = await ensureQrStoreAndPos(connection, tx);
+      if (!externalPosId) throw apiError(502, "payment_unavailable");
+
+      // Orders API always takes amounts as a decimal string with two decimals.
+      const price = fromMinorUnits(payment.amount, payment.currency).toFixed(2);
+      try {
+        const token = decryptSecret(config.secret, encryptedAccessToken);
+        const order = await request<QrOrder>(token, "/v1/orders", {
+          method: "POST",
+          headers: { "X-Idempotency-Key": payment.id },
+          body: JSON.stringify({
+            type: "qr",
+            total_amount: price,
+            external_reference: payment.id,
+            expiration_time: `PT${HOLD_MS / 60_000}M`,
+            config: { qr: { external_pos_id: externalPosId, mode: "dynamic" } },
+            transactions: { payments: [{ amount: price }] },
+          }),
+        });
+        const [updated] = await tx
+          .update(onlinePayments)
+          .set({ orderId: order.id, qrData: order.type_response?.qr_data ?? null })
+          .where(eq(onlinePayments.id, payment.id))
+          .returning();
+        return updated ?? payment;
+      } catch (error) {
+        console.error("payments: could not create a QR order:", (error as Error).message);
+        throw apiError(502, "payment_unavailable");
+      }
     },
 
     /** Creates the order and returns where to send the customer. */
@@ -454,6 +592,7 @@ export function createPayments({
       title: string,
       requestOrigin?: string,
     ) {
+      if (payment.qrData) return payment;
       const back = `${requestOrigin ?? config.appUrl}/${business.slug}?payment=${payment.id}`;
       const price = fromMinorUnits(payment.amount, payment.currency).toFixed(
         currencyDigits(payment.currency),

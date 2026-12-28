@@ -303,6 +303,7 @@ export function publicRoutes({
         currency: payment.currency,
         expiresAt: payment.expiresAt,
         checkoutUrl: payment.status === "pending" ? payment.checkoutUrl : null,
+        qrData: payment.qrData ?? null,
       },
       appointment: booked
         ? bookedView(booked.appointment, business, {
@@ -510,8 +511,9 @@ export function publicRoutes({
         const hosts =
           service.mode === "online" ? await calendar.meetingHosts(business.id) : undefined;
         // An AI agent books for the customer and has no way to send them to pay.
-        const takesPayment =
-          !key && service.paymentMode !== "none" && (await payments.accepting(business.id));
+        const connection = await payments.findConnection(business.id);
+        const takesPayment = !key && service.paymentMode !== "none" && connection !== null;
+        const mode = connection?.qrEnabled ? "qr" : "checkout";
 
         const dropped: OnlinePayment[] = [];
         let resumedBooking = false;
@@ -535,7 +537,7 @@ export function publicRoutes({
                 same &&
                 takesPayment &&
                 !input.giftCode &&
-                open.payment.checkoutUrl &&
+                (open.payment.checkoutUrl || open.payment.qrData) &&
                 open.payment.amount === owes &&
                 open.payment.expiresAt.getTime() > now
               ) {
@@ -657,6 +659,7 @@ export function publicRoutes({
                   appointmentId: created.id,
                   amount: due,
                   now,
+                  mode,
                 })
               : null;
           return { appointment: created, held: payment, resumed: false };
@@ -669,20 +672,22 @@ export function publicRoutes({
         });
         if (held) {
           // Confirmed, and announced, only once it's paid.
-          const payment = resumed
-            ? held
-            : await payments.checkout(
-                held,
-                business,
-                appointment.serviceName,
-                c.get("requestOrigin"),
-              );
+          const payment =
+            resumed || mode === "qr"
+              ? held
+              : await payments.checkout(
+                  held,
+                  business,
+                  appointment.serviceName,
+                  c.get("requestOrigin"),
+                );
           return c.json(
             {
               appointment: view,
               payment: {
                 id: payment.id,
                 checkoutUrl: payment.checkoutUrl,
+                qrData: payment.qrData ?? null,
                 amount: payment.amount,
               },
             },

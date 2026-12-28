@@ -1,7 +1,13 @@
-import { paymentConnectionSchema } from "@nyspero/core";
 import { Hono } from "hono";
+import { z } from "zod";
 import type { PaymentConnection } from "../db/schema.ts";
 import { type AppEnv, apiError, type BusinessEnv, type Deps, parseBody } from "../lib/http.ts";
+
+/** Connecting a token and/or turning the dynamic QR option on or off. */
+const updatePaymentsSchema = z.object({
+  accessToken: z.string().trim().min(10).max(300).optional(),
+  qrEnabled: z.boolean().optional(),
+});
 
 /** Settings → Payments: the business's own Mercado Pago account. */
 export function paymentRoutes({ config, payments }: Deps) {
@@ -12,6 +18,8 @@ export function paymentRoutes({ config, payments }: Deps) {
       accountName: connection.accountName,
       siteId: connection.siteId,
       testMode: connection.testMode,
+      qrEnabled: connection.qrEnabled ?? false,
+      qrPosId: connection.externalPosId ?? null,
       updatedAt: connection.updatedAt,
     };
   const overview = async (businessId: string, connection: PaymentConnection | null) => ({
@@ -34,9 +42,18 @@ export function paymentRoutes({ config, payments }: Deps) {
       })
 
       .put("/", async (c) => {
-        const { accessToken } = await parseBody(c, paymentConnectionSchema);
+        const { accessToken, qrEnabled } = await parseBody(c, updatePaymentsSchema);
         const business = c.get("business");
-        return c.json(await overview(business.id, await payments.connect(business, accessToken)));
+        let connection = await payments.findConnection(business.id);
+        if (accessToken !== undefined) {
+          connection = await payments.connect(business, accessToken);
+        }
+        if (qrEnabled !== undefined) {
+          if (!connection) throw apiError(400, "validation_failed", { accessToken: "required" });
+          connection = await payments.setQrEnabled(business.id, qrEnabled);
+        }
+        if (!connection) throw apiError(400, "validation_failed", { accessToken: "required" });
+        return c.json(await overview(business.id, connection));
       })
 
       .delete("/", async (c) => {

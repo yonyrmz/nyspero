@@ -70,11 +70,23 @@ export function useBook(slug: string, takeProof: () => Promise<string>) {
   });
 }
 
+/** Optional QR fields sent by the server when a business charges deposits with QR. */
+export type BookingQrFields = {
+  qrData?: string | null;
+  qrEnabled?: boolean;
+  qrPosId?: string | null;
+};
+
+/** Public payment state with the dynamic QR payload, when available. */
+export type PublicPaymentState = PaymentState & {
+  payment: PaymentState["payment"] & BookingQrFields;
+};
+
 /** A payment the customer is making or just made: asked again until it's decided. */
 export function usePaymentState(slug: string, paymentId: string) {
   return useQuery({
     queryKey: ["public", slug, "payment", paymentId],
-    queryFn: () => api<PaymentState>(`/api/public/businesses/${slug}/payments/${paymentId}`),
+    queryFn: () => api<PublicPaymentState>(`/api/public/businesses/${slug}/payments/${paymentId}`),
     retry: false,
     refetchInterval: (query) => (query.state.data?.payment.status === "pending" ? 3_000 : false),
   });

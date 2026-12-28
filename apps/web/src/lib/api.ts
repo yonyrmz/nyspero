@@ -345,7 +345,13 @@ export type CalendarOverview = {
 /** What booking returns: `payment` is set when the customer has to pay to confirm it. */
 export type BookingResult = {
   appointment: BookedAppointment;
-  payment: { id: string; checkoutUrl: string | null; amount: number } | null;
+  payment: {
+    id: string;
+    checkoutUrl: string | null;
+    amount: number;
+    /** Payload of the dynamic Mercado Pago QR, when the business charges with QR. */
+    qrData?: string | null;
+  } | null;
 };
 
 /** How a payment stands, for the page waiting for it. */
@@ -358,6 +364,8 @@ export type PaymentState = {
     expiresAt: string;
     /** To go back to paying, while it can still be paid. */
     checkoutUrl: string | null;
+    /** Payload of the dynamic Mercado Pago QR, while the order is pending. */
+    qrData?: string | null;
   };
   appointment: BookedAppointment | null;
 };
@@ -370,6 +378,10 @@ export type PaymentOverview = {
     siteId: string;
     /** A test account: no real money moves. */
     testMode: boolean;
+    /** Whether new deposits are charged with a dynamic QR instead of Checkout Pro. */
+    qrEnabled?: boolean;
+    /** Deterministic POS of the business, created when QR is enabled. */
+    qrPosId?: string | null;
     updatedAt: string;
   } | null;
   /** Where Mercado Pago can send its notifications. */

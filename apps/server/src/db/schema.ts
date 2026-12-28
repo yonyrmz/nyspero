@@ -1114,6 +1114,10 @@ export const paymentConnections = pgTable(
     siteId: text("site_id").notNull(),
     /** A test account: no real money moves. */
     testMode: boolean("test_mode").notNull().default(false),
+    /** Deterministic POS external id (nyspero-{businessId}) used for QR orders. */
+    externalPosId: text("external_pos_id"),
+    /** Whether the business offers dynamic QR for its online deposits. */
+    qrEnabled: boolean("qr_enabled").default(false),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
@@ -1150,6 +1154,8 @@ export const onlinePayments = pgTable(
     /** Mercado Pago's order; null until it's created, right after the time is held. */
     orderId: text("order_id"),
     checkoutUrl: text("checkout_url"),
+    /** Dynamic QR payload (type_response.qr_data) when the order was created with mode "qr". */
+    qrData: text("qr_data"),
     amount: bigint("amount", { mode: "number" }).notNull(),
     currency: text("currency").notNull(),
     status: text("status", { enum: ONLINE_PAYMENT_STATUSES }).notNull().default("pending"),

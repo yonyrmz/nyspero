@@ -1080,6 +1080,13 @@ export const es = {
       white: { label: "Blanco", hint: "Gasta menos tinta al imprimir." },
     },
     qrDownloadImage: "Descargar imagen",
+    qrDepositTitle: "Seña con QR",
+    qrDepositToggle: "Cobrar con QR",
+    qrDepositHint:
+      "El cliente escanea el código con la app de Mercado Pago para pagar la seña desde la página de reservas.",
+    qrDepositWebhookHint:
+      "Usá esta URL de webhook con el evento Order para confirmar los pagos al instante.",
+    qrDepositSaved: "Cobro con QR actualizado.",
     infoTitle: "Información del negocio",
     infoHint: "Lo que ven tus clientes en tu página de reservas: quién eres y cómo encontrarte.",
     regionTitle: "Región e idioma",
@@ -2277,6 +2284,16 @@ export const es = {
       "Si ya pagaste, esta página se actualiza sola. Tu horario queda apartado hasta las {{time}}.",
     paymentGoPay: "Ir a pagar",
     paymentCancel: "Cancelar y elegir otro horario",
+    qrTitle: "Pagá la seña con QR",
+    qrBody:
+      "Escaneá el código con la app de Mercado Pago. Tu turno se confirma cuando el pago llega.",
+    qrAmount: "Monto de la seña",
+    qrExpiresIn: "Vence en {{time}}",
+    qrExpired:
+      "El código venció. Si ya pagaste, verificá el estado; si no, cancelá y elegí otro horario.",
+    qrVerify: "Ya pagué / Verificar",
+    qrAlt: "Código QR de Mercado Pago para pagar {{amount}}",
+    qrCheckoutHint: "¿Preferís pagar con el link de Mercado Pago?",
     paymentRefundTitle: "Te devolvemos tu pago",
     paymentRefundBody:
       "Tu pago llegó cuando ese horario ya no estaba disponible, así que el turno no quedó reservado. Te devolvemos {{amount}}; el tiempo depende de tu banco.",

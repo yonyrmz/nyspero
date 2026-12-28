@@ -37,6 +37,7 @@ import { Avatar } from "../components/avatar.tsx";
 import { BirthDateField } from "../components/birth-date-field.tsx";
 import { BookingBackdrop, isDarkTheme } from "../components/booking-backdrop.tsx";
 import { BookingHeader } from "../components/booking-header.tsx";
+import { PaymentQr } from "../components/booking-qr.tsx";
 import { MonthCalendar } from "../components/month-calendar.tsx";
 import { PhoneInput } from "../components/phone-input.tsx";
 import {
@@ -422,7 +423,10 @@ function BookingWizard({
       {
         onSuccess: ({ appointment, payment }) => {
           writeSavedCustomer(slug, details.customer);
-          if (!payment?.checkoutUrl) {
+          // With a dynamic QR the customer pays right here; Checkout Pro stays as fallback.
+          if (payment?.qrData) {
+            setWaitingFor(payment.id);
+          } else if (!payment?.checkoutUrl) {
             setBooked(appointment);
           } else if (searchParams.has("embed") && window.parent !== window) {
             window.open(payment.checkoutUrl, "_blank");
@@ -1550,6 +1554,23 @@ function PayChoice({
   );
 }
 
+/** Milliseconds left until an ISO instant, refreshed once a second while active. */
+function useRemaining(until: string | null, active: boolean) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (!active || !until) return;
+    setNow(Date.now());
+    const timer = setInterval(() => setNow(Date.now()), 1_000);
+    return () => clearInterval(timer);
+  }, [until, active]);
+  return until ? Math.max(0, Date.parse(until) - now) : null;
+}
+
+function formatCountdown(ms: number) {
+  const total = Math.ceil(ms / 1000);
+  return `${String(Math.floor(total / 60)).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}`;
+}
+
 /** The page customers come back to from paying: it follows the payment until it's decided. */
 function PaymentResult({
   slug,
@@ -1572,6 +1593,11 @@ function PaymentResult({
 }) {
   const state = usePaymentState(slug, paymentId);
   const cancel = useCancelPayment(slug, paymentId);
+  const [verifying, setVerifying] = useState(false);
+  const remaining = useRemaining(
+    state.data?.payment.expiresAt ?? null,
+    state.data?.payment.status === "pending",
+  );
   if (state.isPending) return <Spinner className="py-24" />;
   const payment = state.data?.payment;
   const appointment = state.data?.appointment;
@@ -1586,6 +1612,77 @@ function PaymentResult({
         locale={locale}
         onAgain={onAgain}
       />
+    );
+  }
+  if (payment?.status === "pending" && payment.qrData) {
+    const amount = formatPrice(payment.amount, payment.currency);
+    const expired = remaining !== null && remaining <= 0;
+    return (
+      <div className="flex flex-col items-center px-5 py-10 text-center sm:px-8">
+        <h2 className="text-xl font-semibold text-zinc-900">{t("booking.qrTitle")}</h2>
+        <p className="mt-2 max-w-sm text-sm text-zinc-500">{t("booking.qrBody")}</p>
+        <div className="mt-6 w-full max-w-xs rounded-2xl border border-zinc-200 bg-zinc-50/70 p-4">
+          <div className="flex items-center justify-between gap-3 text-sm">
+            <span className="text-zinc-500">{t("booking.qrAmount")}</span>
+            <span className="font-semibold text-zinc-900 tabular-nums">{amount}</span>
+          </div>
+          <div className="mt-4 rounded-xl bg-[#ffffff] p-4 ring-1 ring-zinc-950/10">
+            <PaymentQr data={payment.qrData} label={t("booking.qrAlt", { amount })} />
+          </div>
+          <p
+            className={cn(
+              "mt-4 text-sm font-medium tabular-nums",
+              expired ? "text-red-600" : "text-zinc-700",
+            )}
+          >
+            {expired
+              ? t("booking.qrExpired")
+              : t("booking.qrExpiresIn", { time: formatCountdown(remaining ?? 0) })}
+          </p>
+        </div>
+        <Button
+          size="lg"
+          className="mt-6 w-full max-w-xs"
+          loading={verifying}
+          onClick={async () => {
+            setVerifying(true);
+            try {
+              await state.refetch();
+            } finally {
+              setVerifying(false);
+            }
+          }}
+        >
+          <Check className="size-4" aria-hidden />
+          {t("booking.qrVerify")}
+        </Button>
+        {payment.checkoutUrl && (
+          <div className="mt-5 flex flex-col items-center gap-2">
+            <p className="text-[13px] text-zinc-500">{t("booking.qrCheckoutHint")}</p>
+            <a
+              href={payment.checkoutUrl}
+              className={buttonClass({ variant: "secondary", size: "lg" })}
+            >
+              <CreditCard className="size-4" aria-hidden />
+              {t("booking.paymentGoPay")}
+            </a>
+          </div>
+        )}
+        <button
+          type="button"
+          className="mt-4 min-h-11 px-3 text-sm font-medium text-zinc-500 hover:text-zinc-800 disabled:opacity-50"
+          disabled={cancel.isPending}
+          onClick={() =>
+            cancel.mutate(undefined, {
+              onSuccess: ({ payment: closed }) => {
+                if (closed.status === "abandoned") onAgain();
+              },
+            })
+          }
+        >
+          {t("booking.paymentCancel")}
+        </button>
+      </div>
     );
   }
   if (payment?.status === "pending") {
@@ -1610,7 +1707,7 @@ function PaymentResult({
         )}
         <button
           type="button"
-          className="mt-4 text-sm font-medium text-zinc-500 hover:text-zinc-800 disabled:opacity-50"
+          className="mt-4 min-h-11 px-3 text-sm font-medium text-zinc-500 hover:text-zinc-800 disabled:opacity-50"
           disabled={cancel.isPending}
           onClick={() =>
             cancel.mutate(undefined, {

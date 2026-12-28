@@ -471,3 +471,39 @@ export function BookingQr({
     </div>
   );
 }
+
+/**
+ * Dynamic Mercado Pago QR for paying a deposit. Kept plain black on white (even in dark
+ * mode) so the buyer's Mercado Pago app reads it reliably; no logo or gradient in the middle.
+ */
+export function PaymentQr({ data, label }: { data: string; label: string }) {
+  const container = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const element = container.current;
+    if (!element) return;
+    const qr = new QRCodeStyling({
+      type: "svg",
+      width: 220,
+      height: 220,
+      margin: 12,
+      data,
+      qrOptions: { errorCorrectionLevel: "M" },
+      dotsOptions: { type: "square", color: "#09090b" },
+      cornersSquareOptions: { type: "square", color: "#09090b" },
+      cornersDotOptions: { type: "square", color: "#09090b" },
+      backgroundOptions: { color: "#ffffff" },
+    });
+    qr.append(element);
+    return () => element.replaceChildren();
+  }, [data]);
+
+  return (
+    <div
+      ref={container}
+      role="img"
+      aria-label={label}
+      className="mx-auto w-full max-w-[220px] [&>svg]:block [&>svg]:h-auto [&>svg]:w-full"
+    />
+  );
+}
