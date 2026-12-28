@@ -16,6 +16,7 @@
 4. **Puerta de salida por fase:** `npm run lint`, `npm run typecheck`, `npm test`, `npm run build` + criterios de aceptación del plan. Si falla, el orquestador corrige o re-despacha al dueño correspondiente; **nunca se pasa a la fase siguiente con rojo**.
 5. **Sin credenciales inventadas:** APIs externas (Cloudflare, Mercado Pago, Resend) se programan contra variables de entorno y se validan con mocks en tests; los valores reales los carga el usuario.
 6. **Commits por fase** en rama `nyspero-mvp`, con mensaje `fase F# ...`. Ningún push a `sarrazola/openturnly` ni a `yonyrmz/policonsultorios`.
+7. **Commit y deploy siempre en conjunto:** cada commit de código se publica y se despliega en el mismo turno (push a `nyspero-mvp` → pull y rebuild del servicio en Dokploy → verificación por HTTPS). No se dejan commits pendientes de deploy ni se acumulan cambios en local. Única excepción: si el usuario pide explícitamente no tocar el servidor (por ejemplo, apagarlo por mantenimiento), se hace el commit local, se registra como **deploy pendiente** y se despliega apenas lo autorice, sin push intermedio.
 
 ---
 
@@ -69,6 +70,8 @@ npm run build
 ```
 
 Criterios adicionales del plan (`PLAN-NYSPERO.md` §7) verificados antes de cerrar cada fase. En Windows PowerShell no usar `&&`: ejecutar cada comando por separado y chequear `exitCode`.
+
+**Cierre conjunto (principio 7):** con la puerta verde, el orquestador hace commit + push + deploy en Dokploy + verificación del resultado en vivo antes de dar por terminada la tarea o fase.
 
 ---
 

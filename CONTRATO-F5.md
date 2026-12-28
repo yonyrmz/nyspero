@@ -25,3 +25,5 @@ Reglas habituales: sin git checkout/restore/stash/clean/reset, sin commit/push, 
 
 ## Deploy real (pendiente de acceso del usuario)
 Con SSH o API de Dokploy: crear proyecto Compose desde `yonyrmz/nyspero` rama `main`, cargar variables en la UI, aplicar `0042_rls.sql` con `nyspero_admin`, arrancar cloudflared con ingress `*`, configurar Fallback Origin y verificar los 3 hosts.
+
+**Regla de cierre:** todo commit se despliega en el mismo turno (commit + push + pull/rebuild en Dokploy + verificación), salvo pausa explícita del usuario por mantenimiento del servidor; en ese caso queda registrado como deploy pendiente.
