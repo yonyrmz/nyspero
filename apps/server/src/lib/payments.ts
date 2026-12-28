@@ -190,17 +190,33 @@ export function createPayments({
             body: JSON.stringify({ name: storeName, external_id: externalStoreId, location }),
           },
         );
-        await request<{ id: string | number }>(token, "/v2/pos", {
-          method: "POST",
-          headers: { "X-Idempotency-Key": `nyspero-pos-${current.businessId}` },
-          body: JSON.stringify({
-            name: storeName,
-            store_id: String(store.id),
-            external_store_id: externalStoreId,
-            external_id: externalPosId,
-            fixed_amount: false,
-          }),
-        });
+        // Reutiliza una caja previa si un intento anterior la creó pero no alcanzó a guardarse.
+        let posId: string | number | undefined;
+        const findPos = () =>
+          request<{ results?: { id: string | number }[] }>(
+            token,
+            `/v2/pos?external_id=${encodeURIComponent(externalPosId)}`,
+          ).catch(() => null);
+        posId = (await findPos())?.results?.[0]?.id;
+        if (posId === undefined) {
+          try {
+            const pos = await request<{ id: string | number }>(token, "/v2/pos", {
+              method: "POST",
+              headers: { "X-Idempotency-Key": `nyspero-pos-${current.businessId}` },
+              body: JSON.stringify({
+                name: storeName,
+                store_id: String(store.id),
+                external_store_id: externalStoreId,
+                external_id: externalPosId,
+                fixed_amount: false,
+              }),
+            });
+            posId = pos.id;
+          } catch (error) {
+            posId = (await findPos())?.results?.[0]?.id;
+            if (posId === undefined) throw error;
+          }
+        }
         const [updated] = await queryable
           .update(paymentConnections)
           .set({ externalPosId, qrEnabled: true, updatedAt: new Date() })
