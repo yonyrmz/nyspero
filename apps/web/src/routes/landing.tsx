@@ -323,8 +323,8 @@ export function LandingPage() {
                   <article
                     key={plan.id}
                     className={cn(
-                      "nl-card flex flex-col",
-                      plan.codigo === "pro" && "nl-card--accent",
+                      "nl-card nl-plan-card flex flex-col",
+                      plan.codigo === "pro" && "nl-card--accent nl-plan-card--accent",
                     )}
                   >
                     <h3 className="nl-card-title">{plan.nombre}</h3>

@@ -1346,6 +1346,63 @@ dialog[open]::backdrop {
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--nl-brand) 30%, transparent), var(--nl-shadow);
 }
 
+/* Iluminacion suave al pasar el mouse (o al enfocar contenido) en las tarjetas de planes. */
+.nl-plan-card {
+  position: relative;
+  isolation: isolate;
+  transition: transform 180ms ease, box-shadow 180ms ease;
+}
+
+.nl-plan-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  border-radius: inherit;
+  background: radial-gradient(
+    90% 65% at 50% 0%,
+    color-mix(in srgb, var(--nl-brand) 12%, transparent),
+    transparent 72%
+  );
+  opacity: 0;
+  transition: opacity 180ms ease;
+  pointer-events: none;
+}
+
+.nl-plan-card > * {
+  position: relative;
+  z-index: 1;
+}
+
+.nl-plan-card:hover,
+.nl-plan-card:focus-within {
+  transform: translateY(-3px);
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--nl-brand) 55%, transparent),
+    0 18px 40px -12px color-mix(in srgb, var(--nl-brand) 28%, transparent),
+    var(--nl-shadow);
+}
+
+.nl-plan-card--accent:hover,
+.nl-plan-card--accent:focus-within {
+  box-shadow:
+    0 0 0 2px color-mix(in srgb, var(--nl-brand) 80%, transparent),
+    0 20px 44px -12px color-mix(in srgb, var(--nl-brand) 34%, transparent),
+    var(--nl-shadow);
+}
+
+.nl-plan-card:hover::before,
+.nl-plan-card:focus-within::before {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nl-plan-card:hover,
+  .nl-plan-card:focus-within {
+    transform: none;
+  }
+}
+
 .nl-card-title {
   color: var(--nl-ink);
   font-size: 1.125rem;
