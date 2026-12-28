@@ -182,23 +182,41 @@ export function createPayments({
       };
       try {
         const token = decryptSecret(config.secret, current.encryptedAccessToken);
-        const store = await request<{ id: string | number }>(
-          token,
-          `/users/${current.accountId}/stores`,
-          {
-            method: "POST",
-            headers: { "X-Idempotency-Key": `nyspero-store-${current.businessId}` },
-            body: JSON.stringify({ name: storeName, external_id: externalStoreId, location }),
-          },
-        );
-        // Reutiliza una caja previa si un intento anterior la creó pero no alcanzó a guardarse.
-        let posId: string | number | undefined;
+        const findStore = () =>
+          request<{ results?: { id: string | number }[]; data?: { id: string | number }[] }>(
+            token,
+            `/users/${current.accountId}/stores/search?external_id=${encodeURIComponent(externalStoreId)}`,
+          )
+            .catch(() => null)
+            .then((res) => res?.results?.[0]?.id ?? res?.data?.[0]?.id);
         const findPos = () =>
-          request<{ results?: { id: string | number }[] }>(
+          request<{ results?: { id: string | number }[]; data?: { id: string | number }[] }>(
             token,
             `/v2/pos?external_id=${encodeURIComponent(externalPosId)}`,
-          ).catch(() => null);
-        posId = (await findPos())?.results?.[0]?.id;
+          )
+            .catch(() => null)
+            .then((res) => res?.data?.[0]?.id ?? res?.results?.[0]?.id);
+
+        // Reutiliza la sucursal y la caja si un intento anterior las creó.
+        let storeId = await findStore();
+        if (storeId === undefined) {
+          try {
+            const store = await request<{ id: string | number }>(
+              token,
+              `/users/${current.accountId}/stores`,
+              {
+                method: "POST",
+                headers: { "X-Idempotency-Key": `nyspero-store-${current.businessId}` },
+                body: JSON.stringify({ name: storeName, external_id: externalStoreId, location }),
+              },
+            );
+            storeId = store.id;
+          } catch (error) {
+            storeId = await findStore();
+            if (storeId === undefined) throw error;
+          }
+        }
+        let posId = await findPos();
         if (posId === undefined) {
           try {
             const pos = await request<{ id: string | number }>(token, "/v2/pos", {
@@ -206,7 +224,7 @@ export function createPayments({
               headers: { "X-Idempotency-Key": `nyspero-pos-${current.businessId}` },
               body: JSON.stringify({
                 name: storeName,
-                store_id: String(store.id),
+                store_id: String(storeId),
                 external_store_id: externalStoreId,
                 external_id: externalPosId,
                 fixed_amount: false,
@@ -214,7 +232,7 @@ export function createPayments({
             });
             posId = pos.id;
           } catch (error) {
-            posId = (await findPos())?.results?.[0]?.id;
+            posId = await findPos();
             if (posId === undefined) throw error;
           }
         }
