@@ -159,7 +159,6 @@ export function createMessages({ db, email }: MessagesDeps) {
 
   /** Destinatarios con turno en el negocio, sin baja, deduplicados por cliente (último turno). */
   const preview = async (businessId: string, segment: MessageSegment): Promise<MessagePreview> => {
-    assertSegment(segment);
     const business = await findBusiness(businessId);
     const from = segment.from ? zonedTimeToInstant(segment.from, 0, business.timezone) : null;
     const to = segment.to ? zonedTimeToInstant(addDays(segment.to, 1), 0, business.timezone) : null;
