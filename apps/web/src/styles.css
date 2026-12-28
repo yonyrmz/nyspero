@@ -1132,23 +1132,21 @@ dialog[open]::backdrop {
   align-items: center;
   padding-block: 14px;
   white-space: nowrap;
-  animation: nl-marquee 38s linear infinite;
-}
-
-.nl-ticker-copy,
-.nl-ticker-group {
-  display: flex;
-  align-items: center;
-  gap: clamp(18px, 4vw, 36px);
+  animation: nl-marquee 55s linear infinite;
 }
 
 .nl-ticker-copy {
-  min-width: 100vw;
-  justify-content: space-around;
-  padding-right: clamp(18px, 4vw, 36px);
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: clamp(20px, 3vw, 34px);
+  padding-right: clamp(20px, 3vw, 34px);
 }
 
 .nl-ticker-group {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
   gap: 10px;
 }
 

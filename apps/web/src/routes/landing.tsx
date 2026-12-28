@@ -1,15 +1,6 @@
 import { formatPrice } from "@nyspero/core";
-import {
-  ArrowRight,
-  CalendarDays,
-  Check,
-  Menu,
-  MessageCircle,
-  ShieldCheck,
-  Smartphone,
-  X,
-} from "lucide-react";
-import { useEffect, useState } from "react";
+import { ArrowRight, CalendarDays, Check, Menu, MessageCircle, Smartphone, X } from "lucide-react";
+import { Fragment, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { AgendaPreview } from "../components/agenda-preview.tsx";
@@ -226,26 +217,27 @@ export function LandingPage() {
         <section className="nl-ticker" aria-label={tickerLabels.join(" · ")}>
           <p className="sr-only">{tickerLabels.join(" · ")}</p>
           <div className="nl-ticker-track" aria-hidden>
-            {[0, 1, 2, 3].map((copy) => (
+            {[0, 1].map((copy) => (
               <div className="nl-ticker-copy" key={copy}>
-                {TICKER_ITEMS.map((item, index) => (
-                  <span className="nl-ticker-group" key={`${copy}-${item.key}`}>
-                    <span className="nl-ticker-icon-wrap" aria-hidden>
-                      <span
-                        className="nl-ticker-icon"
-                        style={{
-                          maskImage: `url(${item.icon})`,
-                          WebkitMaskImage: `url(${item.icon})`,
-                        }}
-                      />
-                    </span>
-                    <span className="nl-ticker-item">{tickerLabels[index]}</span>
-                    {index < TICKER_ITEMS.length - 1 && <span className="nl-ticker-sep">·</span>}
-                  </span>
-                ))}
-                <span className="nl-ticker-sep" aria-hidden>
-                  ·
-                </span>
+                {[0, 1, 2].flatMap((sequence) =>
+                  TICKER_ITEMS.map((item, index) => (
+                    <Fragment key={`${copy}-${sequence}-${item.key}`}>
+                      <span className="nl-ticker-group">
+                        <span className="nl-ticker-icon-wrap" aria-hidden>
+                          <span
+                            className="nl-ticker-icon"
+                            style={{
+                              maskImage: `url(${item.icon})`,
+                              WebkitMaskImage: `url(${item.icon})`,
+                            }}
+                          />
+                        </span>
+                        <span className="nl-ticker-item">{tickerLabels[index]}</span>
+                      </span>
+                      <span className="nl-ticker-sep">·</span>
+                    </Fragment>
+                  )),
+                )}
               </div>
             ))}
           </div>
@@ -258,9 +250,6 @@ export function LandingPage() {
               <p className="nl-kicker">{t("landing.agendaEyebrow")}</p>
               <h2 className="nl-section-title mt-4">{t("landing.agendaTitle")}</h2>
               <p className="nl-body mt-5">{t("landing.agendaBody")}</p>
-              <p className="nl-fineprint mt-8 flex items-start gap-2 break-words">
-                <ShieldCheck className="mt-0.5 size-4 shrink-0" aria-hidden />
-              </p>
             </div>
             <div className="nl-app-frame min-w-0">
               <div className="nl-frame-body">
