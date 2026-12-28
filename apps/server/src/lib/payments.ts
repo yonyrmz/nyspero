@@ -152,19 +152,32 @@ export function createPayments({
           .returning();
         return enabled ?? current;
       }
-      // Mercado Pago exige un nombre textual (sin números ni caracteres especiales).
-      const [business] = await queryable
-        .select({ name: businesses.name })
-        .from(businesses)
-        .where(eq(businesses.id, current.businessId));
-      const storeName =
-        `Nyspero ${business?.name ?? ""}`
+      // Mercado Pago exige texto sin números ni caracteres especiales en estos campos.
+      const plainText = (value: string | null | undefined, max = 45) =>
+        (value ?? "")
           .replace(/[^a-zA-ZÀ-ÿ\s]/g, "")
           .replace(/\s+/g, " ")
           .trim()
-          .slice(0, 45) || "Nyspero";
+          .slice(0, max);
+      const [business] = await queryable
+        .select({ name: businesses.name, address: businesses.address })
+        .from(businesses)
+        .where(eq(businesses.id, current.businessId));
+      const storeName = plainText(`Nyspero ${business?.name ?? ""}`) || "Nyspero";
       const externalStoreId = `nyspero-${current.businessId}`;
       const externalPosId = `nyspero-${current.businessId}`;
+      // Si el comercio no cargó su dirección real en Configuración, se usa una ubicación
+      // por defecto de Buenos Aires: conviene completarla para que Mercado Pago calcule
+      // correctamente los impuestos y refleje la sucursal verdadera.
+      const location = {
+        street_name: plainText(business?.address) || "Sin dirección",
+        street_number: "0",
+        city_name: "Buenos Aires",
+        state_name: "Buenos Aires",
+        latitude: -34.6037,
+        longitude: -58.3816,
+        reference: "Nyspero",
+      };
       try {
         const token = decryptSecret(config.secret, current.encryptedAccessToken);
         const store = await request<{ id: string | number }>(
@@ -173,16 +186,18 @@ export function createPayments({
           {
             method: "POST",
             headers: { "X-Idempotency-Key": `nyspero-store-${current.businessId}` },
-            body: JSON.stringify({ name: storeName, external_id: externalStoreId }),
+            body: JSON.stringify({ name: storeName, external_id: externalStoreId, location }),
           },
         );
         await request<{ id: string | number }>(token, "/v1/pos", {
           method: "POST",
           headers: { "X-Idempotency-Key": `nyspero-pos-${current.businessId}` },
           body: JSON.stringify({
+            name: storeName,
             store_id: String(store.id),
             external_store_id: externalStoreId,
             external_id: externalPosId,
+            fixed_amount: false,
           }),
         });
         const [updated] = await queryable
