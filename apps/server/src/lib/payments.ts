@@ -190,7 +190,7 @@ export function createPayments({
             body: JSON.stringify({ name: storeName, external_id: externalStoreId, location }),
           },
         );
-        await request<{ id: string | number }>(token, "/v1/pos", {
+        await request<{ id: string | number }>(token, "/v2/pos", {
           method: "POST",
           headers: { "X-Idempotency-Key": `nyspero-pos-${current.businessId}` },
           body: JSON.stringify({

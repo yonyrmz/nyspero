@@ -86,7 +86,7 @@ function fakeMercadopago() {
         }
       }
 
-      if (path === "/v1/pos") {
+      if (path === "/v2/pos") {
         if (method === "GET") return json(200, { elements: [...pos.values()] });
         if (method === "POST") {
           if (state.failPos) return json(500, {});
@@ -289,7 +289,7 @@ describe("seña con QR dinámico de Mercado Pago", () => {
     expect(second.status).toBe(201);
 
     const storePosts = mercadopago.posts(`/users/${USER_ID}/stores`);
-    const posPosts = mercadopago.posts("/v1/pos");
+    const posPosts = mercadopago.posts("/v2/pos");
     expect(storePosts).toHaveLength(1);
     expect(storePosts[0]?.headers.get("authorization")).toBe(`Bearer ${TOKEN}`);
     expect(storePosts[0]?.headers.get("x-idempotency-key")).toBe(`nyspero-store-${business.id}`);
