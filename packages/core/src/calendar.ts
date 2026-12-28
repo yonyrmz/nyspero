@@ -82,15 +82,20 @@ function query(params: Record<string, string>) {
     .join("&");
 }
 
-/** Google Calendar's "new event" page with everything filled in. */
+/**
+ * Google Calendar's "new event" page with everything filled in. Signed-out visitors are
+ * sent through Google's sign-in flow with the event in `continue`, because a direct
+ * `/calendar/render` link now bounces them to the Workspace marketing page instead.
+ */
 export function googleCalendarUrl(event: CalendarEvent) {
-  return `https://calendar.google.com/calendar/render?${query({
+  const target = `https://calendar.google.com/calendar/render?${query({
     action: "TEMPLATE",
     text: event.title,
     dates: `${utcStamp(event.startsAt)}/${utcStamp(event.endsAt)}`,
     details: event.description,
     location: event.location,
   })}`;
+  return `https://accounts.google.com/ServiceLogin?${query({ service: "cl", continue: target })}`;
 }
 
 /** Outlook's "new event" page (outlook.com and Hotmail accounts) with everything filled in. */

@@ -59,7 +59,10 @@ describe("calendar events", () => {
   });
 
   it("open Google's and Outlook's new event page filled in", () => {
-    const google = parse(googleCalendarUrl(event));
+    const signIn = parse(googleCalendarUrl(event));
+    expect(signIn.address).toBe("https://accounts.google.com/ServiceLogin");
+    expect(signIn.params.service).toBe("cl");
+    const google = parse(String(signIn.params.continue));
     expect(google.address).toBe("https://calendar.google.com/calendar/render");
     expect(google.params).toEqual({
       action: "TEMPLATE",
