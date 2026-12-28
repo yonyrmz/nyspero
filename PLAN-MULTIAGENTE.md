@@ -122,3 +122,16 @@ Onda 1 (perímetros disjoint, sin `git` ni `npm install`):
 - **A4 QA Tests & Docs** (`test/messages.test.ts`, `test/service-availability.test.ts`, `docs/mensajes-a-clientes.md`).
 
 Cierre: puerta completa + conectar `messages.deliverDue` al loop en `app.ts` + commit/push/deploy conjunto + verificación en vivo sin mensajes reales a clientes sin autorización.
+
+## F9-WHATSAPP — WhatsApp Cloud API por negocio, teléfono obligatorio y correo solo formal
+
+Contrato: `CONTRATO-F9-WHATSAPP.md`. Orquestador: sesión principal. Modelo ejecutor: `opencode-go/hy4-flash`.
+
+Onda 1 (perímetros disjoint, sin `git` ni `npm install`):
+
+- **A1 Server & Data** (`schema.ts`, `0050_whatsapp_por_negocio.sql`, journal, `lib/whatsapp.ts`, `routes/channels.ts`, `schemas.ts`): teléfono obligatorio en reservas, `whatsapp_connections.business_id`, `MESSAGE_CHANNELS = ["wa_me","whatsapp"]`, plantillas y webhook por negocio.
+- **A2 Server & Campañas** (`lib/messages.ts`, `routes/messages.ts`): envío por plantilla Cloud API, retiro de Email de campañas, dedupe y opt-out.
+- **A3 Web & Brand** (`booking-form.tsx`, `messages.tsx`, `integrations.tsx`, `lib/api.ts`, `lib/messages.ts`, i18n es/en): teléfono fijo obligatorio, selector de canal/plantilla y alta de WhatsApp por negocio.
+- **A4 QA Tests & Docs** (`test/f9-whatsapp.test.ts`, `docs/whatsapp-por-negocio.md`).
+
+Cierre: puerta completa + commit/push/deploy conjunto + verificación en vivo sin mensajes reales a clientes sin autorización.

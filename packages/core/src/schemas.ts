@@ -309,22 +309,18 @@ export type BookingQuestion = z.infer<typeof bookingQuestionSchema>;
 export const EXTRA_CUSTOMER_FIELDS = ["birthDate", "document", "gender"] as const;
 export type ExtraCustomerField = (typeof EXTRA_CUSTOMER_FIELDS)[number];
 
-export const bookingFormSchema = z
-  .object({
-    phone: z.enum(FIELD_RULES),
-    email: z.enum(FIELD_RULES),
-    birthDate: z.enum(FIELD_RULES).default("hidden"),
-    document: z.enum(FIELD_RULES).default("hidden"),
-    gender: z.enum(FIELD_RULES).default("hidden"),
-    questions: z.array(bookingQuestionSchema).max(MAX_QUESTIONS),
-  })
-  .refine((form) => form.phone === "required" || form.email === "required", {
-    message: "contact_required",
-    path: ["phone"],
-  });
+/** El teléfono es siempre obligatorio: es el canal de avisos por WhatsApp. */
+export const bookingFormSchema = z.object({
+  phone: z.literal("required").default("required"),
+  email: z.enum(FIELD_RULES),
+  birthDate: z.enum(FIELD_RULES).default("hidden"),
+  document: z.enum(FIELD_RULES).default("hidden"),
+  gender: z.enum(FIELD_RULES).default("hidden"),
+  questions: z.array(bookingQuestionSchema).max(MAX_QUESTIONS),
+});
 export type BookingForm = z.infer<typeof bookingFormSchema>;
 
-/** New businesses ask for a mobile number; email is up to the customer. */
+/** New businesses ask for a mobile number; email is up to the customer (formal use). */
 export const DEFAULT_BOOKING_FORM: BookingForm = {
   phone: "required",
   email: "optional",
@@ -699,16 +695,16 @@ function askedField<T>(rule: FieldRule | undefined, field: z.ZodType<T | null | 
  * by the booking page and the server, so both apply the same rules.
  */
 export function bookingDetailsSchema(
-  // The input shape: forms saved before a field existed don't have it.
-  form: z.input<typeof bookingFormSchema>,
+  // Forms saved before phone became mandatory may still say optional/hidden: ignored here.
+  form: Omit<z.input<typeof bookingFormSchema>, "phone"> & { phone?: FieldRule },
   country?: string | null,
 ) {
   return z.object({
     customer: z.object({
       firstName: personName,
       lastName: personName,
-      // Numbers typed without a country code are read as the business's country.
-      phone: contactField(form.phone, phoneField(country)),
+      // Every booking needs a WhatsApp number, whatever the business's form says.
+      phone: contactField("required", phoneField(country)),
       email: contactField(form.email, optionalEmail),
       birthDate: askedField(form.birthDate, optionalBirthDate),
       document: askedField(form.document, optionalDocument),

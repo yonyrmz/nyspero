@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { getTableColumns, getTableName, isTable, sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { Db } from "../src/db/client.ts";
@@ -69,10 +69,16 @@ function tablesWithBusinessId(): string[] {
 }
 
 function migrationStatements(): string[] {
-  return readFileSync(MIGRATION_URL, "utf8")
-    .split("--> statement-breakpoint")
-    .map((statement) => statement.trim())
-    .filter(Boolean);
+  const folder = new URL("../drizzle/", import.meta.url);
+  return readdirSync(folder)
+    .filter((name) => name.endsWith(".sql"))
+    .sort()
+    .flatMap((name) =>
+      readFileSync(new URL(name, folder), "utf8")
+        .split("--> statement-breakpoint")
+        .map((statement) => statement.trim())
+        .filter(Boolean),
+    );
 }
 
 /** Cliente con Host y Origin de cada tenant, con cookie jar propia. */
@@ -124,7 +130,7 @@ describe("hardening F3 — RLS PostgreSQL y withBusiness", () => {
     expect(sqlText).toMatch(/GRANT\s+[^;]*nyspero_app/i);
   });
 
-  it("0042 habilita y fuerza RLS con políticas USING/WITH CHECK sobre app.business_id en TODA tabla con business_id", () => {
+  it("las migraciones habilitan y fuerzan RLS con políticas USING/WITH CHECK sobre app.business_id en TODA tabla con business_id", () => {
     const expected = tablesWithBusinessId();
     expect(expected.length).toBeGreaterThan(20);
     const statements = migrationStatements();

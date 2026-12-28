@@ -13,7 +13,7 @@ import { type Dispatch, type SetStateAction, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { BookingBackdrop } from "../../components/booking-backdrop.tsx";
 import { SettingsCard, Toggle } from "../../components/controls.tsx";
-import { Button, Input, Select } from "../../components/ui.tsx";
+import { Badge, Button, Input, Select } from "../../components/ui.tsx";
 import type { Business } from "../../lib/api.ts";
 import { brandStyle } from "../../lib/brand.ts";
 import { useBusinessImages } from "../../lib/businesses.ts";
@@ -52,8 +52,15 @@ export function BookingFormCard({
     Object.fromEntries(form.questions.map((q) => [q.id, q.options.join(", ")])),
   );
 
+  // El teléfono es obligatorio fijo (canal de avisos por WhatsApp): ningún cambio lo modifica.
+  const updateForm: Dispatch<SetStateAction<BookingForm>> = (value) =>
+    setForm((current) => {
+      const next = typeof value === "function" ? value(current) : value;
+      return { ...next, phone: "required" };
+    });
+
   const setQuestion = (index: number, patch: Partial<BookingQuestion>) =>
-    setForm((current) => ({
+    updateForm((current) => ({
       ...current,
       questions: current.questions.map((question, i) =>
         i === index ? { ...question, ...patch } : question,
@@ -72,9 +79,9 @@ export function BookingFormCard({
             key={rule}
             type="button"
             aria-pressed={form[field] === rule}
-            onClick={() => setForm((current) => ({ ...current, [field]: rule }))}
+            onClick={() => updateForm((current) => ({ ...current, [field]: rule }))}
             className={cn(
-              "rounded-md px-3 py-1 text-[13px] font-medium transition-colors",
+              "min-h-11 rounded-md px-3 text-[13px] font-medium transition-colors",
               form[field] === rule
                 ? "bg-white text-zinc-900 shadow-xs"
                 : "text-zinc-500 hover:text-zinc-800",
@@ -90,18 +97,24 @@ export function BookingFormCard({
   return (
     <SettingsCard title={t("bookingForm.title")} description={t("bookingForm.hint")}>
       <div className="divide-y divide-zinc-100 rounded-lg border border-zinc-200 px-4">
-        <div className="flex items-center justify-between py-3">
+        <div className="flex items-center justify-between gap-3 py-3">
           <span className="text-sm font-medium text-zinc-800">{t("bookingForm.name")}</span>
           <span className="text-[13px] text-zinc-500">{t("bookingForm.always")}</span>
         </div>
-        {fieldRow("phone", t("booking.phone"))}
-        {fieldRow("email", t("booking.email"))}
+        <div className="flex flex-col gap-1 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+          <span className="text-sm font-medium text-zinc-800">{t("booking.phone")}</span>
+          <Badge tone="brand">{t("bookingForm.always")}</Badge>
+        </div>
+        <div className="py-3">
+          {fieldRow("email", t("booking.email"))}
+          <p className="mt-1 text-[13px] text-zinc-500">{t("bookingForm.emailWhatsappNote")}</p>
+        </div>
         {EXTRA_CUSTOMER_FIELDS.map((field) => fieldRow(field, t(`booking.${field}`)))}
       </div>
       {errors.phone ? (
         <p className="-mt-2 text-[13px] text-red-600">{fieldMessage(t, "phone", errors.phone)}</p>
       ) : (
-        <p className="-mt-2 text-[13px] text-zinc-500">{t("bookingForm.note")}</p>
+        <p className="-mt-2 text-[13px] text-zinc-500">{t("bookingForm.phoneWhatsappNote")}</p>
       )}
 
       <div className="space-y-3 border-t border-zinc-100 pt-5">
@@ -139,7 +152,7 @@ export function BookingFormCard({
               <Button
                 variant="ghost"
                 size="icon"
-                className="mt-0.5"
+                className="mt-0.5 min-h-11 min-w-11"
                 aria-label={t("common.delete")}
                 title={t("common.delete")}
                 onClick={() =>
@@ -177,7 +190,7 @@ export function BookingFormCard({
                 )}
               </div>
             )}
-            <div className="flex items-center gap-2 pl-6 text-[13px] text-zinc-600">
+            <div className="flex min-h-11 items-center gap-2 pl-6 text-[13px] text-zinc-600 [&>button]:min-h-11 [&>button]:min-w-11 [&>button>span]:top-1/2 [&>button>span]:-translate-y-1/2">
               <Toggle
                 checked={question.required}
                 onChange={(required) => setQuestion(index, { required })}
@@ -245,7 +258,7 @@ export function FormPreview({
           <div className="grid grid-cols-2 gap-2">
             {field(page("booking.firstName"))}
             {field(page("booking.lastName"))}
-            {form.phone !== "hidden" && field(page("booking.phone"), form.phone === "optional")}
+            {field(page("booking.phone"))}
             {form.email !== "hidden" && field(page("booking.email"), form.email === "optional")}
             {EXTRA_CUSTOMER_FIELDS.map(
               (extra) =>

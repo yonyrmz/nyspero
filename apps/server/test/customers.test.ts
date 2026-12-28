@@ -190,10 +190,10 @@ describe("customers", () => {
 });
 
 describe("booking form", () => {
-  it("asks for what the business chose, plus its own questions", async () => {
+  it("exige teléfono y sigue la regla de email y preguntas del negocio", async () => {
     const { app, owner, business, base, haircut } = await shopWithBooking();
     const form = {
-      phone: "optional",
+      phone: "required",
       email: "required",
       questions: [
         {
@@ -213,7 +213,7 @@ describe("booking form", () => {
     const missing = await bookAt(app, {
       serviceId: haircut.id,
       time: "10:00",
-      customer: { firstName: "Leo", lastName: "Gómez" },
+      customer: { firstName: "Leo", lastName: "Gómez", phone: "+57 311 222 3344" },
     });
     expect(missing.body.error.fields).toEqual({
       "customer.email": "required",
@@ -223,14 +223,19 @@ describe("booking form", () => {
     const booked = await bookAt(app, {
       serviceId: haircut.id,
       time: "10:00",
-      customer: { firstName: "Leo", lastName: "Gómez", email: "leo@example.com" },
+      customer: {
+        firstName: "Leo",
+        lastName: "Gómez",
+        phone: "+57 311 222 3344",
+        email: "leo@example.com",
+      },
       answers: { first: "Sí" },
     });
-    expect(booked.status).toBe(201);
+    expect(booked.status, JSON.stringify(booked.body)).toBe(201);
     const leo = (await owner.get(`${base}/customers`)).body.customers.find(
       (customer: { email: string }) => customer.email === "leo@example.com",
     );
-    expect(leo.phone).toBeNull();
+    expect(leo.phone).toBe("+573112223344");
     const detail = await owner.get(`${base}/customers/${leo.id}`);
     expect(detail.body.appointments[0].answers).toEqual([
       { id: "first", label: "¿Primera vez?", value: "Sí" },
@@ -282,11 +287,11 @@ describe("booking form", () => {
     expect(cleared.body.customer).toMatchObject({ gender: null, birthDate: "1992-03-08" });
   });
 
-  it("always keeps one required way to reach the customer", async () => {
+  it("fuerza teléfono obligatorio para todos los negocios", async () => {
     const { owner, business } = await shopWithBooking();
     const res = await owner.patch(`/api/businesses/${business.id}`, {
       bookingForm: { phone: "optional", email: "hidden", questions: [] },
     });
-    expect(res.body.error.fields).toEqual({ "bookingForm.phone": "contact_required" });
+    expect(res.body.error.fields).toEqual({ "bookingForm.phone": "invalid_value" });
   });
 });

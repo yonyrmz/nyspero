@@ -4,6 +4,7 @@ import { z } from "zod";
 import { APPOINTMENT_STATUSES, MESSAGE_CHANNELS, type MessageSegment } from "../db/schema.ts";
 import { apiError, type BusinessEnv, type Deps, parseBody, validateWith } from "../lib/http.ts";
 import { createMessages } from "../lib/messages.ts";
+import { registerMessageWhatsapp } from "../lib/messages-senders.ts";
 
 const segmentSchema = z
   .object({
@@ -14,12 +15,20 @@ const segmentSchema = z
   })
   .refine((segment) => !segment.from || !segment.to || segment.from <= segment.to, "invalid_range");
 
+const templateName = z.string().trim().min(1).max(100).nullable().optional();
+
 const createSchema = z.object({
   name: z.string().trim().min(1).max(120),
   channel: z.enum(MESSAGE_CHANNELS),
   segment: segmentSchema,
   message: z.string().trim().min(1).max(4000),
+  /** Primer paso del asistente: qué se quiere anunciar. */
+  reason: z.enum(["special_service", "vacations", "other"]).nullable().optional(),
   scheduledAt: z.string().datetime().nullable().optional(),
+  /** Plantilla aprobada del negocio (WHATSAPP_TEMPLATES o GET /channels/whatsapp/templates). */
+  template_name: templateName,
+  templateName,
+  language: z.string().trim().min(2).max(12).nullable().optional(),
 });
 
 const optOutSchema = z.object({
@@ -27,9 +36,11 @@ const optOutSchema = z.object({
   optOut: z.boolean(),
 });
 
-/** Configuración → Mensajes: campañas y bajas, sólo para admins del negocio. */
-export function messageRoutes({ db, email }: Deps) {
-  const engine = createMessages({ db, email });
+/** Configuración → Mensajes: campañas por WhatsApp (wa.me o Cloud API) y bajas, sólo admins. */
+export function messageRoutes({ db, whatsapp }: Deps) {
+  // El sweeper de app.ts se crea antes de montar las rutas: comparte este módulo.
+  registerMessageWhatsapp(whatsapp);
+  const engine = createMessages({ db, whatsapp });
   const asSegment = (value: z.output<typeof segmentSchema>): MessageSegment => ({
     ...(value.serviceId ? { serviceId: value.serviceId } : {}),
     ...(value.from ? { from: value.from } : {}),
@@ -54,6 +65,7 @@ export function messageRoutes({ db, email }: Deps) {
         const input = await parseBody(c, createSchema);
         const result = await engine.create(c.get("business").id, {
           ...input,
+          templateName: input.template_name ?? input.templateName,
           segment: asSegment(input.segment),
         });
         return c.json(result, 201);
@@ -77,7 +89,7 @@ export function messageRoutes({ db, email }: Deps) {
         return c.json(await engine.optOut(input.customerId, input.optOut));
       })
 
-      /** Dispara un tick del sweeper de email (admin); el loop llama a `deliverDue`. */
+      /** Dispara un tick del sweeper de campañas (admin); `wa.me` nunca envía. */
       .post("/deliver-due", async (c) => {
         const body = (await c.req.json().catch(() => ({}))) as Record<string, unknown> | null;
         const limit =

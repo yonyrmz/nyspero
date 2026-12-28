@@ -651,9 +651,10 @@ export type DeliveryLog = {
   totals: { sends: number; failed: number; charged: { currency: string; amount: string }[] };
 };
 
-/** The install's own WhatsApp number. The token and app secret never come back. */
+/** A WhatsApp number (the install's or one business's). Tokens never come back. */
 export type WhatsappConnection = {
   id: string;
+  businessId?: string | null;
   phoneNumberId: string;
   wabaId: string | null;
   status: "disconnected" | "connected" | "error";
@@ -662,9 +663,23 @@ export type WhatsappConnection = {
   lastError: string | null;
   lastConnectedAt: string | null;
   hasAccessToken: boolean;
-  hasAppSecret: boolean;
+  hasAppSecret?: boolean;
   webhookUrl: string;
   webhookVerifyToken: string;
+};
+
+/** WhatsApp Cloud API credentials of one business; the permanent token is never returned. */
+export type WhatsappBusinessConnectionInput = {
+  phoneNumberId: string;
+  wabaId: string;
+  accessToken: string;
+};
+
+/** Business-scoped WhatsApp Cloud API status, including the webhook for its connection. */
+export type BusinessWhatsappOverview = {
+  active: "own" | "default" | null;
+  connection: WhatsappConnection | null;
+  error?: string | null;
 };
 
 /** Which number messages go out on, and the one from the environment, if any. */
@@ -715,8 +730,8 @@ export type SmsOverview = {
   connection: SmsConnection | null;
 };
 
-/** How a customer campaign reaches people: automatic email or a prefilled wa.me link. */
-export type MessageChannel = "email" | "wa_me";
+/** How a customer campaign reaches people: a prefilled wa.me link or WhatsApp Cloud API. */
+export type MessageChannel = "wa_me" | "whatsapp";
 export type MessageCampaignStatus = "draft" | "scheduled" | "sending" | "sent" | "cancelled";
 export type MessageDeliveryStatus = "pending" | "ready" | "sent" | "failed" | "skipped";
 
@@ -737,8 +752,11 @@ export type MessageRecipient = {
   lastAppointment?: {
     id: string;
     code: string;
-    date: string;
+    /** Date and time in the business's timezone, when provided by the API. */
+    date?: string | null;
     time?: string | null;
+    /** ISO timestamp of the appointment, as returned by the campaigns preview. */
+    startsAt?: string | null;
     serviceName: string;
     status?: AppointmentStatus | null;
   } | null;
@@ -749,6 +767,12 @@ export type MessageCampaign = {
   businessId: string;
   name: string;
   channel: MessageChannel;
+  /** Motivo elegido al crear la campaña, cuando el backend lo guarda. */
+  reason?: MessageReason | null;
+  /** Approved WhatsApp template used when channel is "whatsapp". */
+  templateName?: string | null;
+  /** Template language, e.g. "es_AR". */
+  language?: string | null;
   segment: MessageSegment;
   message: string;
   status: MessageCampaignStatus;
@@ -769,6 +793,8 @@ export type MessageDelivery = {
   recipient: string;
   renderedText: string;
   waMeUrl: string | null;
+  /** Provider message id, once WhatsApp Cloud API accepted the send. */
+  messageId?: string | null;
   status: MessageDeliveryStatus;
   error: string | null;
   sentAt: string | null;
@@ -778,9 +804,19 @@ export type MessageDelivery = {
   customerName?: string | null;
 };
 
+/** Motivo de la campaña, para sugerir el texto inicial y guardar el contexto. */
+export type MessageReason = "special_service" | "vacations" | "other";
+
 export type MessageCreateInput = {
   name: string;
   channel: MessageChannel;
+  /** Required when channel is "whatsapp": name of an approved template. */
+  templateName?: string | null;
+  language?: string | null;
+  /** Optional reason; the backend ignores it if it doesn't store it yet. */
+  reason?: MessageReason;
+  /** Optional manual recipient selection; ignored when the backend doesn't support it. */
+  customerIds?: string[];
   segment: MessageSegment;
   message: string;
   scheduledAt?: string | null;

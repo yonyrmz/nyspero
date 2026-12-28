@@ -925,25 +925,20 @@ function DetailsForm({
           />
         )}
       </Field>
-      {form.phone !== "hidden" && (
-        <Field
-          label={t("booking.phone")}
-          optional={form.phone === "optional"}
-          error={fieldMessage(t, "phone", errors["customer.phone"])}
-        >
-          {(props) => (
-            <PhoneInput
-              id={props.id}
-              invalid={Boolean(errors["customer.phone"])}
-              value={customer.phone}
-              onChange={(phone) => set("phone", phone)}
-              defaultCountry={business.country}
-              locale={locale}
-              searchPlaceholder={t("booking.searchCountry")}
-            />
-          )}
-        </Field>
-      )}
+      {/* El teléfono de WhatsApp es siempre obligatorio para solicitar un turno. */}
+      <Field label={t("booking.phone")} error={fieldMessage(t, "phone", errors["customer.phone"])}>
+        {(props) => (
+          <PhoneInput
+            id={props.id}
+            invalid={Boolean(errors["customer.phone"])}
+            value={customer.phone}
+            onChange={(phone) => set("phone", phone)}
+            defaultCountry={business.country}
+            locale={locale}
+            searchPlaceholder={t("booking.searchCountry")}
+          />
+        )}
+      </Field>
       {form.email !== "hidden" && (
         <Field
           label={t("booking.email")}

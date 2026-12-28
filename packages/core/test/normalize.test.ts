@@ -94,17 +94,23 @@ describe("customer details", () => {
     expect(notAsked.customer).toMatchObject({ birthDate: null, gender: null });
   });
 
-  it("follow the business's form", () => {
+  it("exige teléfono siempre y sigue la regla de email del negocio", () => {
     const strict = bookingDetailsSchema({ phone: "hidden", email: "required", questions: [] });
-    const missing = strict.safeParse({ customer: { firstName: "A", lastName: "B", phone: "1" } });
+    const missing = strict.safeParse({
+      customer: { firstName: "A", lastName: "B", phone: "+57 300 123 4567" },
+    });
     expect(missing.error?.issues.map((issue) => [issue.path.join("."), issue.message])).toEqual([
       ["customer.email", "required"],
     ]);
     const ok = strict.parse({
-      customer: { firstName: "A", lastName: "B", phone: "123", email: "a@b.co" },
+      customer: {
+        firstName: "A",
+        lastName: "B",
+        phone: "+57 300 123 4567",
+        email: "a@b.co",
+      },
     });
-    // Hidden fields are dropped, whatever was sent.
-    expect(ok.customer.phone).toBeNull();
+    expect(ok.customer.phone).toBe("+573001234567");
   });
 
   it("collect the answers to extra questions", () => {

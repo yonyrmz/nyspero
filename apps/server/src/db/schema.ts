@@ -1077,28 +1077,37 @@ export const WHATSAPP_STATUSES = ["disconnected", "connected", "error"] as const
 export type WhatsappStatus = (typeof WHATSAPP_STATUSES)[number];
 
 /**
- * The install's own WhatsApp number, set by its owner: every business sends on it. Without
- * one that's connected, messages go out on the number from the environment, when there is
- * one. The token and the app secret are encrypted (see lib/secrets.ts) and never leave the
- * server. There's one row at most.
+ * A business's own WhatsApp Cloud number (BYO WABA). `business_id` null is the legacy
+ * install-wide connection, used only when the business has none of its own. Without a
+ * connected number, messages go out on the one from the environment, when there is one.
+ * The token and app secret are encrypted (see lib/secrets.ts) and never leave the server.
  */
-export const whatsappConnections = pgTable("whatsapp_connections", {
-  id: id(),
-  phoneNumberId: text("phone_number_id").notNull(),
-  wabaId: text("waba_id"),
-  encryptedAccessToken: text("encrypted_access_token"),
-  encryptedAppSecret: text("encrypted_app_secret"),
-  /** WhatsApp proves it's calling with this when the webhook is set up. */
-  webhookVerifyToken: text("webhook_verify_token").notNull(),
-  status: text("status", { enum: WHATSAPP_STATUSES }).notNull().default("disconnected"),
-  /** The number and the name WhatsApp reported when it was last verified. */
-  phoneNumber: text("phone_number"),
-  displayName: text("display_name"),
-  lastError: text("last_error"),
-  lastConnectedAt: instant("last_connected_at"),
-  createdAt: createdAt(),
-  updatedAt: updatedAt(),
-});
+export const whatsappConnections = pgTable(
+  "whatsapp_connections",
+  {
+    id: id(),
+    /** Null: legacy connection of the whole installation. */
+    businessId: text("business_id").references(() => businesses.id, { onDelete: "cascade" }),
+    phoneNumberId: text("phone_number_id").notNull(),
+    wabaId: text("waba_id"),
+    encryptedAccessToken: text("encrypted_access_token"),
+    encryptedAppSecret: text("encrypted_app_secret"),
+    /** WhatsApp proves it's calling with this when the webhook is set up. */
+    webhookVerifyToken: text("webhook_verify_token").notNull(),
+    status: text("status", { enum: WHATSAPP_STATUSES }).notNull().default("disconnected"),
+    /** The number and the name WhatsApp reported when it was last verified. */
+    phoneNumber: text("phone_number"),
+    displayName: text("display_name"),
+    lastError: text("last_error"),
+    lastConnectedAt: instant("last_connected_at"),
+    createdAt: instant("created_at").notNull().defaultNow(),
+    updatedAt: instant("updated_at")
+      .notNull()
+      .defaultNow()
+      .$onUpdateFn(() => new Date()),
+  },
+  (table) => [uniqueIndex("whatsapp_connections_business_id_idx").on(table.businessId)],
+);
 
 /**
  * A business's own Mercado Pago account: what customers pay online goes straight to it. The
@@ -1284,10 +1293,10 @@ export const automationDeliveries = pgTable(
 );
 
 // ---------------------------------------------------------------------------
-// Campaigns to customers ("Mensajes"): email through Resend/SMTP, wa.me links.
+// Campaigns to customers ("Mensajes"): wa.me links or approved WhatsApp templates.
 // ---------------------------------------------------------------------------
 
-export const MESSAGE_CHANNELS = ["wa_me", "email"] as const;
+export const MESSAGE_CHANNELS = ["wa_me", "whatsapp"] as const;
 export type MessageChannel = (typeof MESSAGE_CHANNELS)[number];
 
 export const MESSAGE_CAMPAIGN_STATUSES = [
@@ -1322,6 +1331,12 @@ export const messageCampaigns = pgTable(
     /** Filtros de servicio, rango de fechas y estado de los turnos. */
     segment: json("segment").$type<MessageSegment>().notNull(),
     message: text("message").notNull(),
+    /** Primer paso del asistente: qué se quiere anunciar (validado en la ruta). */
+    reason: text("reason"),
+    /** Approved template to send with when `channel` is "whatsapp". */
+    templateName: text("template_name"),
+    /** Language the template was approved in (es_AR by default). */
+    language: text("language").notNull().default("es_AR"),
     status: text("status", { enum: MESSAGE_CAMPAIGN_STATUSES }).notNull().default("scheduled"),
     scheduledAt: instant("scheduled_at"),
     createdAt: createdAt(),
@@ -1357,6 +1372,8 @@ export const messageDeliveries = pgTable(
     recipient: text("recipient").notNull(),
     renderedText: text("rendered_text").notNull(),
     waMeUrl: text("wa_me_url"),
+    /** Id devuelto por WhatsApp Cloud al enviar la plantilla. */
+    messageId: text("message_id"),
     dedupeKey: text("dedupe_key").notNull(),
     status: text("status", { enum: MESSAGE_DELIVERY_STATUSES }).notNull().default("pending"),
     error: text("error"),

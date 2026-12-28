@@ -17,8 +17,16 @@ import {
 } from "../db/schema.ts";
 import type { Email } from "./email.ts";
 import { apiError } from "./http.ts";
+import {
+  type CampaignRecipient,
+  campaignTemplate,
+  campaignTemplateVariables,
+  messageWhatsapp,
+  resolveWhatsappSender,
+  type WhatsappCampaignApi,
+} from "./messages-senders.ts";
 
-/** How many email deliveries one `deliverDue` tick sends at most. */
+/** How many WhatsApp deliveries one `deliverDue` tick sends at most. */
 const DEFAULT_LIMIT = 25;
 /** Waits before each retry of a failed send; after the last one it is marked failed. */
 const RETRY_DELAYS_MS = [60_000, 5 * 60_000, 30 * 60_000];
@@ -46,7 +54,13 @@ export type MessageCampaignInput = {
   channel: MessageChannel;
   segment: MessageSegment;
   message: string;
+  /** Motivo del asistente de campañas: qué se quiere anunciar. */
+  reason?: "special_service" | "vacations" | "other" | null;
   scheduledAt?: string | Date | null;
+  /** Plantilla aprobada para campañas `whatsapp`. */
+  template_name?: string | null;
+  templateName?: string | null;
+  language?: string | null;
 };
 
 export type DeliveryCounts = {
@@ -130,17 +144,23 @@ function parseScheduledAt(value: string | Date | null | undefined): Date | null 
 
 export type MessagesDeps = {
   db: Db;
-  email: Pick<Email, "sender" | "send">;
+  /** Conservado por la firma existente de app.ts; el canal email ya no se usa en campañas. */
+  email?: Pick<Email, "sender" | "send">;
+  whatsapp?: WhatsappCampaignApi;
 };
 
 /**
- * Campañas a clientes con turnos: segmentación, render de variables, dedupe y envío de email.
+ * Campañas a clientes con turnos: segmentación, render de variables, dedupe y envío por
+ * WhatsApp Cloud API cuando el negocio conectó su número; si no, links `wa.me` listos.
  * Bajo RLS se usa siempre dentro de `businessScopedRoutes` (que fija `app.business_id`).
  * `deliverDue` es el callback que el orquestador conecta al loop de `automations.start()`.
  */
-export function createMessages({ db, email }: MessagesDeps) {
+export function createMessages({ db, whatsapp: whatsappDep }: MessagesDeps) {
   /** Reintentos en memoria del proceso, para no golpear al proveedor en cada tick. */
   const retries = new Map<string, { attempts: number; nextAt: number }>();
+
+  /** `app.ts` instancia el sweeper antes de montar las rutas: las rutas registran el módulo. */
+  const whatsappFor = () => whatsappDep ?? messageWhatsapp();
 
   const findBusiness = async (businessId: string) => {
     const [business] = await db.select().from(businesses).where(eq(businesses.id, businessId));
@@ -157,7 +177,7 @@ export function createMessages({ db, email }: MessagesDeps) {
     return campaign;
   };
 
-  /** Destinatarios con turno en el negocio, sin baja, deduplicados por cliente (último turno). */
+  /** Destinatarios con turno y teléfono en el negocio, sin baja, deduplicados (último turno). */
   const preview = async (businessId: string, segment: MessageSegment): Promise<MessagePreview> => {
     const business = await findBusiness(businessId);
     const from = segment.from ? zonedTimeToInstant(segment.from, 0, business.timezone) : null;
@@ -193,7 +213,7 @@ export function createMessages({ db, email }: MessagesDeps) {
     const seen = new Set<string>();
     const recipients: MessageRecipient[] = [];
     for (const row of rows) {
-      if (seen.has(row.customerId)) continue;
+      if (seen.has(row.customerId) || !row.phone) continue;
       seen.add(row.customerId);
       recipients.push({
         customerId: row.customerId,
@@ -236,16 +256,29 @@ export function createMessages({ db, email }: MessagesDeps) {
     const business = await findBusiness(businessId);
     const now = new Date();
     const scheduledAt = parseScheduledAt(input.scheduledAt);
+    const channel = input.channel as string;
+    const isWhatsapp = channel === "whatsapp";
+
+    let template: Awaited<ReturnType<typeof campaignTemplate>> = null;
+    if (isWhatsapp) {
+      const wa = whatsappFor();
+      if (!wa) throw apiError(409, "whatsapp_not_connected");
+      const sender = await resolveWhatsappSender(wa, businessId);
+      if (!sender) throw apiError(409, "whatsapp_not_connected");
+      const name = (input.template_name ?? input.templateName ?? "").trim();
+      if (!name) throw apiError(400, "whatsapp_template_required");
+      template = await campaignTemplate(wa, sender, name, input.language, business.locale);
+      if (!template) throw apiError(400, "whatsapp_template_not_approved");
+    }
+
     const { recipients } = await preview(businessId, input.segment);
-    const eligible = recipients.filter((recipient) =>
-      input.channel === "email" ? Boolean(recipient.email) : Boolean(recipient.phone),
-    );
+    // Ambas variantes van por WhatsApp: toda campaña exige teléfono del destinatario.
+    const eligible = recipients.filter((recipient) => Boolean(recipient.phone));
     if (eligible.length === 0) throw apiError(400, "no_recipients");
 
     const campaignId = crypto.randomUUID();
     // wa.me no envía: sus links quedan listos al instante (o al llegar la fecha programada).
-    const status =
-      input.channel === "wa_me" && (!scheduledAt || scheduledAt <= now) ? "sent" : "scheduled";
+    const status = !isWhatsapp && (!scheduledAt || scheduledAt <= now) ? "sent" : "scheduled";
     const campaign = await db.transaction(async (tx) => {
       const [created] = await tx
         .insert(messageCampaigns)
@@ -256,31 +289,28 @@ export function createMessages({ db, email }: MessagesDeps) {
           channel: input.channel,
           segment: cleanSegment(input.segment),
           message: input.message,
+          reason: input.reason ?? null,
           status,
           scheduledAt: status === "scheduled" ? scheduledAt : null,
+          ...(isWhatsapp && template
+            ? { templateName: template.name, language: template.language }
+            : {}),
         })
         .returning();
       await tx.insert(messageDeliveries).values(
         eligible.map((recipient) => {
           const renderedText = renderFor(business, input.message, recipient);
-          const recipientAddress =
-            input.channel === "email"
-              ? (recipient.email ?? "").trim().toLowerCase()
-              : (recipient.phone ?? "").replace(/\D/g, "");
           return {
             businessId,
             campaignId,
             customerId: recipient.customerId,
             appointmentId: recipient.lastAppointment.id,
             channel: input.channel,
-            recipient: recipientAddress,
+            recipient: (recipient.phone ?? "").replace(/\D/g, ""),
             renderedText,
-            waMeUrl:
-              input.channel === "wa_me"
-                ? waMeLinkFor(business, renderedText, recipient.phone)
-                : null,
+            waMeUrl: isWhatsapp ? null : waMeLinkFor(business, renderedText, recipient.phone),
             dedupeKey: `msg:${campaignId}:${recipient.customerId}`,
-            status: input.channel === "email" ? ("pending" as const) : ("ready" as const),
+            status: isWhatsapp ? ("pending" as const) : ("ready" as const),
           };
         }),
       );
@@ -388,10 +418,42 @@ export function createMessages({ db, email }: MessagesDeps) {
     return { customerId: customer.id, optOutMessages: customer.optOutMessages };
   };
 
+  /** Datos del turno y cliente para llenar la plantilla aprobada al enviar. */
+  const recipientFor = async (
+    delivery: MessageDelivery,
+    customer?: { firstName: string; lastName: string; phone: string | null },
+  ): Promise<CampaignRecipient> => {
+    let appointment: { code: string; serviceName: string; startsAt: Date } | null = null;
+    if (delivery.appointmentId) {
+      const [row] = await db
+        .select({
+          code: appointments.code,
+          serviceName: appointments.serviceName,
+          startsAt: appointments.startsAt,
+        })
+        .from(appointments)
+        .where(eq(appointments.id, delivery.appointmentId))
+        .limit(1);
+      appointment = row ?? null;
+    }
+    return {
+      firstName: customer?.firstName ?? "",
+      lastName: customer?.lastName ?? "",
+      name: `${customer?.firstName ?? ""} ${customer?.lastName ?? ""}`.trim(),
+      phone: customer?.phone ?? delivery.recipient,
+      lastAppointment: {
+        code: appointment?.code ?? "",
+        serviceName: appointment?.serviceName ?? "",
+        startsAt: (appointment?.startsAt ?? new Date(0)).toISOString(),
+      },
+    };
+  };
+
   /**
-   * Procesa campañas `scheduled` y entregas `pending` de email, con dedupe por
+   * Procesa campañas `scheduled` y entregas `pending` de WhatsApp, con dedupe por
    * `campaignId:customerId`, reintentos y límite por tick. Corre sin tenant fijo:
    * recorre los negocios abriendo `runWithTenant` para respetar RLS en cada uno.
+   * Las campañas `wa.me` nunca se envían: al vencer su fecha pasan a `sent`.
    */
   const deliverDue = async (now = Date.now(), limit = DEFAULT_LIMIT): Promise<number> => {
     const cap = Math.max(1, Math.min(limit, 100));
@@ -416,7 +478,7 @@ export function createMessages({ db, email }: MessagesDeps) {
           .where(
             and(
               eq(messageDeliveries.businessId, businessId),
-              eq(messageDeliveries.channel, "email"),
+              eq(messageDeliveries.channel, "whatsapp" as MessageChannel),
               eq(messageDeliveries.status, "pending"),
               inArray(messageCampaigns.status, ["scheduled", "sending"]),
               or(
@@ -457,37 +519,90 @@ export function createMessages({ db, email }: MessagesDeps) {
       }
       const outcome = await runWithTenant(campaign.businessId, async () => {
         const [customer] = await db
-          .select({ optOutMessages: customers.optOutMessages })
+          .select({
+            optOutMessages: customers.optOutMessages,
+            firstName: customers.firstName,
+            lastName: customers.lastName,
+            phone: customers.phone,
+          })
           .from(customers)
           .where(eq(customers.id, delivery.customerId));
         if (customer?.optOutMessages) {
+          retries.delete(delivery.id);
           await db
             .update(messageDeliveries)
             .set({ status: "skipped", error: "opt_out", updatedAt: new Date(now) })
             .where(eq(messageDeliveries.id, delivery.id));
           return "skipped" as const;
         }
-        const sender = await email.sender();
+        const wa = whatsappFor();
+        if (!wa) {
+          retries.delete(delivery.id);
+          await db
+            .update(messageDeliveries)
+            .set({ status: "failed", error: "whatsapp_not_connected", updatedAt: new Date(now) })
+            .where(eq(messageDeliveries.id, delivery.id));
+          return "failed" as const;
+        }
+        const sender = await resolveWhatsappSender(wa, campaign.businessId);
         if (!sender) {
           retries.delete(delivery.id);
           await db
             .update(messageDeliveries)
-            .set({ status: "failed", error: "email_not_connected", updatedAt: new Date(now) })
+            .set({ status: "failed", error: "whatsapp_not_connected", updatedAt: new Date(now) })
             .where(eq(messageDeliveries.id, delivery.id));
           return "failed" as const;
         }
-        const result = await email.send(sender, {
+        const name = campaign.templateName?.trim();
+        if (!name) {
+          retries.delete(delivery.id);
+          await db
+            .update(messageDeliveries)
+            .set({
+              status: "failed",
+              error: "whatsapp_template_required",
+              updatedAt: new Date(now),
+            })
+            .where(eq(messageDeliveries.id, delivery.id));
+          return "failed" as const;
+        }
+        const template = await campaignTemplate(
+          wa,
+          sender,
+          name,
+          campaign.language,
+          business.locale,
+        );
+        if (!template) {
+          retries.delete(delivery.id);
+          await db
+            .update(messageDeliveries)
+            .set({
+              status: "failed",
+              error: "whatsapp_template_not_approved",
+              updatedAt: new Date(now),
+            })
+            .where(eq(messageDeliveries.id, delivery.id));
+          return "failed" as const;
+        }
+        const recipient = await recipientFor(delivery, customer);
+        const result = await wa.send(sender, {
           to: delivery.recipient,
-          fromName: business.name,
-          replyTo: business.email,
-          subject: campaign.name,
-          body: delivery.renderedText,
+          template: template.name,
+          language: template.language,
+          variables: campaignTemplateVariables(template.variables, business, recipient),
         });
         if (result.ok) {
           retries.delete(delivery.id);
           await db
             .update(messageDeliveries)
-            .set({ status: "sent", error: null, sentAt: new Date(now), updatedAt: new Date(now) })
+            .set({
+              status: "sent",
+              error: null,
+              messageId: result.messageId,
+              sentAt: new Date(now),
+              updatedAt: new Date(now),
+            })
             .where(eq(messageDeliveries.id, delivery.id));
           return "sent" as const;
         }
@@ -497,33 +612,42 @@ export function createMessages({ db, email }: MessagesDeps) {
           retries.set(delivery.id, { attempts, nextAt: now + retryIn });
           await db
             .update(messageDeliveries)
-            .set({ error: result.error, updatedAt: new Date(now) })
+            .set({ error: result.error, messageId: result.messageId, updatedAt: new Date(now) })
             .where(eq(messageDeliveries.id, delivery.id));
           return "retry" as const;
         }
         retries.delete(delivery.id);
         await db
           .update(messageDeliveries)
-          .set({ status: "failed", error: result.error, updatedAt: new Date(now) })
+          .set({
+            status: "failed",
+            error: result.error,
+            messageId: result.messageId,
+            updatedAt: new Date(now),
+          })
           .where(eq(messageDeliveries.id, delivery.id));
         return "failed" as const;
       });
       if (outcome === "sent") sent++;
     }
 
-    // Las campañas sin entregas pendientes pasan a `sent`.
+    // Las campañas sin entregas pendientes pasan a `sent` (incluye `wa.me` programadas).
     for (const businessId of businessIds) {
       await runWithTenant(businessId, async () => {
-        const sending = await db
+        const active = await db
           .select({ id: messageCampaigns.id })
           .from(messageCampaigns)
           .where(
             and(
               eq(messageCampaigns.businessId, businessId),
-              eq(messageCampaigns.status, "sending"),
+              inArray(messageCampaigns.status, ["scheduled", "sending"]),
+              or(
+                isNull(messageCampaigns.scheduledAt),
+                lte(messageCampaigns.scheduledAt, new Date(now)),
+              ),
             ),
           );
-        for (const campaign of sending) {
+        for (const campaign of active) {
           const [pending] = await db
             .select({ id: messageDeliveries.id })
             .from(messageDeliveries)

@@ -494,68 +494,16 @@ describe("F8 mensajes a clientes: segmentación, variables, canales, dedupe y ba
     expect([400, 422], JSON.stringify(res.body)).toContain(res.status);
   });
 
-  it("renderiza variables, deduplica entregas y envía email por Resend mockeado", async () => {
+  it("rechaza el canal email: las campañas son solo por WhatsApp", async () => {
     const shop = await depilationShop();
-    const segment = segmentOf({
-      serviceId: shop.laser.id,
-      from: IN_FROM,
-      to: IN_TO,
-      status: "confirmed",
-    });
-
-    const created = await shop.owner.post(`${shop.base}/messages`, {
-      name: "Recordatorio depilación",
+    const res = await shop.owner.post(`${shop.base}/messages`, {
+      name: "Campaña por correo",
       channel: "email",
-      segment,
+      segment: segmentOf({ serviceId: shop.laser.id }),
       message: MESSAGE,
     });
-    expect(created.status, `crear campaña: ${JSON.stringify(created.body)}`).toBe(201);
-    const campaignId = findId(created.body, ["campaignId", "id"]);
-    expect(campaignId, JSON.stringify(created.body)).toBeTruthy();
-    if (!campaignId) return;
-
-    const [campaign] = await campaignOf(shop.db, campaignId);
-    expect(campaign).toMatchObject({ channel: "email" });
-    expect(["scheduled", "sending", "sent"]).toContain(campaign?.status);
-
-    const before = await deliveriesOf(shop.db, campaignId);
-    expect(before.length).toBeGreaterThanOrEqual(2);
-    expect(before.every((row) => row.status === "pending")).toBe(true);
-    expect(new Set(before.map((row) => row.customer_id)).size).toBe(before.length);
-    for (const row of before) {
-      expect(String(row.dedupe_key)).toBe(`msg:${campaignId}:${String(row.customer_id)}`);
-      expect(String(row.rendered_text)).not.toContain("{{");
-      expect(String(row.rendered_text)).toContain("BAJA");
-      expect(String(row.rendered_text)).toContain("Depilación LUNA");
-    }
-    const anaDelivery = before.find((row) => row.customer_id === shop.people.ana.id);
-    expect(String(anaDelivery?.rendered_text)).toContain("Ana Pérez");
-    expect(String(anaDelivery?.rendered_text)).toContain("Depilación láser");
-    expect(String(anaDelivery?.rendered_text)).toContain(shop.codes.anaLast);
-    expect(String(anaDelivery?.rendered_text)).not.toContain(shop.codes.anaFirst);
+    expect(res.status, JSON.stringify(res.body)).toBe(400);
     expect(resend.calls).toHaveLength(0);
-
-    await deliverDue(shop.owner, shop.base);
-    expect(resend.calls).toHaveLength(2);
-    expect(resend.calls.every((call) => call.authorization === `Bearer ${RESEND_KEY}`)).toBe(true);
-    expect(resend.calls.map((call) => JSON.stringify(call.body.to)).sort()).toEqual([
-      JSON.stringify(["ana@example.com"]),
-      JSON.stringify(["gabi@example.com"]),
-    ]);
-    const anaMail = resend.calls.find((call) =>
-      JSON.stringify(call.body.to).includes("ana@example.com"),
-    );
-    expect(String(anaMail?.body.text)).toContain("Ana Pérez");
-    expect(String(anaMail?.body.text)).toContain(shop.codes.anaLast);
-    expect(String(anaMail?.body.text)).toContain("BAJA");
-
-    // Un segundo barrido no reenvía nada: cada dedupe_key se procesa una sola vez.
-    await deliverDue(shop.owner, shop.base);
-    expect(resend.calls).toHaveLength(2);
-
-    const history = await shop.owner.get(`${shop.base}/messages/${campaignId}/deliveries`);
-    expect(history.status, `historial: ${JSON.stringify(history.body)}`).toBe(200);
-    expect(findRows(history.body, ["deliveries", "items"]).length).toBeGreaterThanOrEqual(2);
   });
 
   it("genera wa_me_url sin envío automático", async () => {
@@ -601,7 +549,7 @@ describe("F8 mensajes a clientes: segmentación, variables, canales, dedupe y ba
     const shop = await depilationShop();
     const created = await shop.owner.post(`${shop.base}/messages`, {
       name: "Campaña programada",
-      channel: "email",
+      channel: "wa_me",
       segment: segmentOf({ serviceId: shop.laser.id, from: IN_FROM, to: IN_TO }),
       message: MESSAGE,
       scheduledAt: new Date(Date.now() + 24 * 60 * 60_000).toISOString(),
