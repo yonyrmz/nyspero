@@ -17,6 +17,7 @@ import {
 import { createAccount, createAccountAndSignIn } from "./accounts.ts";
 import { insertBusiness } from "./businesses.ts";
 import { apiError } from "./http.ts";
+import { withBusiness } from "./rls.ts";
 import { DEFAULT_TIMEZONE, periodFor, type Subscriptions, TRIAL_MS } from "./subscriptions.ts";
 import { invalidateTenantCache, normalizeHost } from "./tenant.ts";
 
@@ -104,9 +105,12 @@ export async function registerCommerce({
     userId = await createAccount(auth, account);
   }
 
+  const businessId = crypto.randomUUID();
   try {
-    const business = await db.transaction(async (tx) => {
+    // Bajo RLS, todas las tablas del tenant exigen app.business_id desde el primer insert.
+    const business = await withBusiness(db, businessId, async (tx) => {
       const { business: created } = await insertBusiness(tx, {
+        id: businessId,
         name: input.nombre,
         slug: input.slug,
         timezone: DEFAULT_TIMEZONE,
