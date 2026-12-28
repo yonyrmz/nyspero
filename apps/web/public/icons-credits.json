@@ -1,0 +1,34 @@
+{
+  "note": "Product names and logos are trademarks of their owners. Nyspero uses them nominatively to name the integrations it supports.",
+  "icons": [
+    {
+      "file": "icons/whatsapp.svg",
+      "brand": "WhatsApp",
+      "set": "logos",
+      "id": "whatsapp-icon",
+      "source": "https://cdn.jsdelivr.net/gh/gilbarbara/logos@d6960edc1b73",
+      "license": "CC0-1.0",
+      "trademark": true,
+      "site": "https://whatsapp.com"
+    },
+    {
+      "file": "icons/mercadopago.svg",
+      "brand": "Mercado Pago",
+      "set": "si",
+      "source": "simple-icons 16.30.0",
+      "license": "CC0-1.0",
+      "trademark": true,
+      "site": "https://mercadopago.com.ar"
+    },
+    {
+      "file": "icons/google-calendar.svg",
+      "brand": "Google Calendar",
+      "set": "logos",
+      "id": "google-calendar",
+      "source": "https://cdn.jsdelivr.net/gh/gilbarbara/logos@d6960edc1b73",
+      "license": "CC0-1.0",
+      "trademark": true,
+      "site": "https://calendar.google.com"
+    }
+  ]
+}

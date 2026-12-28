@@ -3,6 +3,8 @@ import {
   ArrowRight,
   CalendarDays,
   Check,
+  Link2,
+  Mail,
   Menu,
   MessageCircle,
   ShieldCheck,
@@ -32,6 +34,14 @@ const AGENDA_STATUS = [
   "landing.agendaToday",
 ] as const;
 const AGENDA_TONES = ["nl-status-menta", "nl-status-info", "nl-status-nispero"] as const;
+
+const TICKER_ITEMS = [
+  { key: "whatsapp", icon: "/icons/whatsapp.svg" },
+  { key: "mercadopago", icon: "/icons/mercadopago.svg" },
+  { key: "calendar", icon: "/icons/google-calendar.svg" },
+  { key: "email", glyph: Mail },
+  { key: "link", glyph: Link2 },
+] as const;
 
 const LEGAL_LINKS = [
   { to: "/privacidad", label: "legal.nav.privacy" },
@@ -69,7 +79,7 @@ export function LandingPage() {
   }, [menuOpen]);
 
   const activePlans = (planes.data ?? []).filter((plan) => plan.activo !== false);
-  const ticker = splitList(t("landing.ticker"), "·");
+  const tickerLabels = TICKER_ITEMS.map((item) => t(`landing.ticker.${item.key}`));
   const slots = splitList(t("landing.agendaSlots"), "|")
     .map((entry) => {
       const [time = "", ...service] = entry.split("·");
@@ -215,17 +225,28 @@ export function LandingPage() {
         </section>
 
         {/* 2. Integrations, in a slow marquee. */}
-        <section className="nl-ticker" aria-label={ticker.join(" · ")}>
-          <p className="sr-only">{ticker.join(" · ")}</p>
+        <section className="nl-ticker" aria-label={tickerLabels.join(" · ")}>
+          <p className="sr-only">{tickerLabels.join(" · ")}</p>
           <div className="nl-ticker-track" aria-hidden>
             {[0, 1].map((copy) => (
               <div className="nl-ticker-copy" key={copy}>
-                {ticker.map((item, index) => (
-                  <span className="nl-ticker-group" key={`${copy}-${item}`}>
-                    <span className="nl-ticker-item">{item}</span>
-                    {index < ticker.length - 1 && <span className="nl-ticker-sep">·</span>}
-                  </span>
-                ))}
+                {TICKER_ITEMS.map((item, index) => {
+                  const Icon = "icon" in item ? item.icon : null;
+                  const Glyph = "glyph" in item ? item.glyph : null;
+                  return (
+                    <span className="nl-ticker-group" key={`${copy}-${item.key}`}>
+                      <span className="nl-ticker-icon">
+                        {Icon ? (
+                          <img src={Icon} alt="" width={22} height={22} />
+                        ) : Glyph ? (
+                          <Glyph className="size-5" aria-hidden />
+                        ) : null}
+                      </span>
+                      <span className="nl-ticker-item">{tickerLabels[index]}</span>
+                      {index < TICKER_ITEMS.length - 1 && <span className="nl-ticker-sep">·</span>}
+                    </span>
+                  );
+                })}
                 <span className="nl-ticker-sep" aria-hidden>
                   ·
                 </span>
