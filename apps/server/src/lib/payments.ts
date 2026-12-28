@@ -166,7 +166,7 @@ export function createPayments({
       const storeName = plainText(`Nyspero ${business?.name ?? ""}`) || "Nyspero";
       const externalStoreId = `nyspero-${current.businessId}`;
       const externalPosId = `nyspero-${current.businessId}`;
-      // Default de CABA (MP valida que city_name corresponda a state_name). Otros negocios
+      // Default de CABA (MP valida city_name contra state_name: Buenos Aires -> Capital Federal). Otros negocios
       // pueden fijar su ciudad y provincia reales con MP_QR_CITY_NAME y MP_QR_STATE_NAME,
       // que se envían tal cual. Conviene que el comercio complete su dirección real en
       // Configuración para que MP calcule bien los impuestos y muestre la sucursal verdadera.
@@ -174,7 +174,7 @@ export function createPayments({
         street_name: plainText(business?.address) || "Sin dirección",
         street_number: "0",
         city_name: process.env.MP_QR_CITY_NAME || "Buenos Aires",
-        state_name: process.env.MP_QR_STATE_NAME || "CABA",
+        state_name: process.env.MP_QR_STATE_NAME || "Capital Federal",
         latitude: -34.6037,
         longitude: -58.3816,
         reference: "Nyspero",
