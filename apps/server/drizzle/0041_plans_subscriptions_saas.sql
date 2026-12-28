@@ -54,7 +54,7 @@ CREATE UNIQUE INDEX "usage_counters_business_periodo_idx" ON "usage_counters" US
 -- Seed de planes: precios en centavos ARS, valores editables de referencia (F3 cobra con Mercado Pago).
 INSERT INTO "plans" ("id", "codigo", "nombre", "precio_mensual_ars", "max_profesionales", "max_turnos_mes", "dominio_propio", "whatsapp_cloud", "google_calendar", "activo") VALUES
 	('00000000-0000-4000-8000-000000000001', 'trial', 'Trial', 0, 3, 50, false, false, false, true),
-	('00000000-0000-4000-8000-000000000002', 'basico', 'Básico', 0, 3, 50, false, false, false, true),
+	('00000000-0000-4000-8000-000000000002', 'basico', 'Básico', 1750000, 3, 50, false, false, false, true),
 	('00000000-0000-4000-8000-000000000003', 'pro', 'Pro', 2500000, 15, 1000, true, true, true, true),
 	('00000000-0000-4000-8000-000000000004', 'enterprise', 'Enterprise', 8000000, NULL, NULL, true, true, true, true)
 ON CONFLICT ("codigo") DO NOTHING;

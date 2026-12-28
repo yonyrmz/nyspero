@@ -2748,7 +2748,6 @@ export const en: Messages<typeof es> = {
     },
   },
   landing: {
-    badge: "Made in Argentina · prices in ARS",
     headline: "Nyspero handles the bookings for you",
     subtitle:
       "Your business gets a page to book online, WhatsApp notices and a calendar that sorts itself out. No spreadsheets, no repeated messages.",
@@ -2770,7 +2769,6 @@ export const en: Messages<typeof es> = {
     pricingSubtitle: "Everything in ARS, no hidden fees and no dollar invoices.",
     month: "/ month",
     pricingFallback: "See the available plans when you sign up.",
-    madeIn: "Made in Argentina, built for service businesses.",
     legalLink: "Legal",
     eyebrow: "/ appointment scheduling",
     heroNote1Title: "Appointment confirmed",

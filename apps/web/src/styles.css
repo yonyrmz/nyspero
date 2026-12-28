@@ -1143,6 +1143,8 @@ dialog[open]::backdrop {
 }
 
 .nl-ticker-copy {
+  min-width: 100vw;
+  justify-content: space-around;
   padding-right: clamp(18px, 4vw, 36px);
 }
 
@@ -1502,3 +1504,53 @@ dialog[open]::backdrop {
   }
 }
 
+/* Legal pages: the landing's system at a comfortable reading measure. */
+.nl-legal {
+  max-width: 860px;
+  padding-block: clamp(40px, 7vw, 88px);
+}
+
+.nl-legal-footer .nl-container {
+  max-width: 860px;
+}
+
+.nl-legal-nav {
+  min-width: 0;
+}
+
+.nl-legal-nav .nl-pill {
+  min-width: 0;
+  max-width: 100%;
+  font-size: 0.875rem;
+}
+
+.nl-legal-kicker {
+  max-width: 100%;
+  line-height: 1.6;
+}
+
+.nl-legal-lead,
+.nl-legal-copy {
+  max-width: none;
+}
+
+.nl-legal-sections {
+  display: grid;
+  gap: 16px;
+  margin-top: clamp(32px, 5vw, 48px);
+}
+
+.nl-legal-section {
+  position: relative;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.nl-legal-section::before {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  width: 3px;
+  background-color: color-mix(in srgb, var(--nl-brand) 55%, transparent);
+}

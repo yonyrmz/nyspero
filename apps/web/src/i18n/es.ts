@@ -2771,7 +2771,6 @@ export const es = {
     },
   },
   landing: {
-    badge: "Hecho en Argentina · precios en ARS",
     headline: "Nyspero toma los turnos por vos",
     subtitle:
       "Tu negocio tiene una página para reservar online, avisos por WhatsApp y una agenda que se ordena sola. Sin planillas ni mensajes repetidos.",
@@ -2795,7 +2794,6 @@ export const es = {
     pricingSubtitle: "Todo en ARS, sin costos ocultos ni facturas en dólares.",
     month: "/ mes",
     pricingFallback: "Consultá los planes disponibles al registrarte.",
-    madeIn: "Hecho en Argentina, pensado para negocios de servicios.",
     legalLink: "Legales",
     eyebrow: "/ gestión de turnos",
     heroNote1Title: "Turno confirmado",

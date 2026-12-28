@@ -179,7 +179,7 @@ export function LandingPage() {
                 </Link>
               </div>
               <p className="nl-fineprint nl-enter nl-delay-4 mt-5 break-words">
-                {t("landing.trial")} · {t("landing.badge")}
+                {t("landing.trial")}
               </p>
             </div>
 
@@ -226,7 +226,7 @@ export function LandingPage() {
         <section className="nl-ticker" aria-label={tickerLabels.join(" · ")}>
           <p className="sr-only">{tickerLabels.join(" · ")}</p>
           <div className="nl-ticker-track" aria-hidden>
-            {[0, 1].map((copy) => (
+            {[0, 1, 2, 3].map((copy) => (
               <div className="nl-ticker-copy" key={copy}>
                 {TICKER_ITEMS.map((item, index) => (
                   <span className="nl-ticker-group" key={`${copy}-${item.key}`}>
@@ -260,7 +260,6 @@ export function LandingPage() {
               <p className="nl-body mt-5">{t("landing.agendaBody")}</p>
               <p className="nl-fineprint mt-8 flex items-start gap-2 break-words">
                 <ShieldCheck className="mt-0.5 size-4 shrink-0" aria-hidden />
-                {t("landing.madeIn")}
               </p>
             </div>
             <div className="nl-app-frame min-w-0">
@@ -316,7 +315,6 @@ export function LandingPage() {
         {/* 5. Real plans, four across on wide screens, never an orphan card. */}
         <section id="planes" className="nl-section nl-section--muted overflow-x-hidden">
           <div className="nl-container">
-            <p className="nl-kicker">{t("landing.badge")}</p>
             <h2 className="nl-section-title mt-4">{t("landing.pricingTitle")}</h2>
             <p className="nl-body mt-4">{t("landing.pricingSubtitle")}</p>
             {activePlans.length > 0 ? (
@@ -381,19 +379,13 @@ export function LandingPage() {
             ) : (
               <p className="nl-body mt-6">{t("landing.pricingFallback")}</p>
             )}
-            <p className="nl-fineprint mt-8 flex items-center gap-2 break-words">
-              <ShieldCheck className="size-4 shrink-0" aria-hidden />
-              {t("landing.madeIn")}
-            </p>
           </div>
         </section>
       </main>
 
       <footer className="nl-footer">
         <div className="nl-container nl-footer-inner">
-          <span className="nl-footer-copy break-words">
-            © {new Date().getFullYear()} Nyspero · {t("landing.madeIn")}
-          </span>
+          <span className="nl-footer-copy break-words">© {new Date().getFullYear()} Nyspero</span>
           <nav className="nl-footer-nav flex flex-wrap" aria-label={t("landing.legalLink")}>
             {LEGAL_LINKS.map(({ to, label }) => (
               <Link key={to} to={to} className="nl-footer-link min-h-11 break-words">
