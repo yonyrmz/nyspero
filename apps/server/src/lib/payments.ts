@@ -166,14 +166,15 @@ export function createPayments({
       const storeName = plainText(`Nyspero ${business?.name ?? ""}`) || "Nyspero";
       const externalStoreId = `nyspero-${current.businessId}`;
       const externalPosId = `nyspero-${current.businessId}`;
-      // Si el comercio no cargó su dirección real en Configuración, se usa una ubicación
-      // por defecto de Buenos Aires: conviene completarla para que Mercado Pago calcule
-      // correctamente los impuestos y refleje la sucursal verdadera.
+      // Default de CABA (MP valida que city_name corresponda a state_name). Otros negocios
+      // pueden fijar su ciudad y provincia reales con MP_QR_CITY_NAME y MP_QR_STATE_NAME,
+      // que se envían tal cual. Conviene que el comercio complete su dirección real en
+      // Configuración para que MP calcule bien los impuestos y muestre la sucursal verdadera.
       const location = {
         street_name: plainText(business?.address) || "Sin dirección",
         street_number: "0",
-        city_name: "Buenos Aires",
-        state_name: "Buenos Aires",
+        city_name: process.env.MP_QR_CITY_NAME || "Buenos Aires",
+        state_name: process.env.MP_QR_STATE_NAME || "CABA",
         latitude: -34.6037,
         longitude: -58.3816,
         reference: "Nyspero",
