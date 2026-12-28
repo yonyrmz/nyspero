@@ -3,8 +3,6 @@ import {
   ArrowRight,
   CalendarDays,
   Check,
-  Link2,
-  Mail,
   Menu,
   MessageCircle,
   ShieldCheck,
@@ -36,11 +34,11 @@ const AGENDA_STATUS = [
 const AGENDA_TONES = ["nl-status-menta", "nl-status-info", "nl-status-nispero"] as const;
 
 const TICKER_ITEMS = [
-  { key: "whatsapp", icon: "/icons/whatsapp.svg" },
-  { key: "mercadopago", icon: "/icons/mercadopago.svg" },
-  { key: "calendar", icon: "/icons/google-calendar.svg" },
-  { key: "email", glyph: Mail },
-  { key: "link", glyph: Link2 },
+  { key: "whatsapp", icon: "/icons/mono/whatsapp.svg" },
+  { key: "mercadopago", icon: "/icons/mono/mercadopago.svg" },
+  { key: "calendar", icon: "/icons/mono/googlecalendar.svg" },
+  { key: "email", icon: "/icons/mono/mail.svg" },
+  { key: "link", icon: "/icons/mono/link.svg" },
 ] as const;
 
 const LEGAL_LINKS = [
@@ -230,23 +228,21 @@ export function LandingPage() {
           <div className="nl-ticker-track" aria-hidden>
             {[0, 1].map((copy) => (
               <div className="nl-ticker-copy" key={copy}>
-                {TICKER_ITEMS.map((item, index) => {
-                  const Icon = "icon" in item ? item.icon : null;
-                  const Glyph = "glyph" in item ? item.glyph : null;
-                  return (
-                    <span className="nl-ticker-group" key={`${copy}-${item.key}`}>
-                      <span className="nl-ticker-icon">
-                        {Icon ? (
-                          <img src={Icon} alt="" width={22} height={22} />
-                        ) : Glyph ? (
-                          <Glyph className="size-5" aria-hidden />
-                        ) : null}
-                      </span>
-                      <span className="nl-ticker-item">{tickerLabels[index]}</span>
-                      {index < TICKER_ITEMS.length - 1 && <span className="nl-ticker-sep">·</span>}
+                {TICKER_ITEMS.map((item, index) => (
+                  <span className="nl-ticker-group" key={`${copy}-${item.key}`}>
+                    <span className="nl-ticker-icon-wrap" aria-hidden>
+                      <span
+                        className="nl-ticker-icon"
+                        style={{
+                          maskImage: `url(${item.icon})`,
+                          WebkitMaskImage: `url(${item.icon})`,
+                        }}
+                      />
                     </span>
-                  );
-                })}
+                    <span className="nl-ticker-item">{tickerLabels[index]}</span>
+                    {index < TICKER_ITEMS.length - 1 && <span className="nl-ticker-sep">·</span>}
+                  </span>
+                ))}
                 <span className="nl-ticker-sep" aria-hidden>
                   ·
                 </span>

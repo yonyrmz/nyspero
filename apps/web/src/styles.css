@@ -1150,21 +1150,28 @@ dialog[open]::backdrop {
   gap: 10px;
 }
 
-.nl-ticker-icon {
+.nl-ticker-icon-wrap {
   display: inline-flex;
   flex: 0 0 auto;
   align-items: center;
   justify-content: center;
-  width: 24px;
-  height: 24px;
-  color: var(--nl-brand);
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background-color: color-mix(in srgb, var(--nl-brand) 10%, var(--nl-surface));
 }
 
-.nl-ticker-icon img,
-.nl-ticker-icon svg {
-  width: 22px;
-  height: 22px;
-  object-fit: contain;
+.nl-ticker-icon {
+  display: block;
+  width: 18px;
+  height: 18px;
+  background-color: var(--nl-brand);
+  mask-repeat: no-repeat;
+  mask-position: center;
+  mask-size: contain;
+  -webkit-mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+  -webkit-mask-size: contain;
 }
 
 .nl-ticker-item {
