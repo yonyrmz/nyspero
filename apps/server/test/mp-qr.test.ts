@@ -243,7 +243,7 @@ describe("seña con QR dinámico de Mercado Pago", () => {
       expiration_time: "PT15M",
       config: {
         qr: {
-          external_pos_id: `nyspero-${business.id}`,
+          external_pos_id: `nyspero${business.id.replaceAll("-", "")}`,
           mode: "dynamic",
         },
       },
@@ -297,7 +297,7 @@ describe("seña con QR dinámico de Mercado Pago", () => {
     expect(posPosts[0]?.headers.get("authorization")).toBe(`Bearer ${TOKEN}`);
     expect(posPosts[0]?.body).toMatchObject({
       store_id: storePosts[0] ? expect.any(String) : "",
-      external_id: `nyspero-${business.id}`,
+      external_id: `nyspero${business.id.replaceAll("-", "")}`,
     });
     expect(mercadopago.pos.size).toBe(1);
 
@@ -305,7 +305,7 @@ describe("seña con QR dinámico de Mercado Pago", () => {
       .select()
       .from(paymentConnections)
       .where(eq(paymentConnections.businessId, business.id));
-    expect(connection?.externalPosId).toBe(`nyspero-${business.id}`);
+    expect(connection?.externalPosId).toBe(`nyspero${business.id.replaceAll("-", "")}`);
     expect(connection?.qrEnabled).toBe(true);
 
     const orderKeys = mercadopago

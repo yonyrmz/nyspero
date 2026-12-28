@@ -165,7 +165,8 @@ export function createPayments({
         .where(eq(businesses.id, current.businessId));
       const storeName = plainText(`Nyspero ${business?.name ?? ""}`) || "Nyspero";
       const externalStoreId = `nyspero-${current.businessId}`;
-      const externalPosId = `nyspero-${current.businessId}`;
+      // MP exige external_id alfanumérico para buscar cajas con GET /v2/pos.
+      const externalPosId = `nyspero${current.businessId.replaceAll("-", "")}`;
       // Default de CABA (MP valida city_name contra state_name: Capital Federal -> barrio de CABA, p. ej. Palermo). Otros negocios
       // pueden fijar su ciudad y provincia reales con MP_QR_CITY_NAME y MP_QR_STATE_NAME,
       // que se envían tal cual. Conviene que el comercio complete su dirección real en
