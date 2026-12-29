@@ -187,7 +187,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     cfFallbackHostname: env.CF_FALLBACK_HOSTNAME || null,
     resendApiKey: env.RESEND_API_KEY?.trim() || null,
     resendApiUrl: (env.RESEND_API_URL || "https://api.resend.com").replace(/\/+$/, ""),
-    emailFrom: env.EMAIL_FROM || "nyspero@send.nyspero.com.ar",
+    emailFrom: bareEmail(env.EMAIL_FROM),
     googleCalendarFeature: ["true", "1", "on"].includes(
       (env.GOOGLE_CALENDAR_FEATURE || "").trim().toLowerCase(),
     ),
@@ -205,6 +205,13 @@ function loadGoogleSettings(env: NodeJS.ProcessEnv, appUrl: string): GoogleSetti
   };
 }
 
+/** EMAIL_FROM puede traer nombre visible ("Nyspero <hola@...>"), pero el remitente debe ser solo la dirección. */
+function bareEmail(value: string | undefined): string {
+  const raw = (value ?? "").trim();
+  const bracketed = /<([^<>]+@[^<>]+)>/.exec(raw);
+  return (bracketed?.[1] ?? raw).trim() || "nyspero@send.nyspero.com.ar";
+}
+
 function loadEmailDefaults(env: NodeJS.ProcessEnv): EmailDefaults | null {
   const { SMTP_HOST: host, SMTP_USER: username, SMTP_PASSWORD: password } = env;
   if (!host || !username || !password) return null;
@@ -213,7 +220,7 @@ function loadEmailDefaults(env: NodeJS.ProcessEnv): EmailDefaults | null {
     port: Number(env.SMTP_PORT || 587),
     username,
     password,
-    fromEmail: env.EMAIL_FROM || "nyspero@send.nyspero.com.ar",
+    fromEmail: bareEmail(env.EMAIL_FROM),
     footer: env.EMAIL_FOOTER || "Enviado con Nyspero",
   };
 }
